@@ -45,7 +45,7 @@ export default function KarmaFeedback() {
     setError(null);
     setScores(emptyKarma());
     if (index < subjects.length - 1) setIndex(index + 1);
-    else if (pendingFeedbackSession && karmaCompleteForSession(pendingFeedbackSession)) {
+    else if (res.sessionComplete) {
       finishFeedbackIfComplete();
       router.replace('/(tabs)/home');
     }

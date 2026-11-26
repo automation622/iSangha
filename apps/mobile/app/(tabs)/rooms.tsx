@@ -4,6 +4,8 @@ import { BlockerCard, Chip, PrimaryButton, fontSize, spacing } from '@isangha/ui
 import { Screen } from '../../components/Screen';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { CardArtHeader } from '../../components/brand/CardArtHeader';
+import { roomArtKey } from '../../lib/categoryArt';
 
 export default function RoomsHome() {
   const router = useRouter();
@@ -39,7 +41,7 @@ export default function RoomsHome() {
         .map((room) => (
           <Pressable
             key={room.id}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.cardWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => {
               const res = joinRoom(room.id);
               if (!res.ok && res.reason === 'karma')
@@ -48,9 +50,12 @@ export default function RoomsHome() {
               else router.push(`/rooms/${room.id}`);
             }}
           >
-            <Text style={[styles.live, { color: colors.liveBadge }]}>LIVE</Text>
-            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
-            <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.category}</Text>
+            <CardArtHeader variant={roomArtKey(room.category)} label="Live now" height={64} />
+            <View style={styles.cardBody}>
+              <Text style={[styles.live, { color: colors.liveBadge }]}>LIVE</Text>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.category}</Text>
+            </View>
           </Pressable>
         ))}
       <Text style={[styles.section, { color: colors.textPrimary }]}>Upcoming</Text>
@@ -59,11 +64,14 @@ export default function RoomsHome() {
         .map((room) => (
           <Pressable
             key={room.id}
-            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.cardWrap, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => router.push(`/rooms/${room.id}`)}
           >
-            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
-            <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.scheduledAt}</Text>
+            <CardArtHeader variant={roomArtKey(room.category)} label={room.category} height={56} />
+            <View style={styles.cardBody}>
+              <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
+              <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.scheduledAt}</Text>
+            </View>
           </Pressable>
         ))}
       <PrimaryButton title="Create room" onPress={() => router.push('/rooms/create')} />
@@ -80,12 +88,13 @@ const styles = StyleSheet.create({
     fontSize: fontSize.bodyLarge,
     marginTop: spacing.sm,
   },
-  card: {
-    borderRadius: 16,
-    padding: spacing.md,
+  cardWrap: {
+    borderRadius: 20,
     borderWidth: 1,
-    gap: 6,
+    overflow: 'hidden',
+    marginBottom: 4,
   },
+  cardBody: { padding: spacing.md, gap: 6 },
   live: {
     fontFamily: 'Barlow_700Bold',
     fontSize: fontSize.caption,

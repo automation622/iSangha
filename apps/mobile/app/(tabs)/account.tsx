@@ -1,9 +1,11 @@
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BlockerCard, PrimaryButton } from '@isangha/ui';
+import { PrimaryButton } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { AnimatedPressable } from '../../components/motion/AnimatedPressable';
 import { ProgressRing } from '../../components/motion/ProgressRing';
+import { BrandGradient } from '../../components/brand/BrandGradient';
+import { LogoMark } from '../../components/brand/LogoMark';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 
@@ -12,7 +14,6 @@ export default function AccountTab() {
   const {
     displayName,
     soulSyncPercent,
-    soulSyncBlocked,
     karmaBalance,
     achievementScore,
     earnedBadges,
@@ -31,26 +32,37 @@ export default function AccountTab() {
 
   return (
     <Screen title="Account" showTabs>
-      <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
+      <BrandGradient variant="rainbow" style={{ borderRadius: 24, padding: spacing.lg, marginBottom: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <LogoMark size={52} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading3, color: '#fff' }}>
+              {displayName}
+            </Text>
+            <Text style={{ fontFamily: 'Barlow_500Medium', fontSize: fontSize.bodySmall, color: 'rgba(255,255,255,0.85)' }}>
+              Soul Sync {soulSyncPercent}% · {earnedBadges.length} badges
+            </Text>
+          </View>
+          <ProgressRing
+            progress={(achievementScore ?? 4.2) / 5}
+            size={56}
+            centerText={achievementScore?.toFixed(1) ?? '4.2'}
+          />
+        </View>
         <View
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: 24,
-            backgroundColor: colors.baseBlue2,
+            marginTop: spacing.md,
+            backgroundColor: 'rgba(255,255,255,0.15)',
+            borderRadius: 16,
+            padding: spacing.md,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
           }}
-          accessibilityLabel="Profile photo"
-        />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.bodyLarge, color: colors.textPrimary }}>
-            {displayName}
-          </Text>
-          <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.actionPrimary, fontSize: fontSize.bodySmall }}>
-            View & edit profile
-          </Text>
+        >
+          <Text style={{ fontFamily: 'Barlow_600SemiBold', color: '#fff' }}>Karma balance</Text>
+          <Text style={{ fontFamily: 'Barlow_700Bold', color: '#fff', fontSize: fontSize.bodyLarge }}>{karmaBalance}</Text>
         </View>
-        <ProgressRing progress={Math.min(1, (achievementScore ?? 0) / 5)} size={52} />
-      </View>
+      </BrandGradient>
 
       <AnimatedPressable onPress={() => router.push('/soul-sync')}>
         <View
@@ -62,40 +74,12 @@ export default function AccountTab() {
             borderColor: colors.border,
           }}
         >
-          <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Soul Sync</Text>
+          <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Soul Sync profile</Text>
           <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.bodySmall }}>
-            {soulSyncPercent}% · Keep updating & stay close
+            {soulSyncPercent}% complete · Tap to refine matching
           </Text>
         </View>
       </AnimatedPressable>
-
-      {soulSyncBlocked ? (
-        <BlockerCard
-          title="Soul Sync incomplete"
-          body="Finish Soul Sync to unlock rooms and matching."
-          actionLabel="Update Soul Sync"
-          onAction={() => router.push('/soul-sync')}
-        />
-      ) : null}
-
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          padding: spacing.md,
-          backgroundColor: colors.surface,
-          borderRadius: 16,
-          borderColor: colors.border,
-          borderWidth: 1,
-        }}
-      >
-        <Text style={{ fontFamily: 'Barlow_600SemiBold', color: colors.textPrimary }}>Karma balance</Text>
-        <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.actionPrimary }}>{karmaBalance}</Text>
-      </View>
-
-      <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.textSecondary }}>
-        {earnedBadges.length} badges earned
-      </Text>
 
       {rows.map((row) => (
         <AnimatedPressable

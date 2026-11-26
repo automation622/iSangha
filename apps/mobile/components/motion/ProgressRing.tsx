@@ -14,10 +14,12 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 type Props = {
   progress: number;
   label?: string;
+  centerText?: string;
+  centerOnPrimary?: boolean;
   size?: number;
 };
 
-export function ProgressRing({ progress, label, size = 56 }: Props) {
+export function ProgressRing({ progress, label, centerText, centerOnPrimary, size = 56 }: Props) {
   const { colors, reduceMotion, fontSize } = useTheme();
   const stroke = 5;
   const radius = (size - stroke) / 2;
@@ -40,7 +42,8 @@ export function ProgressRing({ progress, label, size = 56 }: Props) {
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
     >
-      <Svg width={size} height={size}>
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -63,6 +66,18 @@ export function ProgressRing({ progress, label, size = 56 }: Props) {
           origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
+      {centerText ? (
+        <Text
+          style={{
+            fontFamily: 'Barlow_700Bold',
+            fontSize: centerText.length > 3 ? fontSize.caption : fontSize.bodySmall,
+            color: centerOnPrimary ? '#FFFFFF' : colors.textPrimary,
+          }}
+        >
+          {centerText}
+        </Text>
+      ) : null}
+      </View>
       {label ? (
         <Text style={[styles.label, { color: colors.textSecondary, fontSize: fontSize.caption }]}>
           {label}

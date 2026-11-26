@@ -27,6 +27,14 @@ import {
   type FeedPost,
   type Room,
 } from './seed';
+import {
+  buildDemoKarmaLedger,
+  buildDemoRatings,
+  DEMO_COMPLETED_LESSONS,
+  DEMO_COMPLETED_PRACTICE_DAYS,
+  DEMO_PRACTICE_STREAK,
+  DEMO_SOUL_SYNC_ANSWERS,
+} from './demoSeed';
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
 
@@ -61,7 +69,11 @@ type AppContextValue = {
   joinRoom: (roomId: string) => { ok: boolean; reason?: string };
   startMockCall: (roomId: string, asHost: boolean) => void;
   endCall: () => void;
-  submitKarma: (subjectId: string, scores: KarmaScores) => { ok: boolean; error?: string };
+  submitKarma: (subjectId: string, scores: KarmaScores) => {
+    ok: boolean;
+    error?: string;
+    sessionComplete?: boolean;
+  };
   karmaCompleteForSession: (sessionId: string) => boolean;
   clearPendingKarma: () => void;
   finishFeedbackIfComplete: () => void;
@@ -99,22 +111,22 @@ function makeLedger(
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [onboardingDone, setOnboardingDone] = useState(false);
-  const [soulSyncAnswers, setSoulSyncAnswers] = useState<Record<string, string>>({});
+  const [onboardingDone, setOnboardingDone] = useState(true);
+  const [soulSyncAnswers, setSoulSyncAnswers] = useState<Record<string, string>>(DEMO_SOUL_SYNC_ANSWERS);
   const [lastSessionId, setLastSessionId] = useState<string | null>(null);
   const [sessionParticipants] = useState<string[]>(['u2', 'u3']);
   const [pendingFeedbackSession, setPendingFeedbackSession] = useState<string | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
-  const [ratings, setRatings] = useState<KarmaRating[]>([]);
+  const [ratings, setRatings] = useState<KarmaRating[]>(buildDemoRatings());
   const [likedPosts, setLikedPosts] = useState(new Set<string>());
   const [savedPosts, setSavedPosts] = useState(new Set<string>());
   const [currentCallRoom, setCurrentCallRoom] = useState<string | null>(null);
-  const [completedPracticeDays, setCompletedPracticeDays] = useState(new Set<string>());
-  const [completedLessons, setCompletedLessons] = useState(new Set<string>());
-  const [practiceStreak, setPracticeStreak] = useState(2);
-  const [karmaLedger, setKarmaLedger] = useState<KarmaLedgerEntry[]>([]);
-  const [roomsCompleted, setRoomsCompleted] = useState(0);
-  const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(0);
+  const [completedPracticeDays, setCompletedPracticeDays] = useState(DEMO_COMPLETED_PRACTICE_DAYS);
+  const [completedLessons, setCompletedLessons] = useState(DEMO_COMPLETED_LESSONS);
+  const [practiceStreak, setPracticeStreak] = useState(DEMO_PRACTICE_STREAK);
+  const [karmaLedger, setKarmaLedger] = useState<KarmaLedgerEntry[]>(buildDemoKarmaLedger());
+  const [roomsCompleted, setRoomsCompleted] = useState(7);
+  const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(6);
   const [loading, setLoading] = useState(false);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
 
@@ -224,8 +236,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (isSameRatingBlocked(ratings, next)) {
           return { ok: false, error: 'same_rating_blocked' };
         }
-        setRatings((prev) => [
-          ...prev.filter(
+        const merged = [
+          ...ratings.filter(
             (r) =>
               !(
                 r.raterId === 'u1' &&
@@ -234,8 +246,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               ),
           ),
           { ...next, createdAt: new Date() },
-        ]);
-        return { ok: true };
+        ];
+        setRatings(merged);
+        const sessionComplete = isKarmaFeedbackComplete(
+          sessionParticipants,
+          merged,
+          'u1',
+          sessionId,
+        );
+        return { ok: true, sessionComplete };
       },
       karmaCompleteForSession: (sessionId) =>
         isKarmaFeedbackComplete(sessionParticipants, ratings, 'u1', sessionId),

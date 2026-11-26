@@ -5,11 +5,12 @@ import { Screen } from '../../components/Screen';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { CardArtHeader } from '../../components/brand/CardArtHeader';
 
 export default function FeedsTab() {
   const router = useRouter();
   const { feeds, likedPosts, savedPosts, toggleLike, toggleSave } = useApp();
-  const { colors } = useTheme();
+  const { colors, spacing } = useTheme();
 
   return (
     <Screen title="Feeds" showTabs>
@@ -21,6 +22,8 @@ export default function FeedsTab() {
       {feeds.map((post, i) => (
         <StaggeredFadeIn key={post.id} index={i}>
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <CardArtHeader variant="feed" height={48} label={post.type} />
+            <View style={{ padding: spacing.md, paddingTop: 0, gap: spacing.sm }}>
             <Text style={[styles.author, { color: colors.textPrimary }]}>{post.author}</Text>
             <Text style={[styles.body, { color: colors.textPrimary }]}>{post.body}</Text>
             {post.pollOptions ? (
@@ -47,6 +50,7 @@ export default function FeedsTab() {
                 <Text style={[styles.action, { color: colors.actionPrimary }]}>Comment</Text>
               </Pressable>
             </View>
+            </View>
           </View>
         </StaggeredFadeIn>
       ))}
@@ -59,10 +63,10 @@ export default function FeedsTab() {
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   card: {
-    borderRadius: 16,
-    padding: spacing.md,
+    borderRadius: 20,
     borderWidth: 1,
-    gap: spacing.sm,
+    overflow: 'hidden',
+    marginBottom: 4,
   },
   author: { fontFamily: 'Barlow_700Bold' },
   body: { fontFamily: 'Barlow_400Regular', lineHeight: 20 },
