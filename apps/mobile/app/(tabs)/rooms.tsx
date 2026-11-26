@@ -1,12 +1,14 @@
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BlockerCard, Chip, PrimaryButton, colors, fontSize, spacing } from '@isangha/ui';
+import { BlockerCard, Chip, PrimaryButton, fontSize, spacing } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
 
 export default function RoomsHome() {
   const router = useRouter();
   const { rooms, joinRoom, pendingFeedbackSession, soulSyncBlocked } = useApp();
+  const { colors } = useTheme();
 
   return (
     <Screen title="Sangha Rooms" showTabs>
@@ -31,13 +33,13 @@ export default function RoomsHome() {
           <Chip key={c} label={c} selected={i === 0} />
         ))}
       </View>
-      <Text style={styles.section}>Sangha Live Rooms</Text>
+      <Text style={[styles.section, { color: colors.textPrimary }]}>Sangha Live Rooms</Text>
       {rooms
         .filter((r) => r.isLive)
         .map((room) => (
           <Pressable
             key={room.id}
-            style={styles.card}
+            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
             onPress={() => {
               const res = joinRoom(room.id);
               if (!res.ok && res.reason === 'karma')
@@ -46,18 +48,22 @@ export default function RoomsHome() {
               else router.push(`/rooms/${room.id}`);
             }}
           >
-            <Text style={styles.live}>LIVE</Text>
-            <Text style={styles.cardTitle}>{room.title}</Text>
-            <Text style={styles.meta}>{room.category}</Text>
+            <Text style={[styles.live, { color: colors.liveBadge }]}>LIVE</Text>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.category}</Text>
           </Pressable>
         ))}
-      <Text style={styles.section}>Upcoming</Text>
+      <Text style={[styles.section, { color: colors.textPrimary }]}>Upcoming</Text>
       {rooms
         .filter((r) => !r.isLive)
         .map((room) => (
-          <Pressable key={room.id} style={styles.card} onPress={() => router.push(`/rooms/${room.id}`)}>
-            <Text style={styles.cardTitle}>{room.title}</Text>
-            <Text style={styles.meta}>{room.scheduledAt}</Text>
+          <Pressable
+            key={room.id}
+            style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            onPress={() => router.push(`/rooms/${room.id}`)}
+          >
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>{room.title}</Text>
+            <Text style={[styles.meta, { color: colors.textSecondary }]}>{room.scheduledAt}</Text>
           </Pressable>
         ))}
       <PrimaryButton title="Create room" onPress={() => router.push('/rooms/create')} />
@@ -72,30 +78,24 @@ const styles = StyleSheet.create({
   section: {
     fontFamily: 'Barlow_700Bold',
     fontSize: fontSize.bodyLarge,
-    color: colors.textPrimary,
     marginTop: spacing.sm,
   },
   card: {
-    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
     gap: 6,
   },
   live: {
-    color: colors.liveBadge,
     fontFamily: 'Barlow_700Bold',
     fontSize: fontSize.caption,
   },
   cardTitle: {
     fontFamily: 'Barlow_600SemiBold',
     fontSize: fontSize.bodyLarge,
-    color: colors.textPrimary,
   },
   meta: {
     fontFamily: 'Barlow_400Regular',
     fontSize: fontSize.bodySmall,
-    color: colors.textSecondary,
   },
 });

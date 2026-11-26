@@ -11,7 +11,6 @@ Meditation / practice community app (Expo + Fastify + portable Postgres).
 | `packages/design-tokens` | Colors, type scale from Figma |
 | `packages/ui` | Shared RN UI primitives |
 | `packages/shared` | Karma rules, achievements |
-| `packages/ai` | Provider-agnostic AI + guardrails |
 | `design/` | SPEC, BUILD_PLAN, tokens, Figma screen exports |
 
 ## Run locally
@@ -27,9 +26,13 @@ pnpm --filter @isangha/server db:push
 pnpm --filter @isangha/server db:seed
 pnpm dev:server
 
-# Mobile (web preview on :43921)
+# Mobile — web preview on :43921
 pnpm dev:mobile
 ```
+
+### Expo Go
+
+From `apps/mobile`: `pnpm start` then scan the QR code. Use **web** for fastest desktop preview (`pnpm dev` or `pnpm web`).
 
 ## EAS / stores
 
@@ -46,18 +49,18 @@ pnpm dev:mobile
 
 Practices, courses, achievements, karma ledger, and SOS are **on** — see [docs/PRODUCT_DECISIONS.md](docs/PRODUCT_DECISIONS.md).
 
+**No AI features** in this product (design + core flows only).
+
 ## Design & UX
 
 - [docs/DESIGN_CHANGES.md](docs/DESIGN_CHANGES.md) — motion, dark mode, polish
-- [docs/UX_AUDIT.md](docs/UX_AUDIT.md) — friction audit
+- [docs/UX_AUDIT.md](docs/UX_AUDIT.md) — friction audit per flow
+- [docs/DESIGN_FINAL_REPORT.md](docs/DESIGN_FINAL_REPORT.md) — verification & screenshots
 
-**Phase 2 AI** — see [docs/AI_IMPROVEMENTS_PLAN.md](docs/AI_IMPROVEMENTS_PLAN.md) and [docs/PHASE2_AI_REPORT.md](docs/PHASE2_AI_REPORT.md). Defaults to mock adapter (no API key).
+## Web preview (pnpm monorepo)
+
+Root `.npmrc` enables hoisting for Metro. If web fails, run from `apps/mobile`:
 
 ```bash
-export AI_ADAPTER=mock   # or openai + AI_BASE_URL + AI_API_KEY + AI_MODEL
-pnpm --filter @isangha/ai test
+CI=1 npx expo start --web --port 43921 -c
 ```
-
-## Web preview note
-
-Expo SDK 58 web in a pnpm monorepo may need extra hoisted deps (`debug`, `@expo/log-box-utils`, `@react-native/normalize-colors`). Use `pnpm dev:mobile` or `npx expo start` from `apps/mobile`; iOS/Android simulators are the primary preview target.

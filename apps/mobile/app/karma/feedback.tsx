@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -24,14 +24,10 @@ export default function KarmaFeedback() {
     submitKarma,
     pendingFeedbackSession,
     karmaCompleteForSession,
-    clearPendingKarma,
     finishFeedbackIfComplete,
     sessionParticipants,
     userId,
-    feedbackCoachNudge,
-    reflectionTips,
   } = useApp();
-  const coach = useMemo(() => feedbackCoachNudge, [feedbackCoachNudge]);
   const subjects = [userId, ...sessionParticipants];
   const [index, setIndex] = useState(0);
   const [scores, setScores] = useState(emptyKarma());
@@ -61,17 +57,6 @@ export default function KarmaFeedback() {
         Rate {subjectName} on all five dimensions (0–5).
       </Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {coach ? <Text style={styles.coach}>{coach}</Text> : null}
-      {reflectionTips.length > 0 && index === subjects.length - 1 ? (
-        <View style={styles.tips}>
-          <Text style={styles.tipsTitle}>Growth reflections</Text>
-          {reflectionTips.map((t) => (
-            <Text key={t} style={styles.tipLine}>
-              • {t}
-            </Text>
-          ))}
-        </View>
-      ) : null}
       {karmaDimensions.map((d: KarmaDimension) => (
         <RatingSlider
           key={d}
@@ -95,8 +80,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   error: { color: colors.error, fontFamily: 'Barlow_600SemiBold' },
-  coach: { color: colors.actionPrimary, fontFamily: 'Barlow_500Medium', marginBottom: spacing.sm },
-  tips: { marginTop: spacing.md, gap: 4 },
-  tipsTitle: { fontFamily: 'Barlow_700Bold', color: colors.textPrimary },
-  tipLine: { fontFamily: 'Barlow_400Regular', color: colors.textSecondary, lineHeight: 20 },
 });

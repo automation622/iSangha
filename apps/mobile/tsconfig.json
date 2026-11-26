@@ -6,8 +6,7 @@
       "@/*": ["./*"],
       "@isangha/shared": ["../../packages/shared/src/index.ts"],
       "@isangha/design-tokens": ["../../packages/design-tokens/src/index.ts"],
-      "@isangha/ui": ["../../packages/ui/src/index.ts"],
-      "@isangha/ai": ["../../packages/ai/src/index.ts"]
+      "@isangha/ui": ["../../packages/ui/src/index.ts"]
     }
   },
   "include": [

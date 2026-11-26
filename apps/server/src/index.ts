@@ -15,8 +15,6 @@ import {
   evaluateAchievements,
   achievementScoreFromPeerRatings,
 } from '@isangha/shared';
-import { registerAiRoutes } from './ai/routes';
-
 const prisma = new PrismaClient();
 const app = Fastify({ logger: true });
 
@@ -36,9 +34,7 @@ const karmaSchema = z.object({
   }),
 });
 
-app.get('/health', async () => ({ ok: true, ai: process.env.AI_ADAPTER ?? 'mock' }));
-
-await registerAiRoutes(app, prisma);
+app.get('/health', async () => ({ ok: true }));
 
 app.post('/auth/login', async (req, reply) => {
   const body = z

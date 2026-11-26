@@ -11,7 +11,7 @@ import { compareSelfVsOthers } from '@isangha/shared';
 
 export default function KarmaInsights() {
   const router = useRouter();
-  const { ratings, reflectionTips, karmaDigest } = useApp();
+  const { ratings } = useApp();
   const [period, setPeriod] = useState<'7d' | '30d' | '1y'>('7d');
   const stats = compareSelfVsOthers(ratings, 'u1', period);
   const { colors, fontSize, spacing } = useTheme();
@@ -21,26 +21,6 @@ export default function KarmaInsights() {
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         {(['7d', '30d', '1y'] as const).map((p) => (
           <Chip key={p} label={p} selected={period === p} onPress={() => setPeriod(p)} />
-        ))}
-      </View>
-      <View
-        style={{
-          backgroundColor: colors.baseBlue2,
-          padding: spacing.md,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: colors.border,
-          gap: 6,
-        }}
-      >
-        <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Weekly AI digest</Text>
-        <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, lineHeight: 20 }}>
-          {karmaDigest || `Trend view for ${period} based on your self vs peer ratings.`}
-        </Text>
-        {reflectionTips.map((t) => (
-          <Text key={t} style={{ fontFamily: 'Barlow_500Medium', color: colors.textPrimary }}>
-            · {t}
-          </Text>
         ))}
       </View>
       {(Object.keys(stats.delta) as KarmaDimension[]).map((d) => (

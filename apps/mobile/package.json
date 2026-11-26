@@ -18,7 +18,6 @@
     "@expo-google-fonts/barlow": "^0.2.3",
     "@expo/log-box-utils": "^58.0.2",
     "@expo/metro-runtime": "^58.0.17",
-    "@isangha/ai": "workspace:*",
     "@isangha/design-tokens": "workspace:*",
     "@isangha/shared": "workspace:*",
     "@isangha/ui": "workspace:*",
