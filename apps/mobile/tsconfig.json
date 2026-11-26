@@ -1,0 +1,16 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@/*": ["./*"],
+      "@isangha/shared": ["../../packages/shared/src/index.ts"],
+      "@isangha/design-tokens": ["../../packages/design-tokens/src/index.ts"],
+      "@isangha/ui": ["../../packages/ui/src/index.ts"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ]
+}
