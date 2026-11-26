@@ -12,5 +12,9 @@
     "dev:server": "pnpm --filter @isangha/server dev",
     "db:migrate": "pnpm --filter @isangha/server db:migrate",
     "db:seed": "pnpm --filter @isangha/server db:seed"
+  },
+  "devDependencies": {
+    "playwright": "1.52.0",
+    "sharp": "^0.35.5"
   }
 }

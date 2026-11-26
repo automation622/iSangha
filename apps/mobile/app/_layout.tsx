@@ -8,11 +8,20 @@ import {
 } from '@expo-google-fonts/barlow';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { LogBox, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppProvider } from '../lib/AppContext';
 import { ThemeProvider } from '../lib/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+if (Platform.OS === 'web') {
+  LogBox.ignoreLogs([
+    'transform-origin',
+    'Transform origin',
+    'You are trying to set transformOrigin',
+  ]);
+}
 
 export default function RootLayout() {
   const [loaded] = useFonts({

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Chip, PrimaryButton, fontSize, spacing } from '@isangha/ui';
+import { Chip, PrimaryButton, SecondaryButton, fontSize, spacing } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { useApp } from '../../lib/AppContext';
@@ -13,7 +13,7 @@ export default function FeedsTab() {
   const { colors, spacing } = useTheme();
 
   return (
-    <Screen title="Feeds" showTabs>
+    <Screen title="Feeds" subtitle="Community posts & polls" showTabs>
       <View style={styles.chips}>
         {['All', 'Saved', 'My posts'].map((c, i) => (
           <Chip key={c} label={c} selected={i === 0} />
@@ -54,8 +54,10 @@ export default function FeedsTab() {
           </View>
         </StaggeredFadeIn>
       ))}
-      <PrimaryButton title="Create post" onPress={() => router.push('/feeds/create')} />
-      <PrimaryButton title="My feeds" onPress={() => router.push('/feeds/my')} />
+      <View style={styles.ctaRow}>
+        <PrimaryButton title="Create post" onPress={() => router.push('/feeds/create')} style={styles.ctaBtn} />
+        <SecondaryButton title="My feeds" onPress={() => router.push('/feeds/my')} style={styles.ctaBtn} />
+      </View>
     </Screen>
   );
 }
@@ -74,4 +76,6 @@ const styles = StyleSheet.create({
   pollOpt: { fontFamily: 'Barlow_500Medium', fontSize: fontSize.bodySmall },
   actions: { flexDirection: 'row', gap: spacing.md },
   action: { fontFamily: 'Barlow_600SemiBold', fontSize: fontSize.bodySmall },
+  ctaRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, width: '100%' },
+  ctaBtn: { flex: 1, minHeight: 52, alignSelf: 'stretch' },
 });

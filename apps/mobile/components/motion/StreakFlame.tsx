@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 
-export function StreakFlame({ streak }: { streak: number }) {
+export function StreakFlame({ streak, onDark }: { streak: number; onDark?: boolean }) {
   const { colors, fontSize, reduceMotion } = useTheme();
   const y = useSharedValue(0);
 
@@ -27,7 +27,13 @@ export function StreakFlame({ streak }: { streak: number }) {
   return (
     <Animated.View style={[styles.wrap, style]} accessibilityLabel={`${streak} day streak`}>
       <Text style={styles.flame}>🔥</Text>
-      <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.warning, fontSize: fontSize.body }}>
+      <Text
+        style={{
+          fontFamily: 'Barlow_700Bold',
+          color: onDark ? '#FFFFFF' : colors.warning,
+          fontSize: fontSize.body,
+        }}
+      >
         {streak}
       </Text>
     </Animated.View>

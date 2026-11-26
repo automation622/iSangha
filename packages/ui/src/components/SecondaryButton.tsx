@@ -1,12 +1,26 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-type Props = PressableProps & { title: string };
+type Props = PressableProps & {
+  title: string;
+  style?: StyleProp<ViewStyle>;
+};
 
-export function SecondaryButton({ title, ...rest }: Props) {
+export function SecondaryButton({ title, style, ...rest }: Props) {
   return (
-    <Pressable style={styles.base} accessibilityRole="button" {...rest}>
+    <Pressable
+      style={({ pressed }) => [styles.base, pressed && styles.pressed, style]}
+      accessibilityRole="button"
+      {...rest}
+    >
       <Text style={styles.label}>{title}</Text>
     </Pressable>
   );
@@ -23,9 +37,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
+  pressed: { opacity: 0.92 },
   label: {
     color: colors.actionPrimary,
     fontFamily: 'Barlow_600SemiBold',
-    fontSize: fontSize.bodyLarge,
+    fontSize: fontSize.body,
+    textAlign: 'center',
   },
 });

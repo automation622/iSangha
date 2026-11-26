@@ -62,12 +62,12 @@ export default function HomeTab() {
               progress={(achievementScore ?? 4.2) / 5}
               size={64}
               centerText={achievementScore?.toFixed(1) ?? '4.2'}
-              centerOnPrimary
+              onDark
             />
           </View>
           <View style={styles.heroStats}>
             <View style={styles.statPill}>
-              <ProgressRing progress={Math.min(1, karmaBalance / 400)} size={52} centerText={`${karmaBalance}`} centerOnPrimary />
+              <ProgressRing progress={Math.min(1, karmaBalance / 400)} size={52} centerText={`${karmaBalance}`} onDark />
               <Text style={styles.statLabel}>Karma</Text>
             </View>
             <View style={styles.statPill}>
@@ -75,12 +75,12 @@ export default function HomeTab() {
                 progress={practiceDone / practiceTotal}
                 size={52}
                 centerText={practiceFraction}
-                centerOnPrimary
+                onDark
               />
               <Text style={styles.statLabel}>Practice</Text>
             </View>
             <View style={[styles.statPill, { alignItems: 'center' }]}>
-              <StreakFlame streak={practiceStreak} />
+              <StreakFlame streak={practiceStreak} onDark />
               <Text style={[styles.statLabel, { marginTop: 6 }]}>{practiceStreak}-day streak</Text>
             </View>
           </View>
@@ -145,9 +145,17 @@ export default function HomeTab() {
         </StaggeredFadeIn>
       ))}
 
-      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
-        <PrimaryButton title="Start practice" onPress={() => router.push('/practices')} style={{ flex: 1 }} />
-        <SecondaryButton title="Browse courses" onPress={() => router.push('/courses')} style={{ flex: 1 }} />
+      <View style={[styles.ctaRow, { gap: spacing.sm, marginTop: spacing.md }]}>
+        <PrimaryButton
+          title="Start practice"
+          onPress={() => router.push('/practices')}
+          style={styles.ctaBtn}
+        />
+        <SecondaryButton
+          title="Browse courses"
+          onPress={() => router.push('/courses')}
+          style={styles.ctaBtn}
+        />
       </View>
     </Screen>
   );
@@ -174,4 +182,14 @@ const styles = StyleSheet.create({
   },
   practiceCard: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   roomCard: { borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginBottom: 4 },
+  ctaRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  ctaBtn: {
+    flex: 1,
+    minHeight: 52,
+    alignSelf: 'stretch',
+  },
 });

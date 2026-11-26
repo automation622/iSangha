@@ -8,6 +8,7 @@ import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import type { KarmaDimension } from '@isangha/design-tokens';
 import { compareSelfVsOthers } from '@isangha/shared';
+import { BrandGradient } from '../../components/brand/BrandGradient';
 
 export default function KarmaInsights() {
   const router = useRouter();
@@ -18,6 +19,14 @@ export default function KarmaInsights() {
 
   return (
     <Screen title="Karma insights" subtitle="Self vs others" showSos={false}>
+      <BrandGradient variant="navy" style={{ borderRadius: 20, padding: spacing.md, marginBottom: spacing.sm }}>
+        <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading3, color: '#fff' }}>
+          Peer reflection
+        </Text>
+        <Text style={{ fontFamily: 'Barlow_400Regular', color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>
+          Compare how you see yourself with how the sangha sees you.
+        </Text>
+      </BrandGradient>
       <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         {(['7d', '30d', '1y'] as const).map((p) => (
           <Chip key={p} label={p} selected={period === p} onPress={() => setPeriod(p)} />

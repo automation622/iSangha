@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -46,7 +46,14 @@ export function BreathingOrb({ phase = 'auto' }: { phase?: 'auto' | 'inhale' | '
 
   return (
     <View style={styles.wrap} accessibilityLabel="Breathing guide orb">
-      <Animated.View style={[styles.orb, animatedStyle, { backgroundColor: colors.actionPrimary }]}>
+      <Animated.View
+        style={[
+          styles.orb,
+          animatedStyle,
+          { backgroundColor: colors.actionPrimary },
+          Platform.OS === 'web' ? ({ transformOrigin: 'center center' } as ViewStyle) : null,
+        ]}
+      >
         <View style={[styles.inner, { backgroundColor: colors.baseBlue2 }]} />
       </Animated.View>
     </View>

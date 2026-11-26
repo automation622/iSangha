@@ -18,7 +18,7 @@ export default function PracticeSession() {
   const day = program?.days.find((d) => d.id === dayId);
 
   return (
-    <Screen title="Session" showSos>
+    <Screen title="Session" showSos sosPlacement="bottom">
       <BreathingOrb />
       <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textPrimary, lineHeight: 22 }}>
         {day?.guidanceText}

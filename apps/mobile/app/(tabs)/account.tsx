@@ -47,6 +47,7 @@ export default function AccountTab() {
             progress={(achievementScore ?? 4.2) / 5}
             size={56}
             centerText={achievementScore?.toFixed(1) ?? '4.2'}
+            onDark
           />
         </View>
         <View

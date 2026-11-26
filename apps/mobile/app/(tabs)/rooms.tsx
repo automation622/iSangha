@@ -13,7 +13,7 @@ export default function RoomsHome() {
   const { colors } = useTheme();
 
   return (
-    <Screen title="Sangha Rooms" showTabs>
+    <Screen title="Rooms" subtitle="Live circles & upcoming sits" showTabs>
       {soulSyncBlocked ? (
         <BlockerCard
           title="Soul Sync required"

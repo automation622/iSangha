@@ -51,7 +51,8 @@ const styles = StyleSheet.create({
   label: {
     color: colors.textOnPrimary,
     fontFamily: 'Barlow_700Bold',
-    fontSize: fontSize.heading4,
+    fontSize: fontSize.body,
+    textAlign: 'center',
   },
   labelDisabled: {
     opacity: 0.9,

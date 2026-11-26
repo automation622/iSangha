@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import React from 'react';
-import { Pressable, type PressableProps } from 'react-native';
+import { Platform, Pressable, type PressableProps, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -24,10 +24,13 @@ export function AnimatedPressable({ haptic = 'light', children, onPressIn, onPre
     transform: [{ scale: scale.value }],
   }));
 
+  const webOrigin =
+    Platform.OS === 'web' ? ({ transformOrigin: 'center center' } as ViewStyle) : null;
+
   return (
     <AnimatedPressableBase
       {...rest}
-      style={[style, rest.style]}
+      style={[webOrigin, style, rest.style]}
       onPressIn={(e) => {
         scale.value = reduceMotion ? 1 : withSpring(0.97, springSnappy);
         if (haptic !== 'none') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
