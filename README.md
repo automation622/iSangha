@@ -10,7 +10,8 @@ Meditation / practice community app (Expo + Fastify + portable Postgres).
 | `apps/server` | Fastify API + Prisma |
 | `packages/design-tokens` | Colors, type scale from Figma |
 | `packages/ui` | Shared RN UI primitives |
-| `packages/shared` | Karma rules, feature flags |
+| `packages/shared` | Karma rules, achievements |
+| `packages/ai` | Provider-agnostic AI + guardrails |
 | `design/` | SPEC, BUILD_PLAN, tokens, Figma screen exports |
 
 ## Run locally
@@ -50,7 +51,12 @@ Practices, courses, achievements, karma ledger, and SOS are **on** — see [docs
 - [docs/DESIGN_CHANGES.md](docs/DESIGN_CHANGES.md) — motion, dark mode, polish
 - [docs/UX_AUDIT.md](docs/UX_AUDIT.md) — friction audit
 
-**No AI features** in this codebase (per product correction).
+**Phase 2 AI** — see [docs/AI_IMPROVEMENTS_PLAN.md](docs/AI_IMPROVEMENTS_PLAN.md) and [docs/PHASE2_AI_REPORT.md](docs/PHASE2_AI_REPORT.md). Defaults to mock adapter (no API key).
+
+```bash
+export AI_ADAPTER=mock   # or openai + AI_BASE_URL + AI_API_KEY + AI_MODEL
+pnpm --filter @isangha/ai test
+```
 
 ## Web preview note
 

@@ -30,6 +30,7 @@ model User {
   courseProgress  CourseEnrollment[]
   userAchievements UserAchievement[]
   sosEvents       SosEvent[]
+  moodCheckIns    MoodCheckIn[]
 }
 
 model SoulSyncAnswer {
@@ -98,6 +99,7 @@ model FeedPost {
   mediaUrl  String?
   pollJson  String?
   roomId    String?
+  moderationStatus String @default("published")
   createdAt DateTime @default(now())
   author    User @relation(fields: [authorId], references: [id])
   likes     PostLike[]
@@ -258,6 +260,23 @@ model UserAchievement {
   user          User @relation(fields: [userId], references: [id])
   achievement   Achievement @relation(fields: [achievementId], references: [id])
   @@unique([userId, achievementId])
+}
+
+model MoodCheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  mood      String
+  note      String?
+  createdAt DateTime @default(now())
+  user      User @relation(fields: [userId], references: [id])
+}
+
+model AiAuditLog {
+  id        String   @id @default(cuid())
+  feature   String
+  inputHash String
+  ok        Boolean  @default(true)
+  createdAt DateTime @default(now())
 }
 
 model SosEvent {

@@ -15,7 +15,7 @@ import { Screen } from '../components/Screen';
 
 export default function SoulSyncScreen() {
   const router = useRouter();
-  const { answerSoulSync, soulSyncAnswers, soulSyncPercent, soulSyncBlocked } = useApp();
+  const { answerSoulSync, soulSyncAnswers, soulSyncPercent, soulSyncBlocked, roomMatches } = useApp();
   const [step, setStep] = useState(0);
   const q = soulSyncQuestions[step];
 
@@ -43,6 +43,16 @@ export default function SoulSyncScreen() {
           />
         ))}
       </View>
+      {!soulSyncBlocked && roomMatches.length > 0 ? (
+        <View style={styles.matchBox}>
+          <Text style={styles.matchTitle}>Recommended rooms</Text>
+          {roomMatches.slice(0, 3).map((m) => (
+            <Text key={m.roomId} style={styles.matchLine}>
+              {m.title} · {m.compatibilityPercent}% — {m.explanation}
+            </Text>
+          ))}
+        </View>
+      ) : null}
       <PrimaryButton
         title={step < soulSyncQuestions.length - 1 ? 'Next' : 'Save preferences'}
         onPress={() => {
@@ -72,4 +82,14 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  matchBox: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: 6,
+  },
+  matchTitle: { fontFamily: 'Barlow_700Bold', color: colors.textPrimary },
+  matchLine: { fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.bodySmall },
 });

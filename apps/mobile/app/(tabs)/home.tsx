@@ -10,6 +10,8 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { AnimatedPressable } from '../../components/motion/AnimatedPressable';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { MoodCheckIn } from '../../components/MoodCheckIn';
+import { AiGuideCard } from '../../components/AiGuideCard';
 
 export default function HomeTab() {
   const router = useRouter();
@@ -22,6 +24,10 @@ export default function HomeTab() {
     achievementScore,
     practiceStreak,
     practiceProgress,
+    moodToday,
+    moodNote,
+    setMood,
+    setMoodNote,
   } = useApp();
   const { colors, fontSize, spacing } = useTheme();
 
@@ -30,6 +36,12 @@ export default function HomeTab() {
   return (
     <Screen title="Home" subtitle={`Welcome back, ${displayName}`} showTabs>
       <StaggeredFadeIn index={0}>
+        <MoodCheckIn mood={moodToday} note={moodNote} onSelect={setMood} onNoteChange={setMoodNote} />
+      </StaggeredFadeIn>
+      <StaggeredFadeIn index={1}>
+        <AiGuideCard mood={moodToday} />
+      </StaggeredFadeIn>
+      <StaggeredFadeIn index={2}>
         <View
           style={[
             styles.hero,
@@ -70,7 +82,7 @@ export default function HomeTab() {
       {loading ? (
         <Skeleton height={100} />
       ) : todaysPractice ? (
-        <StaggeredFadeIn index={1}>
+        <StaggeredFadeIn index={3}>
           <AnimatedPressable onPress={() => router.push(`/practices/${todaysPractice.program.slug}`)}>
             <ContentCard
               title={todaysPractice.program.title}

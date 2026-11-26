@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text } from 'react-native';
 import { AnimatedPressable } from './motion/AnimatedPressable';
 import { SosSheet } from './SosSheet';
 import { useTheme } from '../lib/theme';
+import { useApp } from '../lib/AppContext';
 
 export function SosButton({ sessionId }: { sessionId?: string }) {
-  const [open, setOpen] = useState(false);
+  const { sosVisible, openSos, closeSos } = useApp();
   const { colors, fontSize, spacing } = useTheme();
 
   return (
@@ -14,7 +15,7 @@ export function SosButton({ sessionId }: { sessionId?: string }) {
         accessibilityRole="button"
         accessibilityLabel="SOS support"
         accessibilityHint="Opens breathing exercise and crisis helplines"
-        onPress={() => setOpen(true)}
+        onPress={openSos}
         style={[
           styles.fab,
           {
@@ -29,7 +30,7 @@ export function SosButton({ sessionId }: { sessionId?: string }) {
           SOS
         </Text>
       </AnimatedPressable>
-      <SosSheet visible={open} onClose={() => setOpen(false)} sessionId={sessionId} />
+      <SosSheet visible={sosVisible} onClose={closeSos} sessionId={sessionId} />
     </>
   );
 }

@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { aiService, type MatchRecommendation, type MoodLevel } from './aiClient';
+import { guardUserText } from './guardedText';
 import {
   achievementScoreFromPeerRatings,
   canJoinRoom,
@@ -79,6 +81,19 @@ type AppContextValue = {
   dismissCelebration: () => void;
   practiceProgress: (programId: string) => number;
   courseProgress: (courseId: string) => number;
+  moodToday: MoodLevel | null;
+  moodNote: string;
+  setMood: (m: MoodLevel) => void;
+  setMoodNote: (note: string) => void;
+  roomMatches: MatchRecommendation[];
+  reflectionTips: string[];
+  karmaDigest: string;
+  sosVisible: boolean;
+  openSos: () => void;
+  closeSos: () => void;
+  rankedFeeds: FeedPost[];
+  publishFeed: (body: string) => { ok: boolean; held?: boolean };
+  feedbackCoachNudge: string | null;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -117,9 +132,91 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(0);
   const [loading, setLoading] = useState(false);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
+  const [moodToday, setMoodToday] = useState<MoodLevel | null>(null);
+  const [moodNote, setMoodNoteState] = useState('');
+  const [roomMatches, setRoomMatches] = useState<MatchRecommendation[]>([]);
+  const [reflectionTips, setReflectionTips] = useState<string[]>([]);
+  const [karmaDigest, setKarmaDigest] = useState('');
+  const [sosVisible, setSosVisible] = useState(false);
+  const [localFeeds, setLocalFeeds] = useState<FeedPost[]>(seedFeeds);
+  const [feedbackCoachNudge, setFeedbackCoachNudge] = useState<string | null>(null);
 
   const soulSyncPercent = soulSyncCompletionPercent(Object.keys(soulSyncAnswers).length, soulSyncQuestions.length);
   const soulSyncBlocked = isSoulSyncBlocker(Object.keys(soulSyncAnswers).length, 3);
+
+  const openSos = () => setSosVisible(true);
+  const closeSos = () => setSosVisible(false);
+
+  const feedTopics = useMemo(
+    () => Object.values(soulSyncAnswers).filter(Boolean),
+    [soulSyncAnswers],
+  );
+
+  const rankedFeeds = useMemo(() => {
+    return [...localFeeds].sort((a, b) => {
+      const sa = aiService.feedRankScore(a.body ?? '', feedTopics);
+      const sb = aiService.feedRankScore(b.body ?? '', feedTopics);
+      return sb - sa;
+    });
+  }, [localFeeds, feedTopics]);
+
+  useEffect(() => {
+    void (async () => {
+      if (soulSyncPercent < 60) {
+        setRoomMatches([]);
+        return;
+      }
+      const result = await aiService.matchRooms({
+        answers: soulSyncAnswers,
+        profileCompletePercent: soulSyncPercent,
+        rooms: seedRooms.map((r) => ({ id: r.id, title: r.title, category: r.category })),
+      });
+      setRoomMatches(result.recommendations);
+    })();
+  }, [soulSyncAnswers, soulSyncPercent]);
+
+  useEffect(() => {
+    const stats = compareSelfVsOthers(ratings, 'u1', '7d');
+    void (async () => {
+      const tips = await aiService.karmaReflection({
+        selfAvg: stats.selfAverage as Record<string, number>,
+        peersAvg: stats.othersAverage as Record<string, number>,
+      });
+      setReflectionTips(tips);
+      setKarmaDigest(
+        `Over 7 days, your self-ratings and peer ratings are closest on effort and awareness. ${tips[0] ?? ''}`,
+      );
+    })();
+  }, [ratings]);
+
+  const setMoodNote = (note: string) => {
+    setMoodNoteState(note);
+    if (note.length > 8) guardUserText(note, openSos);
+  };
+
+  const publishFeed = (body: string) => {
+    const mod = aiService.runGuardrails(body);
+    if (mod.crisisDetected) {
+      openSos();
+      return { ok: false };
+    }
+    if (!mod.allowed || mod.holdForReview) {
+      return { ok: false, held: true };
+    }
+    setLocalFeeds((prev) => [
+      {
+        id: `local-${Date.now()}`,
+        author: seedUsers[0].name,
+        body,
+        type: 'text',
+        likes: 0,
+        saves: 0,
+        comments: 0,
+      },
+      ...prev,
+    ]);
+    return { ok: true };
+  };
 
   const award = (reason: KarmaPointReason, referenceId?: string) => {
     setKarmaLedger((prev) => [...prev, makeLedger('u1', reason, referenceId)]);
@@ -152,7 +249,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       onboardingDone,
       soulSyncAnswers,
       rooms: seedRooms,
-      feeds: seedFeeds,
+      feeds: rankedFeeds,
       practices: seedPracticePrograms,
       courses: seedCourses,
       loading,
@@ -214,6 +311,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         award('room_attended', sessionId);
       },
       submitKarma: (subjectId, scores) => {
+        const vals = Object.values(scores);
+        const allSame = vals.every((v) => v === vals[0]);
+        const uniform = new Set(vals).size <= 2;
+        setFeedbackCoachNudge(aiService.feedbackCoach(uniform, allSame));
         const sessionId = pendingFeedbackSession ?? 'session-mock';
         const next: Omit<KarmaRating, 'createdAt'> = {
           raterId: 'u1',
@@ -308,6 +409,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const done = c.lessons.filter((l) => completedLessons.has(l.id)).length;
         return done / c.lessons.length;
       },
+      moodToday,
+      moodNote,
+      setMood: setMoodToday,
+      setMoodNote,
+      roomMatches,
+      reflectionTips,
+      karmaDigest,
+      sosVisible,
+      openSos,
+      closeSos,
+      rankedFeeds,
+      publishFeed,
+      feedbackCoachNudge,
     }),
     [
       onboardingDone,
@@ -334,6 +448,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       karmaBalance,
       achievementScore,
       earnedBadges,
+      moodToday,
+      moodNote,
+      roomMatches,
+      reflectionTips,
+      karmaDigest,
+      sosVisible,
+      localFeeds,
+      feedTopics,
+      rankedFeeds,
+      feedbackCoachNudge,
     ],
   );
 

@@ -25,9 +25,23 @@
 ## Home tab (new)
 
 - Achievement score card (peer average, 7d).
+- **Daily mood check-in** (1-tap + optional note; crisis text opens SOS).
+- **AI guide card** → `/guide` chat.
 - Today’s practice with ring progress.
 - Upcoming rooms with shared-transition tags.
 - Karma balance + streak flame.
+
+## Phase 2 AI surfaces (no Figma frame — documented here)
+
+| Surface | Change |
+|---------|--------|
+| Soul Sync | Room match % + explanation when profile ≥60% |
+| Karma | Coach nudge + growth tips; weekly digest card |
+| Feeds | AI compose + moderation hold state |
+| Practice session | Personalized script block |
+| Course lesson | Summary / Q&A / quiz tabs |
+| Create room | AI title + schedule hint |
+| Guide | New full-screen chat (`/guide`) |
 
 ## Brand
 
