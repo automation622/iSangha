@@ -1,42 +1,109 @@
-import { useState } from 'react';
-import { Text } from 'react-native';
-import { useRouter } from 'expo-router';
-import { PrimaryButton, TextField } from '@isangha/ui';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { GhostButton, OTPInput, PrimaryButton, Text, haptic } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
+import { useToast } from '../../components/shell/Toast';
+import { maskContact } from '../../lib/format';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
+
+function formatCountdown(secs: number): string {
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
 
 export default function VerifyScreen() {
   const router = useRouter();
+  const { contact, mode } = useLocalSearchParams<{ contact?: string; mode?: string }>();
+  const contactStr = typeof contact === 'string' ? contact : '';
+  const isEmail = contactStr.includes('@');
+  const { completeOnboarding, setDisplayName, displayName, soulSyncBlocked } = useApp();
+  const toast = useToast();
   const [code, setCode] = useState('');
-  const { completeOnboarding, setDisplayName, soulSyncBlocked } = useApp();
-  const { colors, spacing } = useTheme();
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [countdown, setCountdown] = useState(30);
 
-  const verify = () => {
-    setDisplayName('Robert Fox');
+  useEffect(() => {
+    if (countdown <= 0) return undefined;
+    const t = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearInterval(t);
+  }, [countdown]);
+
+  const subtitle = contactStr
+    ? `Enter the 6-digit code we sent to ${maskContact(contactStr)}.`
+    : 'Enter the 6-digit code we sent you.';
+
+  const finish = useCallback(() => {
+    if (mode === 'signup') {
+      /* name already set at signup */
+    } else if (!displayName?.trim()) {
+      setDisplayName('Robert Fox');
+    }
     completeOnboarding();
-    if (soulSyncBlocked) router.replace('/soul-sync');
-    else router.replace('/(tabs)/home');
+    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/home');
+  }, [completeOnboarding, displayName, mode, router, setDisplayName, soulSyncBlocked]);
+
+  const onVerify = () => {
+    if (code.length < 6) return;
+    if (code === '000000') {
+      setError(true);
+      haptic('warning');
+      return;
+    }
+    setError(false);
+    setLoading(true);
+    setTimeout(() => {
+      setLoading(false);
+      finish();
+    }, 600);
+  };
+
+  const onCodeChange = (next: string) => {
+    setCode(next);
+    if (error && next !== '000000') setError(false);
   };
 
   return (
-    <OnboardingLayout title="Verify phone" subtitle="Enter 123456 for the mock OTP.">
-      <TextField
-        label="6-digit code"
-        placeholder="123456"
-        keyboardType="number-pad"
-        value={code}
-        onChangeText={setCode}
-      />
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary }}>
-        Resend code (mock) · Valid for 10 minutes
-      </Text>
-      <PrimaryButton
-        title="Verify & continue"
-        onPress={verify}
-        disabled={code.length < 4}
-        style={{ marginTop: spacing.md }}
-      />
+    <OnboardingLayout
+      back
+      title={isEmail ? 'Check your inbox' : 'Check your messages'}
+      subtitle={subtitle}
+      footer={
+        <PrimaryButton
+          title="Verify"
+          size="lg"
+          fullWidth
+          disabled={code.length < 6}
+          loading={loading}
+          onPress={onVerify}
+        />
+      }
+    >
+      <OTPInput value={code} onChange={onCodeChange} error={error} autoFocus />
+      {error ? (
+        <Text variant="footnote" tone="danger">
+          That code didn't work. Check it and try again.
+        </Text>
+      ) : null}
+      <View style={{ gap: 8, marginTop: 16 }}>
+        {countdown > 0 ? (
+          <Text variant="footnote" tone="tertiary">
+            {`Resend code in ${formatCountdown(countdown)}`}
+          </Text>
+        ) : (
+          <GhostButton
+            title="Resend code"
+            size="sm"
+            onPress={() => {
+              toast.show({ title: 'We sent a new code' });
+              setCountdown(30);
+            }}
+          />
+        )}
+        <GhostButton title="Change email or phone" size="sm" onPress={() => router.back()} />
+      </View>
     </OnboardingLayout>
   );
 }

@@ -1,49 +1,79 @@
-import { StyleSheet, Text, Pressable } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PrimaryButton, SecondaryButton, TextField } from '@isangha/ui';
+import { Divider, GhostButton, PrimaryButton, Text, TextField } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
+import { SocialButtons } from '../../components/onboarding/SocialButtons';
+import { contactError, isValidContact } from '../../components/onboarding/contactValidation';
+import { LogoMark } from '../../components/brand/LogoMark';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
   const { completeOnboarding, soulSyncBlocked } = useApp();
-  const { colors, fontSize, spacing } = useTheme();
+  const [contact, setContact] = useState('');
+  const [touched, setTouched] = useState(false);
+  const err = touched ? contactError(contact) : undefined;
 
-  const enterApp = () => {
+  const afterAuth = () => {
     completeOnboarding();
-    if (soulSyncBlocked) router.replace('/soul-sync');
-    else router.replace('/(tabs)/home');
+    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/home');
   };
 
   return (
-    <OnboardingLayout title="Welcome back" subtitle="Sign in to continue your practice. All data is mocked on-device.">
-      <TextField label="Email or phone" placeholder="you@example.com" />
-      <PrimaryButton title="Continue" onPress={enterApp} style={{ marginTop: spacing.sm }} />
-      <Text style={[styles.or, { color: colors.textSecondary }]}>Or continue with</Text>
-      <SecondaryButton title="Continue with Google" onPress={enterApp} />
-      <SecondaryButton title="Continue with Apple" onPress={enterApp} />
-      <Pressable onPress={() => router.push('/onboarding/signup')} style={{ minHeight: 48, justifyContent: 'center' }}>
-        <Text style={{ fontFamily: 'Barlow_600SemiBold', color: colors.actionPrimary, textAlign: 'center' }}>
-          New here? Create an account
+    <OnboardingLayout
+      back
+      title="Welcome back"
+      subtitle="Sign in to continue your practice."
+      art={<LogoMark variant="glass" size={48} />}
+      footer={
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+            <Text variant="body">New to iSangha?</Text>
+            <GhostButton
+              title="Create an account"
+              size="sm"
+              onPress={() => router.push('/onboarding/signup')}
+            />
+          </View>
+          <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
+            By continuing, you agree to our Terms and Privacy Policy.
+          </Text>
+        </View>
+      }
+    >
+      <TextField
+        label="Email or phone"
+        placeholder="you@example.com"
+        autoComplete="username"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        returnKeyType="go"
+        value={contact}
+        onChangeText={setContact}
+        onBlur={() => setTouched(true)}
+        error={err}
+      />
+      <PrimaryButton
+        title="Continue"
+        size="lg"
+        fullWidth
+        disabled={!isValidContact(contact)}
+        onPress={() =>
+          router.push({
+            pathname: '/onboarding/verify',
+            params: { contact: contact.trim(), mode: 'login' },
+          })
+        }
+      />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
+        <Divider style={{ flex: 1 }} />
+        <Text variant="footnote" tone="tertiary">
+          or
         </Text>
-      </Pressable>
-      <Text style={[styles.legal, { color: colors.textSecondary, fontSize: fontSize.caption }]}>
-        By continuing you agree to iSangha Terms and Privacy Policy (mock links).
-      </Text>
+        <Divider style={{ flex: 1 }} />
+      </View>
+      <SocialButtons onSuccess={afterAuth} />
     </OnboardingLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  or: {
-    textAlign: 'center',
-    fontFamily: 'Barlow_400Regular',
-    marginVertical: 8,
-  },
-  legal: {
-    fontFamily: 'Barlow_400Regular',
-    textAlign: 'center',
-    marginTop: 8,
-  },
-});

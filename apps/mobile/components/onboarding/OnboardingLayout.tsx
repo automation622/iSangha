@@ -1,77 +1,91 @@
-import { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { BrandGradient } from '../brand/BrandGradient';
-import { LogoMark } from '../brand/LogoMark';
-import { useTheme } from '../../lib/theme';
+import { type ReactNode } from 'react';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import {
+  GlassCard,
+  IconButton,
+  Text,
+} from '@isangha/ui';
+import { Screen } from '../Screen';
+import { SosButton } from '../SosButton';
 
-type Props = {
-  title?: string;
+export interface OnboardingLayoutProps {
+  title: string;
   subtitle?: string;
+  eyebrow?: string;
   children: ReactNode;
   footer?: ReactNode;
-  variant?: 'navy' | 'light';
-};
+  back?: boolean;
+  topRight?: ReactNode;
+  art?: ReactNode;
+  /** @deprecated kept for compatibility */
+  variant?: 'light' | 'navy';
+}
 
 export function OnboardingLayout({
   title,
   subtitle,
+  eyebrow,
   children,
   footer,
-  variant = 'light',
-}: Props) {
-  const { colors, fontSize, spacing } = useTheme();
-  const light = variant === 'light';
+  back,
+  topRight = <SosButton />,
+  art,
+}: OnboardingLayoutProps) {
+  const router = useRouter();
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: light ? colors.background : '#0f1a30' }]} edges={['top', 'bottom']}>
-      {light ? (
-        <View style={{ padding: spacing.lg, paddingBottom: spacing.md }}>
-          <LogoMark size={48} />
+    <Screen header="none" background="onboarding" keyboardAware scroll={false} showSos={false}>
+      <View style={{ flex: 1 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 52,
+            marginBottom: 8,
+          }}
+        >
+          {back ? (
+            <IconButton
+              icon="chevron-back"
+              accessibilityLabel="Back"
+              variant="ghost"
+              onPress={() => router.back()}
+            />
+          ) : (
+            <View style={{ width: 44 }} />
+          )}
+          {topRight}
         </View>
-      ) : (
-        <BrandGradient variant="navy" style={{ padding: spacing.lg, borderBottomLeftRadius: 24, borderBottomRightRadius: 24 }}>
-          <LogoMark size={52} />
-          <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading2, color: '#fff', marginTop: spacing.md }}>
-            iSangha
-          </Text>
-          <Text style={{ fontFamily: 'Barlow_400Regular', color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>
-            Your sangha, your pace
-          </Text>
-        </BrandGradient>
-      )}
-      <View style={[styles.body, { padding: spacing.lg, gap: spacing.md, flex: 1 }]}>
-        {title ? (
-          <Text
-            style={{
-              fontFamily: 'Barlow_700Bold',
-              fontSize: fontSize.heading3,
-              color: light ? colors.textPrimary : '#fff',
-            }}
-          >
-            {title}
-          </Text>
+
+        <View style={{ flex: 1 }}>
+          <View style={{ paddingTop: 24, gap: 8, alignItems: art ? 'center' : undefined }}>
+            {art ? <View style={{ marginBottom: 16 }}>{art}</View> : null}
+            {eyebrow ? (
+              <Text variant="overline" tone="accent" style={{ alignSelf: art ? 'center' : undefined }}>
+                {eyebrow}
+              </Text>
+            ) : null}
+            <Text variant="title1" style={{ textAlign: art ? 'center' : 'left' }}>
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text variant="body" tone="secondary" style={{ textAlign: art ? 'center' : 'left' }}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={{ marginTop: 28, gap: 16, flex: 1 }}>
+            <GlassCard>{children}</GlassCard>
+          </View>
+        </View>
+
+        {footer ? (
+          <View style={{ paddingTop: 16, paddingBottom: 8, gap: 12 }}>{footer}</View>
         ) : null}
-        {subtitle ? (
-          <Text
-            style={{
-              fontFamily: 'Barlow_400Regular',
-              fontSize: fontSize.body,
-              color: light ? colors.textSecondary : 'rgba(255,255,255,0.8)',
-              lineHeight: 22,
-            }}
-          >
-            {subtitle}
-          </Text>
-        ) : null}
-        {children}
       </View>
-      {footer ? <View style={{ padding: spacing.lg, paddingTop: 0 }}>{footer}</View> : null}
-    </SafeAreaView>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  body: {},
-});

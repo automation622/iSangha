@@ -1,39 +1,69 @@
-import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BrandGradient } from '../../components/brand/BrandGradient';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { GlowOrb, Text, useTheme } from '@isangha/ui';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { Screen } from '../../components/Screen';
 
 export default function SplashScreen() {
   const router = useRouter();
+  const { reduceMotion, immersive } = useTheme();
+  const gone = useRef(false);
+  const logoScale = useSharedValue(reduceMotion ? 1 : 0.92);
+  const logoOpacity = useSharedValue(reduceMotion ? 1 : 0);
+
+  const goNext = () => {
+    if (gone.current) return;
+    gone.current = true;
+    router.replace('/onboarding/intro');
+  };
 
   useEffect(() => {
-    const t = setTimeout(() => router.replace('/onboarding/intro'), 1600);
+    if (!reduceMotion) {
+      logoScale.value = withTiming(1, { duration: 900 });
+      logoOpacity.value = withTiming(1, { duration: 900 });
+    }
+    const t = setTimeout(goNext, 1800);
     return () => clearTimeout(t);
-  }, [router]);
+  }, [logoOpacity, logoScale, reduceMotion]);
+
+  const logoAnim = useAnimatedStyle(() => ({
+    transform: [{ scale: logoScale.value }],
+    opacity: logoOpacity.value,
+  }));
 
   return (
-    <BrandGradient variant="navy" style={styles.root}>
-      <LogoMark size={72} />
-      <Text style={styles.tag}>Unity in diversity, harmony in connection</Text>
-    </BrandGradient>
+    <Screen header="none" background="immersive" scroll={false} showSos={false}>
+      <Pressable
+        style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        onPress={goNext}
+        accessibilityRole="button"
+        accessibilityLabel="iSangha. Unity in diversity, harmony in connection."
+      >
+        <Animated.View style={[{ alignItems: 'center' }, logoAnim]}>
+          <View style={{ alignItems: 'center', justifyContent: 'center', width: 220, height: 220 }}>
+            <GlowOrb size={220} mode="idle" tone="immersive" />
+            <View style={{ position: 'absolute' }}>
+              <LogoMark variant="onDark" size={72} />
+            </View>
+          </View>
+          <Text
+            variant="display"
+            style={{ marginTop: 28, textAlign: 'center', color: immersive.text as string }}
+          >
+            iSangha
+          </Text>
+        </Animated.View>
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.delay(200).duration(600)} style={{ marginTop: 8 }}>
+          <Text
+            variant="callout"
+            style={{ textAlign: 'center', maxWidth: 280, color: immersive.textSecondary as string }}
+          >
+            Unity in diversity, harmony in connection
+          </Text>
+        </Animated.View>
+      </Pressable>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 24,
-    padding: 32,
-  },
-  tag: {
-    fontFamily: 'Barlow_500Medium',
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.9)',
-    textAlign: 'center',
-    maxWidth: 280,
-    lineHeight: 24,
-  },
-});

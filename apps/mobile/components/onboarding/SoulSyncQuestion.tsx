@@ -1,0 +1,212 @@
+import { useEffect, useRef } from 'react';
+import { View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Chip,
+  GhostButton,
+  IconButton,
+  PrimaryButton,
+  SegmentedControl,
+  SegmentedProgress,
+  Text,
+  haptic,
+} from '@isangha/ui';
+import type { SoulSyncQuestionConfig } from '../../lib/soulSyncOptions';
+import { parseSoulSyncAnswer, serializeSoulSyncAnswer } from '../../lib/soulSyncOptions';
+import { useTheme } from '../../lib/theme';
+import { Screen } from '../Screen';
+import { SosButton } from '../SosButton';
+import { SoulSyncOptionCard } from './SoulSyncOptionCard';
+
+export interface SoulSyncQuestionProps {
+  config: SoulSyncQuestionConfig;
+  stepIndex: number;
+  answeredCount: number;
+  rawAnswer: string | undefined;
+  editMode: boolean;
+  onBack: () => void;
+  onNext: () => void;
+  onSkip?: () => void;
+  onChange: (value: string) => void;
+  primaryLabel: string;
+  primaryDisabled: boolean;
+}
+
+export function SoulSyncQuestion({
+  config,
+  stepIndex,
+  answeredCount,
+  rawAnswer,
+  editMode,
+  onBack,
+  onNext,
+  onSkip,
+  onChange,
+  primaryLabel,
+  primaryDisabled,
+}: SoulSyncQuestionProps) {
+  const selected = parseSoulSyncAnswer(config.id, rawAnswer);
+  const needMore = Math.max(0, 3 - answeredCount);
+  const { colors } = useTheme();
+  const prevAnswered = useRef(answeredCount);
+
+  useEffect(() => {
+    if (answeredCount >= 3 && prevAnswered.current < 3) {
+      haptic('success');
+    }
+    prevAnswered.current = answeredCount;
+  }, [answeredCount]);
+
+  const toggleChip = (label: string) => {
+    const next = config.multi
+      ? selected.includes(label)
+        ? selected.filter((x) => x !== label)
+        : [...selected, label]
+      : [label];
+    onChange(serializeSoulSyncAnswer(next));
+  };
+
+  const scaleValue = selected[0] ?? config.options[0]?.label ?? '';
+  const scaleDesc = config.options.find((o) => o.label === scaleValue)?.description;
+
+  const footer = (
+    <View style={{ gap: 12 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 8,
+        }}
+      >
+        {needMore > 0 ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
+            <Ionicons name="lock-closed-outline" size={14} color={colors.textSecondary as string} />
+            <Text variant="footnote" tone="secondary">
+              {`Answer ${needMore} more to unlock rooms`}
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
+            <Ionicons name="lock-open-outline" size={14} color={colors.success as string} />
+            <Text variant="footnote" tone="success">
+              Rooms unlocked
+            </Text>
+          </View>
+        )}
+        {onSkip ? (
+          <GhostButton title="Skip" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
+        ) : (
+          <View />
+        )}
+      </View>
+      <PrimaryButton
+        title={primaryLabel}
+        size="lg"
+        fullWidth
+        disabled={primaryDisabled}
+        onPress={onNext}
+      />
+    </View>
+  );
+
+  return (
+    <Screen
+      header={editMode ? 'compact' : 'none'}
+      title={editMode ? 'Soul Sync' : undefined}
+      back={editMode ? onBack : undefined}
+      showSos={editMode}
+      background="onboarding"
+      scroll
+      footer={footer}
+    >
+      {!editMode ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginBottom: 24,
+            marginTop: -8,
+          }}
+        >
+          <IconButton icon="chevron-back" accessibilityLabel="Back" variant="ghost" onPress={onBack} />
+          <View style={{ flex: 1, marginHorizontal: 12 }}>
+            <SegmentedProgress
+              total={5}
+              completed={answeredCount}
+              current={stepIndex}
+              label={`Soul Sync progress, question ${stepIndex + 1} of 5`}
+            />
+          </View>
+          <SosButton />
+        </View>
+      ) : (
+        <View style={{ marginBottom: 16 }}>
+          <SegmentedProgress
+            total={5}
+            completed={answeredCount}
+            current={stepIndex}
+            label={`Soul Sync progress, question ${stepIndex + 1} of 5`}
+          />
+        </View>
+      )}
+
+      <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of 5`}</Text>
+      <Text variant="title1">{config.title}</Text>
+      <Text variant="callout" tone="secondary">
+        {config.helper}
+      </Text>
+
+      <View style={{ marginTop: 24, gap: 10 }}>
+        {config.display === 'chips' ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {config.options.map((opt) => (
+              <Chip
+                key={opt.label}
+                label={opt.label}
+                variant="choice"
+                selected={selected.includes(opt.label)}
+                icon={opt.icon}
+                role={config.multi ? 'checkbox' : 'radio'}
+                onPress={() => toggleChip(opt.label)}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {config.display === 'cards' ? (
+          <View style={{ gap: 10 }}>
+            {config.options.map((opt) => (
+              <SoulSyncOptionCard
+                key={opt.label}
+                label={opt.label}
+                description={opt.description}
+                selected={selected.includes(opt.label)}
+                onPress={() => onChange(serializeSoulSyncAnswer([opt.label]))}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {config.display === 'scale' ? (
+          <View style={{ gap: 16 }}>
+            <SegmentedControl
+              options={config.options.map((o) => ({ value: o.label, label: o.label }))}
+              value={scaleValue}
+              onChange={(v) => onChange(serializeSoulSyncAnswer([v]))}
+              accessibilityLabel="Importance of same-gender matching"
+              size="md"
+              fullWidth
+            />
+            {scaleDesc ? (
+              <Text variant="footnote" tone="secondary">
+                {scaleDesc}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
