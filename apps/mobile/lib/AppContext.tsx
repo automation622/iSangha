@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   achievementScoreFromPeerRatings,
   canJoinRoom,
@@ -33,14 +33,16 @@ import {
   DEMO_COMPLETED_LESSONS,
   DEMO_COMPLETED_PRACTICE_DAYS,
   DEMO_PRACTICE_STREAK,
-  DEMO_SOUL_SYNC_ANSWERS,
 } from './demoSeed';
+import { clearMockSession, loadMockSession, saveMockSession } from './mockSession';
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
 
 type AppContextValue = {
+  hydrated: boolean;
   userId: string;
   displayName: string;
+  setDisplayName: (name: string) => void;
   onboardingDone: boolean;
   soulSyncAnswers: Record<string, string>;
   rooms: Room[];
@@ -62,7 +64,11 @@ type AppContextValue = {
   roomsCompleted: number;
   feedbackSessionsCompleted: number;
   celebration: Celebration;
+  useDemoDataset: boolean;
   completeOnboarding: () => void;
+  logout: () => Promise<void>;
+  resetJourney: () => Promise<void>;
+  loadDemoDataset: () => void;
   answerSoulSync: (q: string, v: string) => void;
   soulSyncPercent: number;
   soulSyncBlocked: boolean;
@@ -80,6 +86,8 @@ type AppContextValue = {
   analysis: ReturnType<typeof compareSelfVsOthers>;
   toggleLike: (postId: string) => void;
   toggleSave: (postId: string) => void;
+  addMockRoom: (room: Omit<Room, 'id'> & { id?: string }) => void;
+  addMockFeedPost: (body: string) => void;
   refresh: () => Promise<void>;
   todaysPractice: { program: PracticeProgram; day: PracticeProgram['days'][0] } | null;
   completePracticeDay: (dayId: string, programId: string) => void;
@@ -110,27 +118,73 @@ function makeLedger(
   };
 }
 
+function freshProgressState() {
+  return {
+    ratings: [] as KarmaRating[],
+    completedPracticeDays: new Set<string>(),
+    completedLessons: new Set<string>(),
+    practiceStreak: 0,
+    karmaLedger: [] as KarmaLedgerEntry[],
+    roomsCompleted: 0,
+    feedbackSessionsCompleted: 0,
+  };
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [onboardingDone, setOnboardingDone] = useState(true);
-  const [soulSyncAnswers, setSoulSyncAnswers] = useState<Record<string, string>>(DEMO_SOUL_SYNC_ANSWERS);
+  const [hydrated, setHydrated] = useState(false);
+  const [useDemoDataset, setUseDemoDataset] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState(false);
+  const [soulSyncAnswers, setSoulSyncAnswers] = useState<Record<string, string>>({});
+  const [displayName, setDisplayName] = useState(seedUsers[0].name);
+  const [rooms, setRooms] = useState<Room[]>(seedRooms);
+  const [feeds, setFeeds] = useState<FeedPost[]>(seedFeeds);
   const [lastSessionId, setLastSessionId] = useState<string | null>(null);
   const [sessionParticipants] = useState<string[]>(['u2', 'u3']);
   const [pendingFeedbackSession, setPendingFeedbackSession] = useState<string | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
-  const [ratings, setRatings] = useState<KarmaRating[]>(buildDemoRatings());
+  const [ratings, setRatings] = useState<KarmaRating[]>([]);
   const [likedPosts, setLikedPosts] = useState(new Set<string>());
   const [savedPosts, setSavedPosts] = useState(new Set<string>());
   const [currentCallRoom, setCurrentCallRoom] = useState<string | null>(null);
-  const [completedPracticeDays, setCompletedPracticeDays] = useState(DEMO_COMPLETED_PRACTICE_DAYS);
-  const [completedLessons, setCompletedLessons] = useState(DEMO_COMPLETED_LESSONS);
-  const [practiceStreak, setPracticeStreak] = useState(DEMO_PRACTICE_STREAK);
-  const [karmaLedger, setKarmaLedger] = useState<KarmaLedgerEntry[]>(buildDemoKarmaLedger());
-  const [roomsCompleted, setRoomsCompleted] = useState(7);
-  const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(6);
+  const [completedPracticeDays, setCompletedPracticeDays] = useState(new Set<string>());
+  const [completedLessons, setCompletedLessons] = useState(new Set<string>());
+  const [practiceStreak, setPracticeStreak] = useState(0);
+  const [karmaLedger, setKarmaLedger] = useState<KarmaLedgerEntry[]>([]);
+  const [roomsCompleted, setRoomsCompleted] = useState(0);
+  const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(0);
   const [loading, setLoading] = useState(false);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
 
-  const soulSyncPercent = soulSyncCompletionPercent(Object.keys(soulSyncAnswers).length, soulSyncQuestions.length);
+  const applyDemoDataset = useCallback(() => {
+    setUseDemoDataset(true);
+    setRatings(buildDemoRatings());
+    setCompletedPracticeDays(new Set(DEMO_COMPLETED_PRACTICE_DAYS));
+    setCompletedLessons(new Set(DEMO_COMPLETED_LESSONS));
+    setPracticeStreak(DEMO_PRACTICE_STREAK);
+    setKarmaLedger(buildDemoKarmaLedger());
+    setRoomsCompleted(7);
+    setFeedbackSessionsCompleted(6);
+  }, []);
+
+  useEffect(() => {
+    void loadMockSession().then((session) => {
+      setOnboardingDone(session.onboardingDone);
+      setSoulSyncAnswers(session.soulSyncAnswers);
+      if (session.useDemoDataset) applyDemoDataset();
+      setUseDemoDataset(session.useDemoDataset);
+      setHydrated(true);
+    });
+  }, [applyDemoDataset]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void saveMockSession({ onboardingDone, soulSyncAnswers, useDemoDataset });
+  }, [hydrated, onboardingDone, soulSyncAnswers, useDemoDataset]);
+
+  const soulSyncPercent = soulSyncCompletionPercent(
+    Object.keys(soulSyncAnswers).length,
+    soulSyncQuestions.length,
+  );
   const soulSyncBlocked = isSoulSyncBlocker(Object.keys(soulSyncAnswers).length, 3);
 
   const award = (reason: KarmaPointReason, referenceId?: string) => {
@@ -157,14 +211,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ).length,
   });
 
+  const resetJourney = useCallback(async () => {
+    const fresh = freshProgressState();
+    setOnboardingDone(false);
+    setSoulSyncAnswers({});
+    setUseDemoDataset(false);
+    setRatings(fresh.ratings);
+    setCompletedPracticeDays(fresh.completedPracticeDays);
+    setCompletedLessons(fresh.completedLessons);
+    setPracticeStreak(fresh.practiceStreak);
+    setKarmaLedger(fresh.karmaLedger);
+    setRoomsCompleted(fresh.roomsCompleted);
+    setFeedbackSessionsCompleted(fresh.feedbackSessionsCompleted);
+    setPendingFeedbackSession(null);
+    setLikedPosts(new Set());
+    setSavedPosts(new Set());
+    setRooms(seedRooms);
+    setFeeds(seedFeeds);
+    await clearMockSession();
+  }, []);
+
+  const logout = useCallback(async () => {
+    await resetJourney();
+  }, [resetJourney]);
+
   const value = useMemo<AppContextValue>(
     () => ({
+      hydrated,
       userId: 'u1',
-      displayName: seedUsers[0].name,
+      displayName,
+      setDisplayName,
       onboardingDone,
       soulSyncAnswers,
-      rooms: seedRooms,
-      feeds: seedFeeds,
+      rooms,
+      feeds,
       practices: seedPracticePrograms,
       courses: seedCourses,
       loading,
@@ -182,7 +262,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       roomsCompleted,
       feedbackSessionsCompleted,
       celebration,
+      useDemoDataset,
       completeOnboarding: () => setOnboardingDone(true),
+      logout,
+      resetJourney,
+      loadDemoDataset: applyDemoDataset,
       answerSoulSync: (questionId, val) =>
         setSoulSyncAnswers((prev) => ({ ...prev, [questionId]: val })),
       soulSyncPercent,
@@ -288,6 +372,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           else n.add(postId);
           return n;
         }),
+      addMockRoom: (room) => {
+        const id = room.id ?? `r-${Date.now()}`;
+        setRooms((prev) => [{ ...room, id, hostId: 'u1' }, ...prev]);
+      },
+      addMockFeedPost: (body) => {
+        const post: FeedPost = {
+          id: `f-${Date.now()}`,
+          type: 'text',
+          author: displayName,
+          body,
+          likes: 0,
+          saves: 0,
+          comments: 0,
+        };
+        setFeeds((prev) => [post, ...prev]);
+      },
       refresh: async () => {
         setLoading(true);
         await new Promise((r) => setTimeout(r, 600));
@@ -329,10 +429,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
     }),
     [
+      hydrated,
+      displayName,
       onboardingDone,
       soulSyncAnswers,
       soulSyncPercent,
       soulSyncBlocked,
+      rooms,
+      feeds,
       loading,
       lastSessionId,
       sessionParticipants,
@@ -349,6 +453,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       roomsCompleted,
       feedbackSessionsCompleted,
       celebration,
+      useDemoDataset,
+      logout,
+      resetJourney,
+      applyDemoDataset,
       todaysPractice,
       karmaBalance,
       achievementScore,

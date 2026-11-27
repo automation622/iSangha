@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BlockerCard, Chip, PrimaryButton, fontSize, spacing } from '@isangha/ui';
@@ -6,11 +7,17 @@ import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { CardArtHeader } from '../../components/brand/CardArtHeader';
 import { roomArtKey } from '../../lib/categoryArt';
+import { EmptyState } from '../../components/ui/EmptyState';
+
+const FILTERS = ['All', 'Anxiety', 'Stress', 'Grief'] as const;
 
 export default function RoomsHome() {
   const router = useRouter();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
   const { rooms, joinRoom, pendingFeedbackSession, soulSyncBlocked } = useApp();
   const { colors } = useTheme();
+
+  const filtered = rooms.filter((r) => filter === 'All' || r.category === filter);
 
   return (
     <Screen title="Rooms" subtitle="Live circles & upcoming sits" showTabs>
@@ -26,17 +33,25 @@ export default function RoomsHome() {
         <BlockerCard
           title="Karma feedback pending"
           body="Rate every participant from your last room before joining another."
-          actionLabel="Rate now"
-          onAction={() => router.push('/karma/feedback')}
+          actionLabel="View pending list"
+          onAction={() => router.push('/karma/pending')}
         />
       ) : null}
       <View style={styles.chips}>
-        {['All', 'Anxiety', 'Stress', 'Grief'].map((c, i) => (
-          <Chip key={c} label={c} selected={i === 0} />
+        {FILTERS.map((c) => (
+          <Chip key={c} label={c} selected={filter === c} onPress={() => setFilter(c)} />
         ))}
       </View>
       <Text style={[styles.section, { color: colors.textPrimary }]}>Sangha Live Rooms</Text>
-      {rooms
+      {filtered.filter((r) => r.isLive).length === 0 ? (
+        <EmptyState
+          title="No live rooms"
+          body={filter === 'All' ? 'Check upcoming sits or create your own circle.' : `No live ${filter.toLowerCase()} rooms right now.`}
+          actionLabel="Create room"
+          onAction={() => router.push('/rooms/create')}
+        />
+      ) : null}
+      {filtered
         .filter((r) => r.isLive)
         .map((room) => (
           <Pressable
@@ -59,7 +74,7 @@ export default function RoomsHome() {
           </Pressable>
         ))}
       <Text style={[styles.section, { color: colors.textPrimary }]}>Upcoming</Text>
-      {rooms
+      {filtered
         .filter((r) => !r.isLive)
         .map((room) => (
           <Pressable

@@ -17,17 +17,21 @@ export default function AccountTab() {
     karmaBalance,
     achievementScore,
     earnedBadges,
+    logout,
   } = useApp();
   const { colors, fontSize, spacing } = useTheme();
 
   const rows: { label: string; href: string }[] = [
+    { label: 'Edit profile', href: '/account/profile' },
+    { label: 'Identity verification', href: '/account/verify-identity' },
     { label: 'Practices', href: '/practices' },
     { label: 'Courses', href: '/courses' },
     { label: 'Karma insights', href: '/account/karma' },
+    { label: 'Pending feedback', href: '/karma/pending' },
     { label: 'Karma ledger', href: '/account/ledger' },
     { label: 'Achievements', href: '/account/achievements' },
     { label: 'Settings', href: '/settings' },
-    { label: 'Help & Support', href: '/settings' },
+    { label: 'Help & Support', href: '/help' },
   ];
 
   return (
@@ -100,7 +104,13 @@ export default function AccountTab() {
         </AnimatedPressable>
       ))}
 
-      <PrimaryButton title="Log out (mock)" onPress={() => router.replace('/onboarding/login')} />
+      <PrimaryButton
+        title="Log out"
+        onPress={async () => {
+          await logout();
+          router.replace('/onboarding/login');
+        }}
+      />
     </Screen>
   );
 }

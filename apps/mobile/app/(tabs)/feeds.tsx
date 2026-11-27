@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Chip, PrimaryButton, SecondaryButton, fontSize, spacing } from '@isangha/ui';
@@ -7,19 +8,28 @@ import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { CardArtHeader } from '../../components/brand/CardArtHeader';
 
+const FEED_FILTERS = ['All', 'Saved', 'My posts'] as const;
+
 export default function FeedsTab() {
   const router = useRouter();
-  const { feeds, likedPosts, savedPosts, toggleLike, toggleSave } = useApp();
+  const [filter, setFilter] = useState<(typeof FEED_FILTERS)[number]>('All');
+  const { feeds, likedPosts, savedPosts, toggleLike, toggleSave, displayName } = useApp();
   const { colors, spacing } = useTheme();
+
+  const visible = feeds.filter((post) => {
+    if (filter === 'Saved') return savedPosts.has(post.id);
+    if (filter === 'My posts') return post.author === displayName;
+    return true;
+  });
 
   return (
     <Screen title="Feeds" subtitle="Community posts & polls" showTabs>
       <View style={styles.chips}>
-        {['All', 'Saved', 'My posts'].map((c, i) => (
-          <Chip key={c} label={c} selected={i === 0} />
+        {FEED_FILTERS.map((c) => (
+          <Chip key={c} label={c} selected={filter === c} onPress={() => setFilter(c)} />
         ))}
       </View>
-      {feeds.map((post, i) => (
+      {visible.map((post, i) => (
         <StaggeredFadeIn key={post.id} index={i}>
           <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <CardArtHeader variant="feed" height={48} label={post.type} />

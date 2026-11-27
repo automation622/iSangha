@@ -1,59 +1,49 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PrimaryButton, SecondaryButton, TextField, colors, spacing } from '@isangha/ui';
+import { PrimaryButton, SecondaryButton, TextField } from '@isangha/ui';
+import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { completeOnboarding } = useApp();
+  const { completeOnboarding, soulSyncBlocked } = useApp();
+  const { colors, fontSize, spacing } = useTheme();
 
-  const finish = () => {
+  const enterApp = () => {
     completeOnboarding();
-    router.replace('/soul-sync');
+    if (soulSyncBlocked) router.replace('/soul-sync');
+    else router.replace('/(tabs)/home');
   };
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.heading}>Signup / Login</Text>
-      <TextField label="Email or Phone number" placeholder="you@example.com" />
-      <PrimaryButton title="Continue" onPress={finish} style={styles.btn} />
-      <Text style={styles.or}>Or continue with</Text>
-      <SecondaryButton title="Continue with Google" onPress={finish} style={styles.social} />
-      <SecondaryButton title="Continue with Apple" onPress={finish} style={styles.social} />
-      <Text style={styles.legal}>
-        By continuing, you agree to iSangha Terms of Service and Privacy Policy.
+    <OnboardingLayout title="Welcome back" subtitle="Sign in to continue your practice. All data is mocked on-device.">
+      <TextField label="Email or phone" placeholder="you@example.com" />
+      <PrimaryButton title="Continue" onPress={enterApp} style={{ marginTop: spacing.sm }} />
+      <Text style={[styles.or, { color: colors.textSecondary }]}>Or continue with</Text>
+      <SecondaryButton title="Continue with Google" onPress={enterApp} />
+      <SecondaryButton title="Continue with Apple" onPress={enterApp} />
+      <Pressable onPress={() => router.push('/onboarding/signup')} style={{ minHeight: 48, justifyContent: 'center' }}>
+        <Text style={{ fontFamily: 'Barlow_600SemiBold', color: colors.actionPrimary, textAlign: 'center' }}>
+          New here? Create an account
+        </Text>
+      </Pressable>
+      <Text style={[styles.legal, { color: colors.textSecondary, fontSize: fontSize.caption }]}>
+        By continuing you agree to iSangha Terms and Privacy Policy (mock links).
       </Text>
-    </View>
+    </OnboardingLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.lg,
-    gap: spacing.md,
-    justifyContent: 'center',
-  },
-  heading: {
-    fontFamily: 'Barlow_700Bold',
-    fontSize: 28,
-    color: colors.textPrimary,
-    marginBottom: spacing.sm,
-  },
-  btn: { marginTop: spacing.sm },
   or: {
     textAlign: 'center',
     fontFamily: 'Barlow_400Regular',
-    color: colors.textSecondary,
-    marginVertical: spacing.sm,
+    marginVertical: 8,
   },
-  social: { width: '100%' },
   legal: {
     fontFamily: 'Barlow_400Regular',
-    fontSize: 12,
-    color: colors.textSecondary,
     textAlign: 'center',
-    marginTop: spacing.md,
+    marginTop: 8,
   },
 });

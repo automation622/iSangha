@@ -1,14 +1,38 @@
 import { Switch, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { PrimaryButton, SecondaryButton } from '@isangha/ui';
 import { Screen } from '../components/Screen';
 import { useTheme, type ThemeMode } from '../lib/theme';
+import { useApp } from '../lib/AppContext';
 
 export default function Settings() {
+  const router = useRouter();
   const { colors, fontSize, spacing, mode, setMode, resolved } = useTheme();
+  const { loadDemoDataset, resetJourney, useDemoDataset } = useApp();
 
   return (
-    <Screen title="Settings" subtitle="Accessibility & appearance">
-      <Row label="Push notifications" colors={colors} />
-      <Row label="Practice reminders" colors={colors} />
+    <Screen title="Settings" subtitle="Mock tester controls included" showSos={false}>
+      <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Demo data</Text>
+      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, marginBottom: spacing.sm }}>
+        Load rich sample stats for Home and Account, or reset the full onboarding journey.
+      </Text>
+      <PrimaryButton title="Load sample sangha data" onPress={loadDemoDataset} />
+      {useDemoDataset ? (
+        <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.karmaPositive, fontSize: fontSize.bodySmall }}>
+          Sample data active
+        </Text>
+      ) : null}
+      <SecondaryButton
+        title="Reset to splash"
+        onPress={async () => {
+          await resetJourney();
+          router.replace('/onboarding/splash');
+        }}
+      />
+
+      <Row label="Push notifications (mock)" colors={colors} />
+      <Row label="Practice reminders (mock)" colors={colors} />
+
       <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary, marginTop: spacing.md }}>
         Appearance
       </Text>
@@ -21,16 +45,12 @@ export default function Settings() {
             fontFamily: mode === m ? 'Barlow_700Bold' : 'Barlow_500Medium',
             color: mode === m ? colors.actionPrimary : colors.textPrimary,
             minHeight: 48,
-            textAlignVertical: 'center',
             paddingVertical: 12,
           }}
         >
           {m === 'system' ? `System (currently ${resolved})` : m.charAt(0).toUpperCase() + m.slice(1)}
         </Text>
       ))}
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.bodySmall, marginTop: spacing.md }}>
-        Respects Reduce Motion and dynamic type via system settings. Primary controls use 48pt touch targets.
-      </Text>
     </Screen>
   );
 }

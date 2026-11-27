@@ -1,39 +1,39 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, fontSize, spacing } from '@isangha/ui';
+import { BrandGradient } from '../../components/brand/BrandGradient';
+import { LogoMark } from '../../components/brand/LogoMark';
 
 export default function SplashScreen() {
   const router = useRouter();
+
   useEffect(() => {
-    const t = setTimeout(() => router.replace('/onboarding/intro'), 1400);
+    const t = setTimeout(() => router.replace('/onboarding/intro'), 1600);
     return () => clearTimeout(t);
   }, [router]);
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.logo}>iSangha</Text>
-      <Text style={styles.sub}>Practice community</Text>
-    </View>
+    <BrandGradient variant="navy" style={styles.root}>
+      <LogoMark size={72} />
+      <Text style={styles.tag}>Unity in diversity, harmony in connection</Text>
+    </BrandGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  root: {
     flex: 1,
-    backgroundColor: colors.baseBlue1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.sm,
+    gap: 24,
+    padding: 32,
   },
-  logo: {
-    fontFamily: 'Barlow_700Bold',
-    fontSize: fontSize.heading1,
-    color: colors.actionPrimary,
-  },
-  sub: {
+  tag: {
     fontFamily: 'Barlow_500Medium',
-    fontSize: fontSize.body,
-    color: colors.textSecondary,
+    fontSize: 16,
+    color: 'rgba(255,255,255,0.9)',
+    textAlign: 'center',
+    maxWidth: 280,
+    lineHeight: 24,
   },
 });

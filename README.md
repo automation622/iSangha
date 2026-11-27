@@ -13,6 +13,12 @@ Meditation / practice community app (Expo + Fastify + portable Postgres).
 | `packages/shared` | Karma rules, achievements |
 | `design/` | SPEC, BUILD_PLAN, tokens, Figma screen exports |
 
+## Mock app (view first, iOS later)
+
+Full **on-device mock** for design and journey testing — no Figma edits, no backend required on mobile.
+
+See **[docs/MOCK_APP_GUIDE.md](docs/MOCK_APP_GUIDE.md)** for the default onboarding path and Settings shortcuts (`Load sample sangha data`, `Reset to splash`).
+
 ## Run locally
 
 ```bash
