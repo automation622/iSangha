@@ -1,16 +1,31 @@
-import { ActivityIndicator, View } from 'react-native';
 import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { AppBackground, Text } from '@isangha/ui';
+import { LogoMark } from '../components/brand/LogoMark';
 import { useApp } from '../lib/AppContext';
 import { useTheme } from '../lib/theme';
 
 export default function Index() {
   const { hydrated, onboardingDone, soulSyncBlocked } = useApp();
-  const { colors } = useTheme();
+  const { reduceMotion } = useTheme();
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, []);
 
   if (!hydrated) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator color={colors.actionPrimary} size="large" />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <AppBackground variant="immersive" />
+        <LogoMark size={64} variant="onDark" />
+        {slow ? (
+          <Text variant="footnote" tone="immersiveSecondary" style={{ marginTop: 16 }}>
+            Getting things ready…
+          </Text>
+        ) : null}
       </View>
     );
   }
