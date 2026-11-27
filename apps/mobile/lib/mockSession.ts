@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { FeedComment, FeedPost, Room } from './seed';
+import type { KarmaLedgerEntry, KarmaRating } from '@isangha/shared';
 
 const KEY = 'isangha-mock-session-v1';
 
@@ -6,12 +8,42 @@ export type MockSessionSnapshot = {
   onboardingDone: boolean;
   soulSyncAnswers: Record<string, string>;
   useDemoDataset: boolean;
+  displayName?: string;
+  bio?: string;
+  memberSince?: string;
+  verificationStatus?: 'not_started' | 'pending' | 'verified';
+  notificationPrefs?: {
+    roomReminders: boolean;
+    practiceReminders: boolean;
+    communityActivity: boolean;
+  };
+  roomReminders?: string[];
+  createdRooms?: Room[];
+  pendingFeedbackRoomId?: string | null;
+  likedPosts?: string[];
+  savedPosts?: string[];
+  createdPosts?: FeedPost[];
+  comments?: Record<string, FeedComment[]>;
+  pollVotes?: Record<string, number>;
+  completedPracticeDays?: string[];
+  completedLessons?: string[];
+  practiceStreak?: number;
+  lastPracticeAt?: string | null;
+  karmaLedger?: KarmaLedgerEntry[];
+  ratings?: KarmaRating[];
+  roomsCompleted?: number;
+  feedbackSessionsCompleted?: number;
 };
 
 const defaultSnapshot: MockSessionSnapshot = {
   onboardingDone: false,
   soulSyncAnswers: {},
   useDemoDataset: false,
+  notificationPrefs: {
+    roomReminders: true,
+    practiceReminders: true,
+    communityActivity: false,
+  },
 };
 
 export async function loadMockSession(): Promise<MockSessionSnapshot> {
@@ -19,7 +51,9 @@ export async function loadMockSession(): Promise<MockSessionSnapshot> {
     const raw = await AsyncStorage.getItem(KEY);
     if (!raw) return defaultSnapshot;
     const parsed = JSON.parse(raw) as MockSessionSnapshot;
-    return { ...defaultSnapshot, ...parsed };
+    const merged = { ...defaultSnapshot, ...parsed };
+    if (merged.verificationStatus === 'pending') merged.verificationStatus = 'verified';
+    return merged;
   } catch {
     return defaultSnapshot;
   }

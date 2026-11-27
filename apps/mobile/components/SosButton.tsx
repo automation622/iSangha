@@ -1,94 +1,63 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { AnimatedPressable } from './motion/AnimatedPressable';
+import { PressableScale, Text, useTheme } from '@isangha/ui';
 import { SosSheet } from './SosSheet';
-import { useTheme } from '../lib/theme';
 
-type Props = {
+export interface SosButtonProps {
   sessionId?: string;
-  /** Tab screens: header-right to avoid overlapping scroll content & bottom CTAs */
-  placement?: 'top' | 'bottom';
-  /** Header chip vs floating FAB (call screens) */
-  variant?: 'inline' | 'floating';
-};
-
-function SosFab({ onPress }: { onPress: () => void }) {
-  const { colors, fontSize } = useTheme();
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel="SOS support"
-      accessibilityHint="Opens breathing exercise and crisis helplines"
-      onPress={onPress}
-      style={styles.fabOuter}
-      haptic="medium"
-    >
-      <LinearGradient
-        colors={['#305DC7', '#1A2B4A']}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.fabRing}
-      >
-        <View style={[styles.fabInner, { backgroundColor: colors.errorSurface, borderColor: colors.error }]}>
-          <Ionicons name="heart-outline" size={18} color={colors.error} />
-          <Text style={{ color: colors.error, fontFamily: 'Barlow_700Bold', fontSize: fontSize.caption }}>
-            SOS
-          </Text>
-        </View>
-      </LinearGradient>
-    </AnimatedPressable>
-  );
+  variant?: 'glass' | 'immersive';
+  compact?: boolean;
+  testID?: string;
 }
 
-export function SosButton({ sessionId, placement = 'top', variant = 'floating' }: Props) {
+export function SosButton({ sessionId, variant = 'glass', compact, testID = 'sos-button' }: SosButtonProps) {
+  const { colors, radius, immersive } = useTheme();
   const [open, setOpen] = useState(false);
-  const insets = useSafeAreaInsets();
-  const resolvedVariant = placement === 'top' ? 'inline' : variant;
-
-  const positionStyle =
-    resolvedVariant === 'floating' && placement === 'bottom'
-      ? { position: 'absolute' as const, bottom: insets.bottom + 88, right: 16, zIndex: 20 }
-      : resolvedVariant === 'floating' && placement === 'top'
-        ? { position: 'absolute' as const, top: insets.top + 52, right: 12, zIndex: 20 }
-        : null;
+  const isImmersive = variant === 'immersive';
+  const fill = isImmersive ? immersive.sosFill : colors.sosFill;
+  const border = isImmersive ? immersive.sosBorder : colors.sosBorder;
+  const fg = isImmersive ? immersive.sosText : colors.sos;
 
   return (
     <>
-      {resolvedVariant === 'inline' ? (
-        <SosFab onPress={() => setOpen(true)} />
-      ) : (
-        <View style={positionStyle}>
-          <SosFab onPress={() => setOpen(true)} />
+      <PressableScale
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel="SOS, get support now"
+        accessibilityHint="Opens a breathing exercise and helplines"
+        haptic="medium"
+        scaleTo={0.96}
+        onPress={() => setOpen(true)}
+        style={{
+          minHeight: 44,
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            height: 36,
+            minWidth: compact ? 36 : undefined,
+            paddingHorizontal: compact ? 0 : 12,
+            borderRadius: radius.pill,
+            backgroundColor: fill as string,
+            borderWidth: 1,
+            borderColor: border as string,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+          }}
+        >
+          <Ionicons name="heart" size={16} color={fg as string} />
+          {!compact ? (
+            <Text variant="footnote" style={{ color: fg as string, letterSpacing: 0.6 }}>
+              SOS
+            </Text>
+          ) : null}
         </View>
-      )}
-      <SosSheet visible={open} onClose={() => setOpen(false)} sessionId={sessionId} />
+      </PressableScale>
+      <SosSheet visible={open} onClose={() => setOpen(false)} sessionId={sessionId} variant={variant} />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  fabOuter: {
-    borderRadius: 24,
-    shadowColor: '#305DC7',
-    shadowOpacity: Platform.OS === 'web' ? 0.2 : 0.35,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-  fabRing: {
-    padding: 2,
-    borderRadius: 24,
-  },
-  fabInner: {
-    minHeight: 40,
-    borderRadius: 22,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 4,
-  },
-});

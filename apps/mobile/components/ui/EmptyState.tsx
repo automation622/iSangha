@@ -1,40 +1,80 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { PrimaryButton } from '@isangha/ui';
-import { BrandGradient } from '../brand/BrandGradient';
-import { useTheme } from '../../lib/theme';
+import { View } from 'react-native';
+import { GlassSurface, PrimaryButton, GhostButton, Text } from '@isangha/ui';
+import { Illustration, type IllustrationName } from './Illustration';
 
-type Props = {
+export interface EmptyStateProps {
+  illustration?: IllustrationName;
   title: string;
   body: string;
   actionLabel?: string;
   onAction?: () => void;
-};
+  secondaryLabel?: string;
+  onSecondary?: () => void;
+  compact?: boolean;
+  inCard?: boolean;
+}
 
-export function EmptyState({ title, body, actionLabel, onAction }: Props) {
-  const { colors, fontSize, spacing } = useTheme();
-  return (
-    <View style={[styles.wrap, { padding: spacing.lg, gap: spacing.md }]}>
-      <BrandGradient variant="rainbow" style={styles.art}>
-        <Text style={styles.artEmoji}>🌊</Text>
-      </BrandGradient>
-      <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading4, color: colors.textPrimary }}>
+export interface ErrorStateProps {
+  title?: string;
+  body?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+  illustration?: IllustrationName;
+}
+
+export function EmptyState({
+  illustration = 'rooms',
+  title,
+  body,
+  actionLabel,
+  onAction,
+  secondaryLabel,
+  onSecondary,
+  compact,
+  inCard = true,
+}: EmptyStateProps) {
+  const inner = (
+    <View style={{ alignItems: 'center', gap: compact ? 12 : 16, maxWidth: 300, alignSelf: 'center' }}>
+      <Illustration name={illustration} size={compact ? 72 : 120} />
+      <Text variant="title3" align="center">
         {title}
       </Text>
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, lineHeight: 22 }}>
+      <Text variant="callout" tone="secondary" align="center">
         {body}
       </Text>
-      {actionLabel && onAction ? <PrimaryButton title={actionLabel} onPress={onAction} /> : null}
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+        {actionLabel ? <PrimaryButton title={actionLabel} size="md" onPress={onAction} /> : null}
+        {secondaryLabel ? <GhostButton title={secondaryLabel} size="md" onPress={onSecondary} /> : null}
+      </View>
     </View>
+  );
+  if (!inCard) return inner;
+  return (
+    <GlassSurface level="subtle" radius="xl" padding={6} style={{ width: '100%' }}>
+      {inner}
+    </GlassSurface>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { alignItems: 'stretch' },
-  art: {
-    height: 120,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  artEmoji: { fontSize: 40 },
-});
+export function ErrorState({
+  title = 'Something went wrong',
+  body = 'Please try again in a moment.',
+  onRetry,
+  retryLabel = 'Try again',
+  actionLabel,
+  onAction,
+  illustration = 'error',
+}: ErrorStateProps) {
+  return (
+    <EmptyState
+      illustration={illustration}
+      title={title}
+      body={body}
+      actionLabel={onRetry ? retryLabel : actionLabel}
+      onAction={onRetry ?? onAction}
+      inCard
+    />
+  );
+}

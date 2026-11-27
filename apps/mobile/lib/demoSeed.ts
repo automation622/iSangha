@@ -10,20 +10,20 @@ const peerScores = {
 } as const;
 
 export const DEMO_ACHIEVEMENT = 4.2;
-export const DEMO_KARMA_BALANCE = 340;
+export const DEMO_KARMA_BALANCE = 349;
 export const DEMO_PRACTICE_STREAK = 5;
 
 /** Completed days on 7-Day Meditation (3/7) */
 export const DEMO_COMPLETED_PRACTICE_DAYS = new Set(['p1d1', 'p1d2', 'p1d3']);
 
-export const DEMO_COMPLETED_LESSONS = new Set(['c1l1', 'c1l2']);
+export const DEMO_COMPLETED_LESSONS = new Set(['c1l1', 'c1l2', 'c3l1', 'c3l2']);
 
 export const DEMO_SOUL_SYNC_ANSWERS: Record<string, string> = {
   q1: 'Anxiety',
   q2: 'Listen more',
   q3: 'Evenings',
-  q4: 'Sometimes',
-  q5: 'Stress',
+  q4: 'Important',
+  q5: 'Spirituality',
 };
 
 function daysAgo(n: number) {

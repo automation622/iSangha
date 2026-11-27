@@ -1,145 +1,198 @@
-import { ReactNode, useCallback, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { BlurView } from 'expo-blur';
-import { BottomTabBar } from './BottomTabBar';
-import { SosButton } from './SosButton';
+import { ReactNode, useCallback, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { useRouter, useScrollToTop } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppBackground, Text, type AuroraVariant } from '@isangha/ui';
 import { useTheme } from '../lib/theme';
 import { useApp } from '../lib/AppContext';
-import { CelebrationOverlay } from './motion/CelebrationOverlay';
+import { ScreenHeader } from './shell/ScreenHeader';
+import { ActionBar } from './shell/ActionBar';
+import { useTabBarClearance, useActionBarClearance } from './shell/layout';
 
-type Props = {
+export interface ScreenProps {
   title?: string;
-  children: ReactNode;
+  subtitle?: string;
+  eyebrow?: string;
+  largeTitle?: ReactNode;
+  header?: 'large' | 'compact' | 'none';
+  back?: boolean | (() => void);
+  headerLeft?: ReactNode;
+  headerRight?: ReactNode;
+  showSos?: boolean;
+  sessionId?: string;
   showTabs?: boolean;
   scroll?: boolean;
-  subtitle?: string;
-  showSos?: boolean;
+  refreshable?: boolean;
+  onRefresh?: () => Promise<void> | void;
+  footer?: ReactNode;
+  background?: AuroraVariant;
+  keyboardAware?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
+  scrollRef?: React.RefObject<ScrollView | null>;
+  testID?: string;
+  children: ReactNode;
+  /** @deprecated */
   sosPlacement?: 'top' | 'bottom';
-};
+}
 
 export function Screen({
   title,
   subtitle,
-  children,
+  eyebrow,
+  largeTitle,
+  header,
+  back,
+  headerLeft,
+  headerRight,
+  showSos = true,
+  sessionId,
   showTabs,
   scroll = true,
-  showSos = true,
-  sosPlacement = 'top',
-}: Props) {
-  const { colors, fontSize, spacing } = useTheme();
-  const { refresh, celebration, dismissCelebration, activeCallSessionId } = useApp();
+  refreshable,
+  onRefresh,
+  footer,
+  background = 'default',
+  keyboardAware,
+  contentStyle,
+  scrollRef: scrollRefProp,
+  children,
+}: ScreenProps) {
+  const { colors, layout } = useTheme();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { refresh } = useApp();
   const [refreshing, setRefreshing] = useState(false);
-  const headerSos = showSos && sosPlacement === 'top';
+  const [actionH, setActionH] = useState<number | undefined>();
+  const innerRef = useRef<ScrollView | null>(null);
+  const scrollRef = scrollRefProp ?? innerRef;
+  // @ts-expect-error RN ScrollView ref matches scroll-to-top wrapper
+  useScrollToTop(scrollRef);
 
-  const onRefresh = useCallback(async () => {
+  const headerMode = header ?? (showTabs ? 'large' : 'compact');
+  const showBack = back ?? !showTabs;
+  const onBack =
+    typeof back === 'function'
+      ? back
+      : () => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/(tabs)/home');
+        };
+
+  const tabClearance = useTabBarClearance();
+  const actionClearance = useActionBarClearance(actionH);
+  const padBottom = showTabs ? tabClearance : footer ? actionClearance : 32;
+
+  const onPull = useCallback(async () => {
     setRefreshing(true);
-    await refresh();
-    setRefreshing(false);
-  }, [refresh]);
-
-  const header = (
-    <View
-      style={[
-        styles.header,
-        {
-          paddingHorizontal: spacing.md,
-          paddingBottom: spacing.sm,
-        },
-      ]}
-    >
-      <View style={styles.headerRow}>
-        <View style={styles.headerText}>
-          {title ? (
-            <Text
-              accessibilityRole="header"
-              maxFontSizeMultiplier={1.35}
-              style={{
-                fontFamily: 'Barlow_700Bold',
-                fontSize: fontSize.heading3,
-                color: colors.textPrimary,
-              }}
-            >
-              {title}
-            </Text>
-          ) : null}
-          {subtitle ? (
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={{
-                fontFamily: 'Barlow_400Regular',
-                fontSize: fontSize.body,
-                color: colors.textSecondary,
-                marginTop: 4,
-              }}
-            >
-              {subtitle}
-            </Text>
-          ) : null}
-        </View>
-        {headerSos ? (
-          <View style={styles.headerSos}>
-            <SosButton sessionId={activeCallSessionId ?? undefined} placement="top" variant="inline" />
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
+    try {
+      if (onRefresh) await onRefresh();
+      else await refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [onRefresh, refresh]);
 
   const body = scroll ? (
     <ScrollView
+      // @ts-expect-error scroll ref typing
+      ref={scrollRef}
+      testID="screen-scroll"
       style={styles.body}
-      contentContainerStyle={{
-        padding: spacing.md,
-        gap: spacing.md,
-        paddingBottom: showTabs ? spacing.xxl + 24 : spacing.xxl,
-      }}
+      contentContainerStyle={[
+        {
+          paddingTop: insets.top + layout.navBarHeight + 16,
+          paddingHorizontal: layout.gutter,
+          paddingBottom: padBottom,
+          gap: layout.contentGap,
+        },
+        contentStyle,
+      ]}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.actionPrimary} />
+        (refreshable ?? showTabs) ? (
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onPull}
+            tintColor={colors.textSecondary as string}
+          />
+        ) : undefined
       }
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
     >
+      {headerMode === 'large' ? (
+        <View style={{ paddingTop: 4, paddingBottom: 4 }}>
+          {largeTitle ?? (
+            <>
+              {eyebrow ? (
+                <Text variant="overline" tone="tertiary">
+                  {eyebrow}
+                </Text>
+              ) : null}
+              {title ? <Text variant="largeTitle">{title}</Text> : null}
+              {subtitle ? (
+                <Text variant="callout" tone="secondary">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </>
+          )}
+        </View>
+      ) : null}
       {children}
+      <View testID="screen-scroll-end" style={{ height: 1 }} />
     </ScrollView>
   ) : (
-    <View style={[styles.body, { padding: spacing.md, gap: spacing.md }]}>{children}</View>
+    <View
+      style={[
+        styles.body,
+        { padding: layout.gutter, paddingTop: insets.top + layout.navBarHeight + 16, paddingBottom: padBottom, gap: layout.contentGap },
+        contentStyle,
+      ]}
+    >
+      {children}
+    </View>
   );
 
-  return (
-    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
-      {Platform.OS === 'web' ? (
-        <View style={styles.headerBlur}>{header}</View>
-      ) : (
-        <BlurView intensity={24} tint="default" style={styles.headerBlur}>
-          {header}
-        </BlurView>
-      )}
+  const shell = (
+    <View style={[styles.root, { backgroundColor: colors.bg as string }]}>
+      <AppBackground variant={background} />
       {body}
-      {showSos && sosPlacement === 'bottom' ? (
-        <SosButton sessionId={activeCallSessionId ?? undefined} placement="bottom" variant="floating" />
+      {headerMode !== 'none' ? (
+        <ScreenHeader
+          title={title}
+          showBack={!!showBack}
+          onBack={onBack}
+          headerLeft={headerLeft}
+          headerRight={headerRight}
+          showSos={showSos}
+          sessionId={sessionId}
+          compactTitleOpacity={headerMode === 'large' ? 0 : 1}
+        />
       ) : null}
-      {showTabs ? <BottomTabBar /> : null}
-      <CelebrationOverlay
-        visible={celebration.visible}
-        title={celebration.title}
-        subtitle={celebration.subtitle}
-        onDismiss={dismissCelebration}
-      />
-    </SafeAreaView>
+      {footer ? <ActionBar onLayoutHeight={setActionH}>{footer}</ActionBar> : null}
+    </View>
   );
+
+  if (keyboardAware) {
+    return (
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {shell}
+      </KeyboardAvoidingView>
+    );
+  }
+  return shell;
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  headerBlur: { paddingTop: 8 },
-  header: { paddingTop: 8 },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  headerText: { flex: 1, minWidth: 0 },
-  headerSos: { paddingTop: 2 },
   body: { flex: 1 },
 });

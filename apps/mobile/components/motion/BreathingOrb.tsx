@@ -50,34 +50,40 @@ export function BreathingOrb({ phase = 'auto' }: { phase?: 'auto' | 'inhale' | '
         style={[
           styles.orb,
           animatedStyle,
-          { backgroundColor: colors.actionPrimary },
+          {
+            backgroundColor: colors.accent as string,
+            borderRadius: ORB / 2,
+            shadowColor: colors.accent as string,
+            elevation: 8,
+          },
           Platform.OS === 'web' ? ({ transformOrigin: 'center center' } as ViewStyle) : null,
         ]}
       >
-        <View style={[styles.inner, { backgroundColor: colors.baseBlue2 }]} />
+        <View
+          style={[styles.inner, { backgroundColor: colors.accentSoft as string, borderRadius: INNER / 2 }]}
+        />
       </Animated.View>
     </View>
   );
 }
 
 // Fallback without linear-gradient dep - use nested views
+const ORB = 160;
+const INNER = 88;
+
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
   orb: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
+    width: ORB,
+    height: ORB,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#305DC7',
     shadowOpacity: 0.35,
     shadowRadius: 24,
-    elevation: 8,
   },
   inner: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: INNER,
+    height: INNER,
     opacity: 0.35,
   },
 });

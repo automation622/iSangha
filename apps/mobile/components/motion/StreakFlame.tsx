@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text } from '@isangha/ui';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,7 +12,7 @@ import Animated, {
 import { useTheme } from '../../lib/theme';
 
 export function StreakFlame({ streak, onDark }: { streak: number; onDark?: boolean }) {
-  const { colors, fontSize, reduceMotion } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const y = useSharedValue(0);
 
   useEffect(() => {
@@ -26,14 +28,8 @@ export function StreakFlame({ streak, onDark }: { streak: number; onDark?: boole
 
   return (
     <Animated.View style={[styles.wrap, style]} accessibilityLabel={`${streak} day streak`}>
-      <Text style={styles.flame}>🔥</Text>
-      <Text
-        style={{
-          fontFamily: 'Barlow_700Bold',
-          color: onDark ? '#FFFFFF' : colors.warning,
-          fontSize: fontSize.body,
-        }}
-      >
+      <Ionicons name="flame" size={20} color={onDark ? (colors.textInverse as string) : (colors.warning as string)} />
+      <Text variant="bodyStrong" tone={onDark ? 'inverse' : 'warning'}>
         {streak}
       </Text>
     </Animated.View>
@@ -42,5 +38,4 @@ export function StreakFlame({ streak, onDark }: { streak: number; onDark?: boole
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  flame: { fontSize: 20 },
 });

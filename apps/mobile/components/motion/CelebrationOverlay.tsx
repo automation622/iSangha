@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import React, { useEffect } from 'react';
-import { Modal, StyleSheet, Text } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
+import { Text } from '@isangha/ui';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 
@@ -12,7 +13,7 @@ type Props = {
 };
 
 export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Props) {
-  const { colors, fontSize, reduceMotion } = useTheme();
+  const { colors, radius, reduceMotion } = useTheme();
 
   useEffect(() => {
     if (visible && !reduceMotion) {
@@ -33,13 +34,22 @@ export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Prop
       <Animated.View entering={FadeIn} exiting={FadeOut} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <Animated.View
           entering={reduceMotion ? undefined : ZoomIn.springify()}
-          style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface as string,
+              borderColor: colors.border as string,
+              borderRadius: radius.lg,
+              shadowColor: colors.accent as string,
+              elevation: 10,
+            },
+          ]}
         >
-          <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading3, color: colors.actionPrimary }}>
+          <Text variant="title2" tone="accent">
             {title}
           </Text>
           {subtitle ? (
-            <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.textSecondary, marginTop: 8 }}>
+            <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
               {subtitle}
             </Text>
           ) : null}
@@ -53,13 +63,10 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: {
     padding: 28,
-    borderRadius: 20,
     borderWidth: 1,
     minWidth: 260,
     alignItems: 'center',
-    shadowColor: '#305DC7',
     shadowOpacity: 0.2,
     shadowRadius: 16,
-    elevation: 10,
   },
 });

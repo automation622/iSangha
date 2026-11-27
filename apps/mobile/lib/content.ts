@@ -11,7 +11,7 @@ export type Course = {
   slug: string;
   title: string;
   summary: string;
-  lessons: { id: string; module: string; title: string; contentType: string; body: string }[];
+  lessons: { id: string; module: string; title: string; contentType: string; body: string; minutes: number }[];
 };
 
 export const seedPracticePrograms: PracticeProgram[] = [
@@ -76,9 +76,9 @@ export const seedCourses: Course[] = [
     title: 'Mindful Communication',
     summary: 'Listen deeply and speak with clarity.',
     lessons: [
-      { id: 'c1l1', module: 'Foundations', title: 'Pause before speaking', contentType: 'text', body: 'Take one breath before you respond.' },
-      { id: 'c1l2', module: 'Foundations', title: 'Reflective listening', contentType: 'text', body: 'Mirror emotion in one sentence.' },
-      { id: 'c1l3', module: 'Practice', title: 'Difficult conversations', contentType: 'text', body: 'Name shared intent first.' },
+      { id: 'c1l1', module: 'Foundations', title: 'Pause before speaking', contentType: 'text', body: 'Take one breath before you respond.', minutes: 3 },
+      { id: 'c1l2', module: 'Foundations', title: 'Reflective listening', contentType: 'text', body: 'Mirror emotion in one sentence.', minutes: 3 },
+      { id: 'c1l3', module: 'Practice', title: 'Difficult conversations', contentType: 'text', body: 'Name shared intent first.', minutes: 3 },
     ],
   },
   {
@@ -87,8 +87,8 @@ export const seedCourses: Course[] = [
     title: "Founder's Calm",
     summary: 'Regulate under startup load.',
     lessons: [
-      { id: 'c2l1', module: 'Body', title: 'Window of tolerance', contentType: 'text', body: 'Notice early signs of overwhelm.' },
-      { id: 'c2l2', module: 'Body', title: 'Micro-resets', contentType: 'text', body: '60-second breath between meetings.' },
+      { id: 'c2l1', module: 'Body', title: 'Window of tolerance', contentType: 'text', body: 'Notice early signs of overwhelm.', minutes: 4 },
+      { id: 'c2l2', module: 'Body', title: 'Micro-resets', contentType: 'text', body: '60-second breath between meetings.', minutes: 3 },
     ],
   },
   {
@@ -97,8 +97,8 @@ export const seedCourses: Course[] = [
     title: 'Community Facilitation',
     summary: 'Hold space in sangha rooms.',
     lessons: [
-      { id: 'c3l1', module: 'Hosting', title: 'Welcome script', contentType: 'text', body: 'Safety, confidentiality, timing.' },
-      { id: 'c3l2', module: 'Hosting', title: 'Balanced voices', contentType: 'text', body: 'Invite quiet members gently.' },
+      { id: 'c3l1', module: 'Hosting', title: 'Welcome script', contentType: 'text', body: 'Safety, confidentiality, timing.', minutes: 4 },
+      { id: 'c3l2', module: 'Hosting', title: 'Balanced voices', contentType: 'text', body: 'Invite quiet members gently.', minutes: 4 },
     ],
   },
 ];

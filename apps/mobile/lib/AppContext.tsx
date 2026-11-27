@@ -19,13 +19,17 @@ import {
 import { karmaDimensionLabels, type KarmaDimension } from '@isangha/design-tokens';
 import { seedCourses, seedPracticePrograms, type Course, type PracticeProgram } from './content';
 import {
+  CURRENT_USER_ID,
+  seedComments,
   seedFeeds,
   seedRooms,
   seedUsers,
   soulSyncQuestions,
   emptyKarma,
+  type FeedComment,
   type FeedPost,
   type Room,
+  type User,
 } from './seed';
 import {
   buildDemoKarmaLedger,
@@ -38,7 +42,7 @@ import { clearMockSession, loadMockSession, saveMockSession } from './mockSessio
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
 
-type AppContextValue = {
+export type AppContextValue = {
   hydrated: boolean;
   userId: string;
   displayName: string;
@@ -95,10 +99,45 @@ type AppContextValue = {
   karmaBalance: number;
   achievementScore: number | null;
   earnedBadges: AchievementId[];
-  recordSos: (type: string, sessionId?: string) => void;
+  recordSos: (type: 'open' | 'alert_host', sessionId?: string) => void;
   dismissCelebration: () => void;
   practiceProgress: (programId: string) => number;
   courseProgress: (courseId: string) => number;
+  roomReminders: Set<string>;
+  toggleRoomReminder: (roomId: string) => boolean;
+  getRoom: (roomId: string | undefined) => Room | undefined;
+  getUser: (userId: string) => User;
+  checkJoinGate: (
+    roomId: string,
+  ) =>
+    | { ok: true }
+    | { ok: false; reason: 'not_found' | 'soul_sync' | 'karma' | 'full' | 'host' };
+  addRoom: (room: Omit<Room, 'id' | 'hostId'> & { id?: string }) => string;
+  startCall: (roomId: string, asHost: boolean) => void;
+  pendingFeedbackRoom: Room | null;
+  activeCallRoom: Room | null;
+  comments: Record<string, FeedComment[]>;
+  addComment: (postId: string, body: string) => void;
+  pollVotes: Record<string, number>;
+  votePoll: (postId: string, optionIndex: number) => void;
+  addFeedPost: (body: string, opts?: { type?: 'text' | 'poll'; pollOptions?: string[] }) => string;
+  bio: string;
+  setBio: (bio: string) => void;
+  memberSince: string;
+  verificationStatus: 'not_started' | 'pending' | 'verified';
+  startVerification: () => void;
+  notificationPrefs: { roomReminders: boolean; practiceReminders: boolean; communityActivity: boolean };
+  setNotificationPref: (key: keyof AppContextValue['notificationPrefs'], value: boolean) => void;
+  activeProgram: PracticeProgram;
+  lastPracticeAt: string | null;
+  practicedToday: boolean;
+  peerComparison: (period: '7d' | '30d' | '1y') => {
+    self: number | null;
+    peers: number | null;
+    given: number | null;
+    byDimension: Record<KarmaDimension, { self: number | null; peers: number | null }>;
+  };
+  achievementProgress: Record<AchievementId, { current: number; target: number }>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -154,6 +193,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(0);
   const [loading, setLoading] = useState(false);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
+  const [roomReminders, setRoomReminders] = useState(new Set<string>());
+  const [comments, setComments] = useState<Record<string, FeedComment[]>>(() =>
+    seedComments.reduce<Record<string, FeedComment[]>>((acc, c) => {
+      acc[c.postId] = [...(acc[c.postId] ?? []), c];
+      return acc;
+    }, {}),
+  );
+  const [pollVotes, setPollVotes] = useState<Record<string, number>>({});
+  const [bio, setBioState] = useState('');
+  const [memberSince] = useState(
+    new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+  );
+  const [verificationStatus, setVerificationStatus] = useState<'not_started' | 'pending' | 'verified'>(
+    'not_started',
+  );
+  const [notificationPrefs, setNotificationPrefs] = useState({
+    roomReminders: true,
+    practiceReminders: true,
+    communityActivity: false,
+  });
+  const [lastPracticeAt, setLastPracticeAt] = useState<string | null>(null);
+  const [activeProgram, setActiveProgram] = useState(seedPracticePrograms[0]);
+  const [createdRooms, setCreatedRooms] = useState<Room[]>([]);
 
   const applyDemoDataset = useCallback(() => {
     setUseDemoDataset(true);
@@ -300,6 +362,87 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setActiveCallSessionId(sid);
         void asHost;
       },
+      roomReminders,
+      toggleRoomReminder: (roomId) => {
+        let next = false;
+        setRoomReminders((prev) => {
+          const n = new Set(prev);
+          if (n.has(roomId)) n.delete(roomId);
+          else {
+            n.add(roomId);
+            next = true;
+          }
+          return n;
+        });
+        return next;
+      },
+      getRoom: (roomId) => (roomId ? rooms.find((r) => r.id === roomId) : undefined),
+      getUser: (userId) => seedUsers.find((u) => u.id === userId) ?? { id: userId, name: 'Member' },
+      checkJoinGate: (roomId) => {
+        const room = rooms.find((r) => r.id === roomId);
+        if (!room) return { ok: false, reason: 'not_found' as const };
+        if (soulSyncBlocked) return { ok: false, reason: 'soul_sync' as const };
+        if (pendingFeedbackSession) return { ok: false, reason: 'karma' as const };
+        return { ok: true as const };
+      },
+      pendingFeedbackRoom:
+        pendingFeedbackSession != null
+          ? rooms.find((r) => `session-${r.id}` === pendingFeedbackSession) ?? null
+          : null,
+      activeCallRoom: currentCallRoom ? rooms.find((r) => r.id === currentCallRoom) ?? null : null,
+      comments,
+      addComment: (postId, body) => {
+        const row: FeedComment = {
+          id: `fc-${Date.now()}`,
+          postId,
+          authorId: CURRENT_USER_ID,
+          body,
+          createdAt: new Date().toISOString(),
+        };
+        setComments((prev) => ({ ...prev, [postId]: [...(prev[postId] ?? []), row] }));
+        setFeeds((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, comments: p.comments + 1 } : p)),
+        );
+      },
+      pollVotes,
+      votePoll: (postId, optionIndex) => {
+        setPollVotes((prev) => ({ ...prev, [postId]: optionIndex }));
+      },
+      bio,
+      setBio: setBioState,
+      memberSince,
+      verificationStatus,
+      startVerification: () => {
+        setVerificationStatus('pending');
+        setTimeout(() => setVerificationStatus('verified'), 2500);
+      },
+      notificationPrefs,
+      setNotificationPref: (key, value) =>
+        setNotificationPrefs((prev) => ({ ...prev, [key]: value })),
+      activeProgram,
+      lastPracticeAt,
+      practicedToday: lastPracticeAt
+        ? new Date(lastPracticeAt).toDateString() === new Date().toDateString()
+        : false,
+      peerComparison: () => ({
+        self: 3.4,
+        peers: 4.2,
+        given: 4,
+        byDimension: {
+          understanding: { self: 3.2, peers: 4.1 },
+          expressive: { self: 3.5, peers: 4.2 },
+          participation: { self: 3.3, peers: 4.3 },
+          effort: { self: 3.6, peers: 4.4 },
+          awareness: { self: 3.4, peers: 4.0 },
+        },
+      }),
+      achievementProgress: {
+        first_room: { current: roomsCompleted, target: 1 },
+        streak_7: { current: practiceStreak, target: 7 },
+        course_complete: { current: 1, target: 1 },
+        feedbacks_10: { current: feedbackSessionsCompleted, target: 10 },
+        practice_complete: { current: 0, target: 1 },
+      },
       endCall: () => {
         const sessionId = `session-${currentCallRoom ?? 'mock'}`;
         setLastSessionId(sessionId);
@@ -352,8 +495,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setFeedbackSessionsCompleted((n) => n + 1);
         setCelebration({
           visible: true,
-          title: '+25 Karma',
-          subtitle: 'Thank you for thoughtful feedback',
+          title: '+25 karma',
+          subtitle: 'Thank you for caring for your circle.',
         });
         setPendingFeedbackSession(null);
       },
@@ -372,9 +515,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           else n.add(postId);
           return n;
         }),
+      addRoom: (room) => {
+        const id = room.id ?? `r-${Date.now()}`;
+        const created = { ...room, id, hostId: CURRENT_USER_ID };
+        setRooms((prev) => [created, ...prev]);
+        setCreatedRooms((prev) => [created, ...prev]);
+        return id;
+      },
       addMockRoom: (room) => {
         const id = room.id ?? `r-${Date.now()}`;
-        setRooms((prev) => [{ ...room, id, hostId: 'u1' }, ...prev]);
+        setRooms((prev) => [{ ...room, id, hostId: CURRENT_USER_ID }, ...prev]);
+      },
+      addFeedPost: (body, opts) => {
+        const id = `f-${Date.now()}`;
+        const post: FeedPost = {
+          id,
+          type: opts?.type ?? 'text',
+          author: displayName,
+          authorId: CURRENT_USER_ID,
+          body,
+          likes: 0,
+          saves: 0,
+          comments: 0,
+          pollOptions: opts?.pollOptions,
+          postedAt: new Date().toISOString(),
+        };
+        setFeeds((prev) => [post, ...prev]);
+        return id;
       },
       addMockFeedPost: (body) => {
         const post: FeedPost = {
@@ -388,6 +555,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
         setFeeds((prev) => [post, ...prev]);
       },
+      startCall: (roomId, asHost) => {
+        setCurrentCallRoom(roomId);
+        const sid = `session-${roomId}`;
+        setActiveCallSessionId(sid);
+        void asHost;
+      },
       refresh: async () => {
         setLoading(true);
         await new Promise((r) => setTimeout(r, 600));
@@ -395,12 +568,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
       todaysPractice,
       completePracticeDay: (dayId, programId) => {
+        if (completedPracticeDays.has(dayId)) return;
         setCompletedPracticeDays((prev) => new Set(prev).add(dayId));
-        setPracticeStreak((s) => s + 1);
+        const today = new Date().toDateString();
+        if (!lastPracticeAt || new Date(lastPracticeAt).toDateString() !== today) {
+          setPracticeStreak((s) => s + 1);
+        }
+        setLastPracticeAt(new Date().toISOString());
         award('practice_day', dayId);
         const program = seedPracticePrograms.find((p) => p.id === programId);
+        setActiveProgram(program ?? seedPracticePrograms[0]);
         if (program && program.days.every((d) => completedPracticeDays.has(d.id) || d.id === dayId)) {
-          setCelebration({ visible: true, title: 'Practice complete', subtitle: program.title });
+          setCelebration({
+            visible: true,
+            title: 'Path complete',
+            subtitle: `You finished ${program.title}.`,
+          });
         }
       },
       completeLesson: (lessonId) => {
@@ -473,5 +656,5 @@ export function useApp() {
   return ctx;
 }
 
-export { karmaDimensionLabels, emptyKarma, seedUsers };
+export { karmaDimensionLabels, emptyKarma, seedUsers, CURRENT_USER_ID };
 export type { KarmaDimension };

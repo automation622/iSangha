@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@isangha/ui';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { BrandGradient } from './BrandGradient';
 import type { ArtVariant } from '../../lib/categoryArt';
@@ -11,7 +12,8 @@ type Props = {
 };
 
 function MiniIllustration({ variant }: { variant: ArtVariant }) {
-  const stroke = 'rgba(255,255,255,0.85)';
+  const { colors } = useTheme();
+  const stroke = colors.textInverse as string;
   if (variant === 'practice' || variant === 'calm') {
     return (
       <Svg width={48} height={48} viewBox="0 0 48 48">
@@ -35,13 +37,13 @@ function MiniIllustration({ variant }: { variant: ArtVariant }) {
 }
 
 export function CardArtHeader({ variant, height = 88, label }: Props) {
-  const { fontSize } = useTheme();
+  const { radius } = useTheme();
   return (
-    <BrandGradient variant={variant} style={{ ...styles.header, height, borderRadius: 16 }}>
+    <BrandGradient variant={variant} style={{ ...styles.header, height, borderRadius: radius.lg }}>
       <View style={styles.row}>
         <MiniIllustration variant={variant} />
         {label ? (
-          <Text style={[styles.label, { fontSize: fontSize.bodySmall }]} numberOfLines={1}>
+          <Text variant="footnote" tone="inverse" numberOfLines={1} style={styles.label}>
             {label}
           </Text>
         ) : null}
@@ -61,10 +63,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  label: {
-    fontFamily: 'Barlow_600SemiBold',
-    color: 'rgba(255,255,255,0.92)',
-    flex: 1,
-    textAlign: 'right',
-  },
+  label: { flex: 1, textAlign: 'right' },
 });
