@@ -1,0 +1,54 @@
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { GlowOrb, GhostButton, PrimaryButton, Text, haptic } from '@isangha/ui';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../lib/theme';
+import { firstName } from '../../lib/format';
+import { Screen } from '../Screen';
+
+export interface SoulSyncDoneProps {
+  displayName: string;
+}
+
+export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
+  const router = useRouter();
+  const { colors } = useTheme();
+
+  return (
+    <Screen header="none" background="onboarding" scroll={false} showSos>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 24 }}>
+        <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+          <GlowOrb size={140} mode="idle" tone="accent" />
+          <View style={{ position: 'absolute' }}>
+            <Ionicons name="checkmark" size={40} color={colors.accent as string} />
+          </View>
+        </View>
+        <View style={{ gap: 8, alignItems: 'center', maxWidth: 320 }}>
+          <Text variant="title1" style={{ textAlign: 'center' }}>
+            {`You're all set, ${firstName(displayName)}`}
+          </Text>
+          <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
+            We'll use your answers to suggest rooms. You can update them anytime from Account.
+          </Text>
+        </View>
+        <View style={{ width: '100%', gap: 8, marginTop: 8 }}>
+          <PrimaryButton
+            title="Explore rooms"
+            size="lg"
+            fullWidth
+            onPress={() => {
+              haptic('success');
+              router.replace('/(tabs)/rooms');
+            }}
+          />
+          <GhostButton
+            title="Go to Home"
+            size="md"
+            fullWidth
+            onPress={() => router.replace('/(tabs)/home')}
+          />
+        </View>
+      </View>
+    </Screen>
+  );
+}
