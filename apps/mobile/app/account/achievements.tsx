@@ -1,43 +1,56 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ACHIEVEMENT_DEFINITIONS, type AchievementId } from '@isangha/shared';
+import { GlassCard, ProgressRing, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
+import { BadgeTile } from '../../components/progress/BadgeTile';
+import { formatScore } from '../../lib/format';
+
+const ORDER: AchievementId[] = [
+  'first_room',
+  'streak_7',
+  'course_complete',
+  'feedbacks_10',
+  'practice_complete',
+];
 
 export default function AchievementsScreen() {
-  const { earnedBadges, achievementScore } = useApp();
-  const { colors, fontSize, spacing } = useTheme();
+  const { earnedBadges, achievementScore, achievementProgress } = useApp();
+  const earnedCount = earnedBadges.length;
+  const total = Object.keys(ACHIEVEMENT_DEFINITIONS).length;
 
   return (
-    <Screen title="Achievements">
-      <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading2, color: colors.actionPrimary }}>
-        {achievementScore !== null ? achievementScore.toFixed(1) : '—'}
-      </Text>
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, marginBottom: spacing.md }}>
-        Peer rating score (7d)
-      </Text>
-      {(Object.entries(ACHIEVEMENT_DEFINITIONS) as [AchievementId, (typeof ACHIEVEMENT_DEFINITIONS)[AchievementId]][]).map(([id, def]) => {
-        const earned = earnedBadges.includes(id);
-        return (
-          <View
-            key={id}
-            style={{
-              opacity: earned ? 1 : 0.45,
-              padding: spacing.md,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 16,
-              backgroundColor: colors.surface,
-              marginBottom: spacing.sm,
-            }}
-          >
-            <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>{def.title}</Text>
-            <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.bodySmall }}>
-              {def.description}
+    <Screen title="Achievements" header="large">
+      <GlassCard>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <ProgressRing value={earnedCount / total} size={72} label="Achievements earned">
+            <Text variant="numeralM">
+              {earnedCount}/{total}
             </Text>
+          </ProgressRing>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text variant="title3">
+              {earnedCount} of {total} earned
+            </Text>
+            {achievementScore != null ? (
+              <Text variant="footnote" tone="secondary">
+                Peer score this week: {formatScore(achievementScore)}
+              </Text>
+            ) : null}
           </View>
-        );
-      })}
+        </View>
+      </GlassCard>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {ORDER.map((id) => (
+          <BadgeTile
+            key={id}
+            id={id}
+            earned={earnedBadges.includes(id)}
+            current={achievementProgress[id].current}
+            target={achievementProgress[id].target}
+          />
+        ))}
+      </View>
     </Screen>
   );
 }

@@ -1,39 +1,202 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PrimaryButton } from '@isangha/ui';
+import { StatusBar } from 'expo-status-bar';
+import * as Haptics from 'expo-haptics';
+import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
-import { BreathingOrb } from '../../components/motion/BreathingOrb';
-import { ProgressRing } from '../../components/motion/ProgressRing';
+import { SosButton } from '../../components/SosButton';
+import { ErrorState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { BreathingOrb } from '../../components/motion/BreathingOrb';
+import { SessionTimer } from '../../components/practice/SessionTimer';
+import { SessionDock } from '../../components/practice/SessionDock';
+import { breathingLabel, practiceMetaFor } from '../../components/practice/practiceMeta';
+import { KARMA_POINT_VALUES } from '@isangha/shared';
+
+type SessionPhase = 'ready' | 'running' | 'paused' | 'complete';
 
 export default function PracticeSession() {
   const { dayId, programId } = useLocalSearchParams<{ dayId: string; programId: string }>();
   const router = useRouter();
-  const { practices, completePracticeDay } = useApp();
-  const { colors, spacing } = useTheme();
-  const [seconds, setSeconds] = useState(0);
+  const insets = useSafeAreaInsets();
+  const { practices, completePracticeDay, practiceStreak } = useApp();
+  const { immersive, layout } = useTheme();
   const program = practices.find((p) => p.id === programId);
   const day = program?.days.find((d) => d.id === dayId);
+  const completedRef = useRef(false);
+
+  const [phase, setPhase] = useState<SessionPhase>('ready');
+  const [remaining, setRemaining] = useState(day?.durationMinutes ? day.durationMinutes * 60 : 600);
+  const [total, setTotal] = useState(remaining);
+  const [endEarlyOpen, setEndEarlyOpen] = useState(false);
+
+  useEffect(() => {
+    if (!day) return;
+    const secs = day.durationMinutes * 60;
+    setRemaining(secs);
+    setTotal(secs);
+  }, [day]);
+
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const id = setInterval(() => {
+      setRemaining((r) => {
+        if (r <= 1) {
+          setPhase('complete');
+          return 0;
+        }
+        return r - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'complete' || completedRef.current || !dayId || !programId) return;
+    completedRef.current = true;
+    completePracticeDay(String(dayId), String(programId));
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }, [completePracticeDay, dayId, phase, programId]);
+
+  const finishNow = useCallback(() => setPhase('complete'), []);
+
+  if (!program || !day) {
+    return (
+      <Screen header="none" background="immersive" scroll={false}>
+        <StatusBar style="light" />
+        <View style={{ flex: 1, justifyContent: 'center', padding: layout.gutter }}>
+          <ErrorState
+            title="We couldn't find this session"
+            body="Check the link or pick another day from your practice."
+            actionLabel="Back to practices"
+            onAction={() => router.replace('/practices')}
+          />
+        </View>
+      </Screen>
+    );
+  }
+
+  const meta = practiceMetaFor(program.slug);
+  const pattern = meta.breathing;
+  const programLabel = program.title.toUpperCase();
 
   return (
-    <Screen title="Session" showSos sosPlacement="bottom">
-      <BreathingOrb />
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textPrimary, lineHeight: 22 }}>
-        {day?.guidanceText}
-      </Text>
-      <View style={{ alignItems: 'center', marginVertical: spacing.md }}>
-        <ProgressRing progress={Math.min(1, seconds / ((day?.durationMinutes ?? 10) * 6))} label="Timer" />
-        <PrimaryButton title="+1 min (demo)" onPress={() => setSeconds((s) => s + 60)} style={{ marginTop: spacing.md }} />
-      </View>
-      <PrimaryButton
-        title="Mark complete"
-        onPress={() => {
-          if (dayId && programId) completePracticeDay(String(dayId), String(programId));
-          router.back();
+    <Screen header="none" background="immersive" scroll={false} showSos={false}>
+      <StatusBar style="light" />
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 24,
+          paddingHorizontal: layout.gutter,
+          justifyContent: 'space-between',
         }}
-      />
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <IconButton
+            icon="close"
+            variant="immersive"
+            size={40}
+            accessibilityLabel="End session"
+            onPress={() => {
+              if (phase === 'running' || phase === 'paused') setEndEarlyOpen(true);
+              else router.back();
+            }}
+          />
+          <Text variant="overline" tone="immersiveSecondary" style={{ flex: 1, textAlign: 'center' }}>
+            {`DAY ${day.dayIndex} · ${programLabel}`}
+          </Text>
+          <SosButton variant="immersive" compact />
+        </View>
+
+        {phase === 'ready' ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, maxWidth: 320 }}>
+            <BreathingOrb size={240} pattern={pattern} running={false} paused={false} />
+            <Text variant="title2" tone="immersive" align="center">
+              Find a comfortable seat
+            </Text>
+            <Text variant="callout" tone="immersiveSecondary" align="center">
+              {day.durationMinutes} minutes · {breathingLabel(pattern)} breathing
+            </Text>
+          </View>
+        ) : (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+            <BreathingOrb
+              size={240}
+              pattern={pattern}
+              running={phase === 'running' || phase === 'paused'}
+              paused={phase === 'paused'}
+              complete={phase === 'complete'}
+            />
+            <Text variant="callout" tone="immersiveSecondary" align="center" style={{ maxWidth: 300 }}>
+              {day.guidanceText}
+            </Text>
+            {phase !== 'complete' ? <SessionTimer totalSeconds={total} remainingSeconds={remaining} /> : null}
+            {phase === 'complete' ? (
+              <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
+                <Text variant="title1" tone="immersive">
+                  Day {day.dayIndex} complete
+                </Text>
+                <Text variant="callout" tone="immersiveSecondary">
+                  +{KARMA_POINT_VALUES.practice_day} karma · {practiceStreak}-day streak
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        )}
+
+        <View style={{ alignItems: 'center', gap: 16 }}>
+          {phase === 'ready' ? (
+            <PrimaryButton title="Begin" size="lg" onPress={() => setPhase('running')} style={{ minWidth: 200 }} />
+          ) : phase === 'complete' ? (
+            <View style={{ width: '100%', gap: 12 }}>
+              <PrimaryButton title="Done" onPress={() => router.back()} />
+              <GhostButton title="Share a reflection" onPress={() => router.push('/feeds/create')} />
+            </View>
+          ) : (
+            <SessionDock
+              paused={phase === 'paused'}
+              onAddMinute={() => {
+                setRemaining((r) => r + 60);
+                setTotal((t) => t + 60);
+              }}
+              onTogglePause={() => setPhase((p) => (p === 'paused' ? 'running' : 'paused'))}
+              onFinish={finishNow}
+            />
+          )}
+        </View>
+      </View>
+
+      <BottomSheet
+        visible={endEarlyOpen}
+        onClose={() => setEndEarlyOpen(false)}
+        variant="immersive"
+        title="End early?"
+      >
+        <Text variant="body" tone="immersiveSecondary" style={{ marginBottom: 16 }}>
+          You can still mark today as done.
+        </Text>
+        <View style={{ gap: 12 }}>
+          <PrimaryButton
+            title="Mark day complete"
+            onPress={() => {
+              setEndEarlyOpen(false);
+              setPhase('complete');
+            }}
+          />
+          <SecondaryButton title="Keep going" onPress={() => setEndEarlyOpen(false)} />
+          <GhostButton
+            title="Leave without saving"
+            onPress={() => {
+              setEndEarlyOpen(false);
+              router.back();
+            }}
+          />
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
