@@ -10,9 +10,17 @@
   },
   "peerDependencies": {
     "@expo-google-fonts/barlow": "*",
+    "@expo/vector-icons": "*",
+    "expo-blur": "*",
     "expo-font": "*",
+    "expo-haptics": "*",
+    "expo-linear-gradient": "*",
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "react-native-gesture-handler": "*",
+    "react-native-reanimated": "*",
+    "react-native-safe-area-context": "*",
+    "react-native-svg": "*"
   },
   "dependencies": {
     "@isangha/design-tokens": "workspace:*"

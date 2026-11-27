@@ -1,52 +1,126 @@
-import React from 'react';
-import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
-import { colors, fontSize, radius, spacing } from '../theme';
+import React, { forwardRef } from 'react';
+import {
+  TextInput,
+  View,
+  type TextInputProps,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Text } from './Text';
+import { useTheme } from '../theme';
+import type { IconName } from '../theme/types';
 
-type Props = TextInputProps & {
+export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
+  hideLabel?: boolean;
+  helperText?: string;
   error?: string;
-};
-
-export function TextField({ label, error, style, ...rest }: Props) {
-  return (
-    <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        placeholderTextColor={colors.textSecondary}
-        style={[styles.input, error && styles.inputError, style]}
-        {...rest}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
-  );
+  optional?: boolean;
+  leadingIcon?: IconName;
+  trailing?: React.ReactNode;
+  showCount?: boolean;
+  minRows?: number;
+  variant?: 'glass' | 'immersive';
+  containerStyle?: StyleProp<ViewStyle>;
+  style?: StyleProp<TextStyle>;
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  label: {
-    fontFamily: 'Barlow_500Medium',
-    fontSize: fontSize.bodySmall,
-    color: colors.textSecondary,
+export const TextField = forwardRef<TextInput | null, TextFieldProps>(function TextField(
+  {
+    label,
+    hideLabel,
+    helperText,
+    error,
+    optional,
+    leadingIcon,
+    trailing,
+    showCount,
+    multiline,
+    minRows = 4,
+    containerStyle,
+    style,
+    maxLength,
+    value,
+    ...rest
   },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    fontFamily: 'Barlow_400Regular',
-    fontSize: fontSize.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    minHeight: 48,
-  },
-  inputError: {
-    borderColor: colors.error,
-    backgroundColor: colors.errorSurface,
-  },
-  error: {
-    color: colors.error,
-    fontFamily: 'Barlow_400Regular',
-    fontSize: fontSize.bodySmall,
-  },
+  ref,
+) {
+  const { colors, radius, space } = useTheme();
+  const borderColor = error ? (colors.danger as string) : (colors.controlBorder as string);
+  const len = typeof value === 'string' ? value.length : 0;
+  return (
+    <View style={containerStyle}>
+      {!hideLabel ? (
+        <Text variant="label">
+          {label}
+          {optional ? (
+            <Text variant="footnote" tone="tertiary">
+              {' '}
+              Optional
+            </Text>
+          ) : null}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          marginTop: space[2],
+          minHeight: multiline ? 24 * minRows + 28 : 52,
+          borderRadius: radius.md,
+          borderWidth: 1.5,
+          borderColor,
+          backgroundColor: colors.glassFillStrong as string,
+          flexDirection: 'row',
+          alignItems: multiline ? 'flex-start' : 'center',
+          paddingHorizontal: 16,
+          paddingVertical: multiline ? 12 : 0,
+          gap: 12,
+        }}
+      >
+        {leadingIcon ? (
+          <Ionicons name={leadingIcon} size={20} color={colors.textSecondary as string} />
+        ) : null}
+        <TextInput
+          // @ts-expect-error RN 0.88 TextInput ref typing
+          ref={ref}
+          value={value}
+          placeholderTextColor={colors.textTertiary as string}
+          style={[
+            {
+              flex: 1,
+              fontFamily: 'Barlow_400Regular',
+              fontSize: 16,
+              color: colors.text as string,
+            },
+            style,
+          ]}
+          multiline={multiline}
+          maxLength={maxLength}
+          accessibilityLabel={hideLabel ? label : undefined}
+          accessibilityInvalid={!!error}
+          {...rest}
+        />
+        {trailing}
+      </View>
+      <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+        {error ? (
+          <Text variant="footnote" tone="danger">
+            {error}
+          </Text>
+        ) : helperText ? (
+          <Text variant="footnote" tone="secondary">
+            {helperText}
+          </Text>
+        ) : (
+          <View />
+        )}
+        {showCount && maxLength ? (
+          <Text variant="caption" tone="tertiary">
+            {len}/{maxLength}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
 });

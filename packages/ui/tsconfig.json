@@ -6,7 +6,11 @@
     "strict": true,
     "skipLibCheck": true,
     "moduleResolution": "bundler",
-    "noEmit": true
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@isangha/design-tokens": ["../design-tokens/src/index.ts"]
+    }
   },
   "include": ["src/**/*"]
 }

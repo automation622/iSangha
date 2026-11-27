@@ -1,0 +1,110 @@
+import { View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { Text } from './Text';
+import { useTheme } from '../theme';
+
+export interface ProgressRingProps {
+  value: number;
+  size?: 32 | 48 | 72 | 120;
+  tone?: 'accent' | 'success' | 'karma' | 'immersive';
+  children?: React.ReactNode;
+  label: string;
+  animate?: boolean;
+}
+
+export interface ProgressBarProps {
+  value: number;
+  height?: 4 | 6 | 8;
+  tone?: ProgressRingProps['tone'];
+  label: string;
+}
+
+export interface SegmentedProgressProps {
+  total: number;
+  completed: number;
+  current?: number;
+  size?: 'sm' | 'md';
+  label: string;
+  tone?: 'accent' | 'immersive';
+}
+
+export function ProgressRing({ value, size = 48, tone = 'accent', children, label }: ProgressRingProps) {
+  const { colors } = useTheme();
+  const stroke = size <= 32 ? 3 : size <= 48 ? 4 : size <= 72 ? 6 : 8;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const offset = c * (1 - Math.min(1, Math.max(0, value)));
+  const fill =
+    tone === 'success'
+      ? (colors.success as string)
+      : tone === 'karma'
+        ? (colors.karmaPoints as string)
+        : (colors.accent as string);
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.controlTrack as string} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={fill}
+          strokeWidth={stroke}
+          fill="none"
+          strokeDasharray={`${c} ${c}`}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          rotation={-90}
+          origin={`${size / 2}, ${size / 2}`}
+        />
+      </Svg>
+      {children ? (
+        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+      ) : null}
+    </View>
+  );
+}
+
+export function ProgressBar({ value, height = 6, tone = 'accent', label }: ProgressBarProps) {
+  const { colors, radius } = useTheme();
+  const fill =
+    tone === 'success'
+      ? (colors.success as string)
+      : tone === 'karma'
+        ? (colors.karmaPoints as string)
+        : (colors.accent as string);
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label}>
+      <View style={{ height, borderRadius: radius.xs, backgroundColor: colors.controlTrack as string, overflow: 'hidden' }}>
+        <View style={{ height, width: `${Math.min(100, Math.max(0, value * 100))}%`, backgroundColor: fill }} />
+      </View>
+    </View>
+  );
+}
+
+export function SegmentedProgress({ total, completed, current, label }: SegmentedProgressProps) {
+  const { colors, radius } = useTheme();
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4 }}>
+      {Array.from({ length: total }).map((_, i) => {
+        const done = i < completed;
+        const cur = current === i;
+        return (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              height: 6,
+              borderRadius: radius.pill,
+              backgroundColor: done
+                ? (colors.accent as string)
+                : cur
+                  ? `${colors.accent as string}59`
+                  : (colors.controlTrack as string),
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
