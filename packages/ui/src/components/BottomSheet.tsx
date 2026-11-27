@@ -122,7 +122,7 @@ export function BottomSheet({
             }}
           >
             {title ? (
-              <View accessible accessibilityRole="header">
+              <View>
                 <Text variant="title2">{title}</Text>
                 {subtitle ? (
                   <Text variant="callout" tone="secondary">
