@@ -4,5 +4,6 @@ dist
 .env
 *.log
 .DS_Store
-apps/mobile/package-lock.jsonqa-screens/
+apps/mobile/package-lock.json
+qa-screens/
 qa-out/
