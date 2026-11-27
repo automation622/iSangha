@@ -1,91 +1,114 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View, Pressable } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Chip, PrimaryButton, SecondaryButton, fontSize, spacing } from '@isangha/ui';
+import { IconButton, SegmentedControl, SkeletonCard } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
-import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ComposerPrompt } from '../../components/feeds/ComposerPrompt';
+import { PostCard } from '../../components/feeds/PostCard';
+import { sortPostsNewest } from '../../components/feeds/feedMeta';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
-import { CardArtHeader } from '../../components/brand/CardArtHeader';
+import { CURRENT_USER_ID } from '../../lib/seed';
 
-const FEED_FILTERS = ['All', 'Saved', 'My posts'] as const;
+const FILTERS = [
+  { value: 'for_you' as const, label: 'For you' },
+  { value: 'saved' as const, label: 'Saved' },
+  { value: 'mine' as const, label: 'My posts' },
+];
 
 export default function FeedsTab() {
   const router = useRouter();
-  const [filter, setFilter] = useState<(typeof FEED_FILTERS)[number]>('All');
-  const { feeds, likedPosts, savedPosts, toggleLike, toggleSave, displayName } = useApp();
-  const { colors, spacing } = useTheme();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('for_you');
+  const {
+    feeds,
+    likedPosts,
+    savedPosts,
+    toggleLike,
+    toggleSave,
+    pollVotes,
+    votePoll,
+    loading,
+    hydrated,
+  } = useApp();
 
-  const visible = feeds.filter((post) => {
-    if (filter === 'Saved') return savedPosts.has(post.id);
-    if (filter === 'My posts') return post.author === displayName;
-    return true;
-  });
+  const sorted = useMemo(() => sortPostsNewest(feeds), [feeds]);
+
+  const visible = useMemo(() => {
+    if (filter === 'saved') return sorted.filter((p) => savedPosts.has(p.id));
+    if (filter === 'mine') {
+      return sorted.filter((p) => p.authorId === CURRENT_USER_ID);
+    }
+    return sorted;
+  }, [filter, savedPosts, sorted]);
+
+  const showLoading = !hydrated || loading;
 
   return (
-    <Screen title="Feeds" subtitle="Community posts & polls" showTabs>
-      <View style={styles.chips}>
-        {FEED_FILTERS.map((c) => (
-          <Chip key={c} label={c} selected={filter === c} onPress={() => setFilter(c)} />
-        ))}
-      </View>
-      {visible.map((post, i) => (
-        <StaggeredFadeIn key={post.id} index={i}>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <CardArtHeader variant="feed" height={48} label={post.type} />
-            <View style={{ padding: spacing.md, paddingTop: 0, gap: spacing.sm }}>
-            <Text style={[styles.author, { color: colors.textPrimary }]}>{post.author}</Text>
-            <Text style={[styles.body, { color: colors.textPrimary }]}>{post.body}</Text>
-            {post.pollOptions ? (
-              <View style={styles.poll}>
-                {post.pollOptions.map((o) => (
-                  <Text key={o} style={[styles.pollOpt, { color: colors.textSecondary }]}>
-                    • {o}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-            <View style={styles.actions}>
-              <Pressable onPress={() => toggleLike(post.id)}>
-                <Text style={[styles.action, { color: colors.actionPrimary }]}>
-                  {likedPosts.has(post.id) ? '♥ Liked' : 'Like'}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => toggleSave(post.id)}>
-                <Text style={[styles.action, { color: colors.actionPrimary }]}>
-                  {savedPosts.has(post.id) ? 'Saved' : 'Save'}
-                </Text>
-              </Pressable>
-              <Pressable onPress={() => router.push(`/feeds/${post.id}`)}>
-                <Text style={[styles.action, { color: colors.actionPrimary }]}>Comment</Text>
-              </Pressable>
-            </View>
-            </View>
-          </View>
-        </StaggeredFadeIn>
-      ))}
-      <View style={styles.ctaRow}>
-        <PrimaryButton title="Create post" onPress={() => router.push('/feeds/create')} style={styles.ctaBtn} />
-        <SecondaryButton title="My feeds" onPress={() => router.push('/feeds/my')} style={styles.ctaBtn} />
-      </View>
+    <Screen
+      title="Feeds"
+      subtitle="Stories and support from the sangha"
+      showTabs
+      refreshable
+      headerRight={
+        <IconButton
+          icon="add"
+          variant="ghost"
+          accessibilityLabel="Write a post"
+          onPress={() => router.push('/feeds/create')}
+        />
+      }
+    >
+      <SegmentedControl
+        options={FILTERS}
+        value={filter}
+        onChange={setFilter}
+        accessibilityLabel="Feed filter"
+      />
+      {filter === 'for_you' && !showLoading ? <ComposerPrompt /> : null}
+      {showLoading ? (
+        <View style={{ gap: 12 }}>
+          <SkeletonCard withAvatar />
+          <SkeletonCard withAvatar />
+          <SkeletonCard withAvatar />
+        </View>
+      ) : visible.length === 0 ? (
+        <EmptyState
+          illustration={filter === 'saved' ? 'saved' : 'feed'}
+          title={
+            filter === 'saved'
+              ? 'Nothing saved yet'
+              : filter === 'mine'
+                ? "You haven't posted yet"
+                : "It's quiet here"
+          }
+          body={
+            filter === 'saved'
+              ? 'Tap the bookmark on a post to keep it here.'
+              : filter === 'mine'
+                ? 'Share a reflection. Someone may need to hear it.'
+                : 'Be the first to share something kind.'
+          }
+          actionLabel={filter === 'saved' ? undefined : 'Write a post'}
+          onAction={filter === 'saved' ? undefined : () => router.push('/feeds/create')}
+        />
+      ) : (
+        <View style={{ gap: 12 }}>
+          {visible.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              liked={likedPosts.has(post.id)}
+              saved={savedPosts.has(post.id)}
+              onLike={() => toggleLike(post.id)}
+              onSave={() => toggleSave(post.id)}
+              onComment={() => router.push(`/feeds/${post.id}`)}
+              onPress={() => router.push(`/feeds/${post.id}`)}
+              votedIndex={pollVotes[post.id]}
+              onVote={(index) => votePoll(post.id, index)}
+            />
+          ))}
+        </View>
+      )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  chips: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
-    marginBottom: 4,
-  },
-  author: { fontFamily: 'Barlow_700Bold' },
-  body: { fontFamily: 'Barlow_400Regular', lineHeight: 20 },
-  poll: { gap: 4 },
-  pollOpt: { fontFamily: 'Barlow_500Medium', fontSize: fontSize.bodySmall },
-  actions: { flexDirection: 'row', gap: spacing.md },
-  action: { fontFamily: 'Barlow_600SemiBold', fontSize: fontSize.bodySmall },
-  ctaRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm, width: '100%' },
-  ctaBtn: { flex: 1, minHeight: 52, alignSelf: 'stretch' },
-});

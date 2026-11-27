@@ -1,116 +1,158 @@
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PrimaryButton } from '@isangha/ui';
+import {
+  IconButton,
+  ListGroup,
+  ListRow,
+  ProgressRing,
+  StatTile,
+  Text,
+} from '@isangha/ui';
 import { Screen } from '../../components/Screen';
-import { AnimatedPressable } from '../../components/motion/AnimatedPressable';
-import { ProgressRing } from '../../components/motion/ProgressRing';
-import { BrandGradient } from '../../components/brand/BrandGradient';
-import { LogoMark } from '../../components/brand/LogoMark';
+import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
+import { SosSheet } from '../../components/SosSheet';
+import { ProfileCard } from '../../components/account/ProfileCard';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
+import { formatScore } from '../../lib/format';
+
+const BADGE_TOTAL = 5;
 
 export default function AccountTab() {
   const router = useRouter();
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
   const {
-    displayName,
     soulSyncPercent,
     karmaBalance,
     achievementScore,
     earnedBadges,
     logout,
+    pendingFeedbackSession,
+    verificationStatus,
   } = useApp();
-  const { colors, fontSize, spacing } = useTheme();
 
-  const rows: { label: string; href: string }[] = [
-    { label: 'Edit profile', href: '/account/profile' },
-    { label: 'Identity verification', href: '/account/verify-identity' },
-    { label: 'Practices', href: '/practices' },
-    { label: 'Courses', href: '/courses' },
-    { label: 'Karma insights', href: '/account/karma' },
-    { label: 'Pending feedback', href: '/karma/pending' },
-    { label: 'Karma ledger', href: '/account/ledger' },
-    { label: 'Achievements', href: '/account/achievements' },
-    { label: 'Settings', href: '/settings' },
-    { label: 'Help & Support', href: '/help' },
-  ];
+  const verifyValue =
+    verificationStatus === 'verified'
+      ? 'Verified'
+      : verificationStatus === 'pending'
+        ? 'In review'
+        : 'Not verified';
 
   return (
-    <Screen title="Account" showTabs>
-      <BrandGradient variant="rainbow" style={{ borderRadius: 24, padding: spacing.lg, marginBottom: spacing.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <LogoMark size={52} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading3, color: '#fff' }}>
-              {displayName}
-            </Text>
-            <Text style={{ fontFamily: 'Barlow_500Medium', fontSize: fontSize.bodySmall, color: 'rgba(255,255,255,0.85)' }}>
-              Soul Sync {soulSyncPercent}% · {earnedBadges.length} badges
-            </Text>
-          </View>
-          <ProgressRing
-            progress={(achievementScore ?? 4.2) / 5}
-            size={56}
-            centerText={achievementScore?.toFixed(1) ?? '4.2'}
-            onDark
+    <>
+      <Screen
+        title="Account"
+        showTabs
+        headerRight={
+          <IconButton
+            icon="settings-outline"
+            variant="ghost"
+            accessibilityLabel="Settings"
+            onPress={() => router.push('/settings')}
+          />
+        }
+      >
+        <ProfileCard />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <StatTile
+            label="Karma"
+            value={String(karmaBalance)}
+            icon="sparkles"
+            tone="karma"
+            onPress={() => router.push('/account/ledger')}
+          />
+          <StatTile
+            label="Peer score"
+            value={formatScore(achievementScore)}
+            icon="ribbon-outline"
+            onPress={() => router.push('/account/karma')}
+          />
+          <StatTile
+            label="Badges"
+            value={`${earnedBadges.length}/${BADGE_TOTAL}`}
+            icon="trophy-outline"
+            onPress={() => router.push('/account/achievements')}
           />
         </View>
-        <View
-          style={{
-            marginTop: spacing.md,
-            backgroundColor: 'rgba(255,255,255,0.15)',
-            borderRadius: 16,
-            padding: spacing.md,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Text style={{ fontFamily: 'Barlow_600SemiBold', color: '#fff' }}>Karma balance</Text>
-          <Text style={{ fontFamily: 'Barlow_700Bold', color: '#fff', fontSize: fontSize.bodyLarge }}>{karmaBalance}</Text>
-        </View>
-      </BrandGradient>
-
-      <AnimatedPressable onPress={() => router.push('/soul-sync')}>
-        <View
-          style={{
-            backgroundColor: colors.baseBlue2,
-            borderRadius: 16,
-            padding: spacing.md,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Soul Sync profile</Text>
-          <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.bodySmall }}>
-            {soulSyncPercent}% complete · Tap to refine matching
-          </Text>
-        </View>
-      </AnimatedPressable>
-
-      {rows.map((row) => (
-        <AnimatedPressable
-          key={row.label}
-          onPress={() => router.push(row.href)}
-          style={{
-            minHeight: 48,
-            justifyContent: 'center',
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-            paddingVertical: spacing.sm,
-          }}
-        >
-          <Text style={{ fontFamily: 'Barlow_600SemiBold', fontSize: fontSize.bodyLarge, color: colors.textPrimary }}>
-            {row.label}
-          </Text>
-        </AnimatedPressable>
-      ))}
-
-      <PrimaryButton
-        title="Log out"
-        onPress={async () => {
+        <ListGroup title="Your journey">
+          <ListRow
+            title="Soul Sync"
+            subtitle={`${soulSyncPercent}% · Matching preferences`}
+            leading={
+              <ProgressRing
+                value={soulSyncPercent / 100}
+                size={32}
+                label={`Soul Sync ${soulSyncPercent} percent`}
+              />
+            }
+            onPress={() => router.push('/soul-sync')}
+          />
+          <ListRow title="Karma insights" leading="analytics-outline" onPress={() => router.push('/account/karma')} />
+          <ListRow title="Karma ledger" leading="receipt-outline" onPress={() => router.push('/account/ledger')} />
+          <ListRow
+            title="Achievements"
+            leading="trophy-outline"
+            value={`${earnedBadges.length} of ${BADGE_TOTAL}`}
+            onPress={() => router.push('/account/achievements')}
+          />
+          {pendingFeedbackSession ? (
+            <ListRow
+              title="Pending feedback"
+              leading="chatbubbles-outline"
+              badge={1}
+              onPress={() => router.push('/karma/pending')}
+            />
+          ) : null}
+        </ListGroup>
+        <ListGroup title="Practice and community">
+          <ListRow title="Practices" leading="leaf-outline" onPress={() => router.push('/practices')} />
+          <ListRow title="Courses" leading="book-outline" onPress={() => router.push('/courses')} />
+          <ListRow title="My rooms" leading="people-outline" onPress={() => router.push('/rooms/my')} />
+          <ListRow title="My posts" leading="document-text-outline" onPress={() => router.push('/feeds/my')} />
+        </ListGroup>
+        <ListGroup title="Safety and support">
+          <ListRow
+            title="Identity verification"
+            leading="shield-checkmark-outline"
+            value={verifyValue}
+            onPress={() => router.push('/account/verify-identity')}
+          />
+          <ListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
+          <ListRow
+            title="Crisis resources"
+            leading="heart-circle-outline"
+            leadingTone="sos"
+            onPress={() => setSosOpen(true)}
+          />
+        </ListGroup>
+        <ListGroup>
+          <ListRow
+            title="Log out"
+            leading="log-out-outline"
+            destructive
+            onPress={() => setLogoutOpen(true)}
+          />
+        </ListGroup>
+        <Text variant="caption" tone="tertiary" align="center">
+          iSangha 1.0.0
+        </Text>
+      </Screen>
+      <ConfirmSheet
+        visible={logoutOpen}
+        title="Log out?"
+        message="You'll return to the welcome screen. Progress saved on this device will be cleared."
+        confirmLabel="Log out"
+        cancelLabel="Stay"
+        tone="danger"
+        onConfirm={async () => {
+          setLogoutOpen(false);
           await logout();
-          router.replace('/onboarding/login');
+          router.replace('/onboarding/splash');
         }}
+        onCancel={() => setLogoutOpen(false)}
       />
-    </Screen>
+      <SosSheet visible={sosOpen} onClose={() => setSosOpen(false)} />
+    </>
   );
 }
