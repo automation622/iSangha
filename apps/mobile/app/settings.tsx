@@ -1,75 +1,133 @@
-import { Switch, Text, View } from 'react-native';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { PrimaryButton, SecondaryButton } from '@isangha/ui';
+import {
+  Badge,
+  GlassCard,
+  ListGroup,
+  ListRow,
+  SegmentedControl,
+  Text,
+} from '@isangha/ui';
 import { Screen } from '../components/Screen';
-import { useTheme, type ThemeMode } from '../lib/theme';
+import { ConfirmSheet } from '../components/shell/ConfirmSheet';
+import { SosSheet } from '../components/SosSheet';
 import { useApp } from '../lib/AppContext';
+import { useTheme, type ThemeMode } from '../lib/theme';
+import { useToast } from '../components/shell/Toast';
+
+const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' }[] = [
+  { value: 'system', label: 'System', icon: 'contrast-outline' },
+  { value: 'light', label: 'Light', icon: 'sunny-outline' },
+  { value: 'dark', label: 'Dark', icon: 'moon-outline' },
+];
 
 export default function Settings() {
   const router = useRouter();
-  const { colors, fontSize, spacing, mode, setMode, resolved } = useTheme();
-  const { loadDemoDataset, resetJourney, useDemoDataset } = useApp();
+  const { mode, setMode, resolved } = useTheme();
+  const { loadDemoDataset, resetJourney, useDemoDataset, notificationPrefs, setNotificationPref } = useApp();
+  const { show: showToast } = useToast();
+  const [resetOpen, setResetOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(false);
+
+  const appearanceNote =
+    mode === 'system'
+      ? `Using ${resolved} appearance to match your device.`
+      : mode === 'light'
+        ? 'Using light appearance.'
+        : 'Using dark appearance.';
 
   return (
-    <Screen title="Settings" subtitle="Mock tester controls included" showSos={false}>
-      <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>Demo data</Text>
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, marginBottom: spacing.sm }}>
-        Load rich sample stats for Home and Account, or reset the full onboarding journey.
-      </Text>
-      <PrimaryButton title="Load sample sangha data" onPress={loadDemoDataset} />
-      {useDemoDataset ? (
-        <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.karmaPositive, fontSize: fontSize.bodySmall }}>
-          Sample data active
-        </Text>
-      ) : null}
-      <SecondaryButton
-        title="Reset to splash"
-        onPress={async () => {
+    <>
+      <Screen title="Settings" back>
+        <ListGroup title="Appearance">
+          <GlassCard compact>
+            <SegmentedControl
+              options={APPEARANCE}
+              value={mode}
+              onChange={setMode}
+              accessibilityLabel="Appearance"
+            />
+            <Text variant="footnote" tone="tertiary" style={{ marginTop: 12 }}>
+              {appearanceNote}
+            </Text>
+          </GlassCard>
+        </ListGroup>
+        <ListGroup
+          title="Notifications"
+          footer="You can change these anytime."
+        >
+          <ListRow
+            title="Room reminders"
+            subtitle="Before rooms you've saved"
+            switchValue={notificationPrefs.roomReminders}
+            onSwitchChange={(v) => setNotificationPref('roomReminders', v)}
+          />
+          <ListRow
+            title="Practice reminders"
+            subtitle="A gentle nudge each day"
+            switchValue={notificationPrefs.practiceReminders}
+            onSwitchChange={(v) => setNotificationPref('practiceReminders', v)}
+          />
+          <ListRow
+            title="Community activity"
+            subtitle="Replies and likes on your posts"
+            switchValue={notificationPrefs.communityActivity}
+            onSwitchChange={(v) => setNotificationPref('communityActivity', v)}
+          />
+        </ListGroup>
+        <ListGroup title="Support">
+          <ListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
+          <ListRow
+            title="Crisis resources"
+            leading="heart-circle-outline"
+            leadingTone="sos"
+            onPress={() => setSosOpen(true)}
+          />
+        </ListGroup>
+        <ListGroup title="About">
+          <ListRow title="Version" value="1.0.0" trailing="none" />
+        </ListGroup>
+        <ListGroup
+          title="Sample data"
+          titleAccessory={<Badge label="Demo" size="sm" />}
+        >
+          <ListRow
+            title="Load sample data"
+            subtitle="Fills Home and Account with example progress"
+            trailing={useDemoDataset ? <Badge label="Loaded" tone="success" size="sm" /> : 'chevron'}
+            onPress={() => {
+              loadDemoDataset();
+              showToast({ title: 'Sample data loaded' });
+            }}
+          />
+          <ListRow
+            title="Component gallery"
+            leading="color-palette-outline"
+            onPress={() => router.push('/dev/ui-gallery')}
+          />
+          <ListRow
+            title="Reset onboarding"
+            leading="refresh-outline"
+            destructive
+            onPress={() => setResetOpen(true)}
+          />
+        </ListGroup>
+      </Screen>
+      <ConfirmSheet
+        visible={resetOpen}
+        title="Reset onboarding?"
+        message="This clears progress on this device and returns to the welcome screen."
+        confirmLabel="Reset"
+        cancelLabel="Cancel"
+        tone="danger"
+        onConfirm={async () => {
+          setResetOpen(false);
           await resetJourney();
           router.replace('/onboarding/splash');
         }}
+        onCancel={() => setResetOpen(false)}
       />
-
-      <Row label="Push notifications (mock)" colors={colors} />
-      <Row label="Practice reminders (mock)" colors={colors} />
-
-      <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary, marginTop: spacing.md }}>
-        Appearance
-      </Text>
-      {(['system', 'light', 'dark'] as ThemeMode[]).map((m) => (
-        <Text
-          key={m}
-          onPress={() => setMode(m)}
-          accessibilityRole="button"
-          style={{
-            fontFamily: mode === m ? 'Barlow_700Bold' : 'Barlow_500Medium',
-            color: mode === m ? colors.actionPrimary : colors.textPrimary,
-            minHeight: 48,
-            paddingVertical: 12,
-          }}
-        >
-          {m === 'system' ? `System (currently ${resolved})` : m.charAt(0).toUpperCase() + m.slice(1)}
-        </Text>
-      ))}
-    </Screen>
-  );
-}
-
-function Row({ label, colors }: { label: string; colors: { border: string; textPrimary: string } }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingVertical: 12,
-        minHeight: 48,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.border,
-      }}
-    >
-      <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.textPrimary }}>{label}</Text>
-      <Switch accessibilityLabel={label} />
-    </View>
+      <SosSheet visible={sosOpen} onClose={() => setSosOpen(false)} />
+    </>
   );
 }
