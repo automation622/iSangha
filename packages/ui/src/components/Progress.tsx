@@ -42,7 +42,7 @@ export function ProgressRing({ value, size = 48, tone = 'accent', children, labe
         : (colors.accent as string);
   return (
     <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
-      <Svg width={size} height={size}>
+      <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.controlTrack as string} strokeWidth={stroke} fill="none" />
         <Circle
           cx={size / 2}
@@ -54,8 +54,6 @@ export function ProgressRing({ value, size = 48, tone = 'accent', children, labe
           strokeDasharray={`${c} ${c}`}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
         />
       </Svg>
       {children ? (

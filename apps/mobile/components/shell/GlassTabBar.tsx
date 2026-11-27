@@ -3,7 +3,6 @@ import { Keyboard, Platform, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { GlassSurface, PressableScale, Text, haptic, type IconName } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { useApp } from '../../lib/AppContext';
@@ -18,19 +17,10 @@ export const TAB_ITEMS = [
 
 export function GlassTabBar(props: BottomTabBarProps) {
   const { state, descriptors, emitter, navigateToTab } = props;
-  const { colors, layout, radius, reduceMotion } = useTheme();
+  const { colors, layout, radius } = useTheme();
   const insets = useSafeAreaInsets();
   const { pendingFeedbackSession } = useApp();
   const bottom = Math.max(insets.bottom - 6, 14);
-  const lensX = useSharedValue(0);
-
-  const onLayoutTab = (index: number, w: number) => {
-    lensX.value = reduceMotion ? index * w : withSpring(index * w, { damping: 20, stiffness: 260, mass: 0.8 });
-  };
-
-  const lensStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: lensX.value }],
-  }));
 
   const [kb, setKb] = useState(false);
   useEffect(() => {
@@ -64,7 +54,7 @@ export function GlassTabBar(props: BottomTabBarProps) {
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
           {state.routes
             .filter((r) => TAB_ITEMS.some((t) => t.name === r.name))
-            .map((route, index) => {
+            .map((route) => {
               const item = TAB_ITEMS.find((t) => t.name === route.name)!;
               const focused = state.index === state.routes.indexOf(route);
               const badge = item.name === 'rooms' && pendingFeedbackSession != null;
@@ -83,13 +73,11 @@ export function GlassTabBar(props: BottomTabBarProps) {
                     const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                     if (!focused && !e.defaultPrevented) navigateToTab(route.key);
                   }}
-                  onLayout={(ev) => onLayoutTab(index, ev.nativeEvent.layout.width)}
                   style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}
                 >
                   {focused ? (
-                    <Animated.View
-                      style={[
-                        {
+                    <View
+                      style={{
                           position: 'absolute',
                           top: 6,
                           bottom: 6,
@@ -99,9 +87,7 @@ export function GlassTabBar(props: BottomTabBarProps) {
                           backgroundColor: colors.accentSoft as string,
                           borderWidth: 1,
                           borderColor: colors.accentBorder as string,
-                        },
-                        lensStyle,
-                      ]}
+                        }}
                     />
                   ) : null}
                   <Ionicons

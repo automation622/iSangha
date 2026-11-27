@@ -46,7 +46,7 @@ export function TodayHero({
 
   return (
     <GlassSurface level="card" tint="accent" radius="xxl" padding={24} elevation="e2" style={{ minHeight: 248 }}>
-      <View style={{ position: 'absolute', right: -12, top: -8 }}>
+      <View style={{ position: 'absolute', right: 8, top: 4 }}>
         <GlowOrb size={112} mode="idle" />
         {state === 'B' ? (
           <View

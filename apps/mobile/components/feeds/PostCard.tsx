@@ -83,6 +83,8 @@ export function PostCard({
       variant={bodyVariant}
       numberOfLines={variant === 'list' ? 6 : undefined}
       onPress={variant === 'list' && onPress ? onPress : undefined}
+      accessibilityRole={variant === 'list' && onPress ? 'link' : undefined}
+      accessibilityLabel={variant === 'list' ? `Post by ${post.author}. ${post.body}` : undefined}
     >
       {post.body}
     </Text>
@@ -219,7 +221,7 @@ export function PostCard({
   }
 
   return (
-    <GlassCard onPress={onPress} accessibilityLabel={`Post by ${post.author}`}>
+    <GlassCard>
       {inner}
     </GlassCard>
   );

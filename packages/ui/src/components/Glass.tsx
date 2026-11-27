@@ -82,6 +82,7 @@ export function GlassSurface({
         style={[
           {
             borderRadius,
+            flexGrow: 1,
             overflow: 'hidden',
             backgroundColor: fill,
             borderWidth: border ? 1 : 0,
@@ -168,13 +169,14 @@ export function GlassCard({
     </GlassSurface>
   );
   if (!onPress) return inner;
+  const flexValue = StyleSheet.flatten(rest.style)?.flex;
   return (
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       scaleTo={theme.motion.press.card}
-      style={{ alignSelf: 'stretch' }}
+      style={{ alignSelf: 'stretch', ...(flexValue !== undefined ? { flex: flexValue } : null) }}
     >
       {inner}
     </PressableScale>

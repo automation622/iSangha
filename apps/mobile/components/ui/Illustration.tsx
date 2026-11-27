@@ -29,7 +29,7 @@ export function Illustration({ name, size = 120, tone = 'default' }: Illustratio
   const stroke = tone === 'immersive' ? (immersive.text as string) : (colors.illustrationStroke as string);
   const fill = tone === 'immersive' ? (immersive.text as string) : (colors.illustrationFillC as string);
   return (
-    <Svg width={size} height={size} viewBox="0 0 120 120" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 120 120">
       <Circle cx="60" cy="60" r="50" fill={fill} fillOpacity={0.2} />
       {name === 'notFound' ? (
         <Circle cx="80" cy="40" r="18" stroke={stroke} strokeWidth={2} fill="none" />

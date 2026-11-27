@@ -36,7 +36,7 @@ export function GlowOrb({ size = 160, mode = 'static', progress, tone = 'accent'
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width={size} height={size} style={{ position: 'absolute' }}>
+      <Svg width={size} height={size} style={{ position: 'absolute', overflow: 'visible' }}>
         <Defs>
           <RadialGradient id="halo" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor={accent} stopOpacity={0.35} />

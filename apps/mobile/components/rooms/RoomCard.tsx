@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Avatar,
@@ -79,8 +79,13 @@ export function RoomCard({
   if (variant === 'upcoming') {
     const recur = recurrenceLabel(room);
     return (
-      <GlassCard padding={16} onPress={onPress} accessibilityLabel={room.title}>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
+      <GlassCard padding={16}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={room.title}
+          onPress={onPress}
+          style={{ flexDirection: 'row', gap: 12 }}
+        >
           <CoverArt variant={cover} height={56} radius={radius.md} style={{ width: 56 }} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="headline" numberOfLines={2}>
@@ -94,7 +99,7 @@ export function RoomCard({
             </View>
             {recur ? <Badge label={recur} size="sm" icon="repeat" tone="accent" /> : null}
           </View>
-        </View>
+        </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 8 }}>
           <Avatar name={getUser(room.hostId).name} size="xs" decorative />
           <Text variant="footnote">{hostFirstName(room, getUser)}</Text>
