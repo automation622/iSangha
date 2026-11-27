@@ -1,21 +1,117 @@
-import { StyleSheet, Text } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { TextField, PrimaryButton } from '@isangha/ui';
+import { useRef, useState } from 'react';
+import { View, type ScrollView } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { GlassCard, IconButton, SectionHeader, TextField } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
+import { PostCard } from '../../components/feeds/PostCard';
+import { CommentRow } from '../../components/feeds/CommentRow';
 import { useApp } from '../../lib/AppContext';
+import { useToast } from '../../components/shell/Toast';
 
-export default function FeedComments() {
+export default function FeedPostDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const post = useApp().feeds.find((f) => f.id === id);
+  const router = useRouter();
+  const scrollRef = useRef<ScrollView | null>(null);
+  const {
+    feeds,
+    likedPosts,
+    savedPosts,
+    toggleLike,
+    toggleSave,
+    comments,
+    addComment,
+    pollVotes,
+    votePoll,
+  } = useApp();
+  const { show: showToast } = useToast();
+  const [text, setText] = useState('');
+
+  const post = feeds.find((f) => f.id === id);
+  const postComments = post ? comments[post.id] ?? [] : [];
+
+  if (!post) {
+    return (
+      <Screen title="Post" back>
+        <ErrorState
+          title="This post isn't available"
+          body="It may have been removed."
+          actionLabel="Back to feeds"
+          onAction={() => router.replace('/(tabs)/feeds')}
+        />
+      </Screen>
+    );
+  }
+
+  const submit = () => {
+    const body = text.trim();
+    if (!body) return;
+    addComment(post.id, body);
+    setText('');
+    showToast({ title: 'Comment posted' });
+    requestAnimationFrame(() => {
+      const node = scrollRef.current as { scrollToEnd?: (o: { animated: boolean }) => void } | null;
+      node?.scrollToEnd?.({ animated: true });
+    });
+  };
+
   return (
-    <Screen title="Comments">
-      <Text style={styles.preview}>{post?.body}</Text>
-      <TextField label="Write a comment" placeholder="Thoughtful, supportive..." multiline />
-      <PrimaryButton title="Post comment" onPress={() => {}} />
+    <Screen
+      title="Post"
+      back
+      keyboardAware
+      scrollRef={scrollRef}
+      footer={
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, flex: 1 }}>
+          <View style={{ flex: 1 }}>
+            <TextField
+              hideLabel
+              label="Add a comment"
+              multiline
+              maxLength={300}
+              placeholder="Add a supportive comment…"
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={submit}
+            />
+          </View>
+          <IconButton
+            icon="arrow-up"
+            variant="solid"
+            size={32}
+            accessibilityLabel="Post comment"
+            disabled={!text.trim()}
+            onPress={submit}
+          />
+        </View>
+      }
+    >
+      <PostCard
+        variant="detail"
+        post={post}
+        liked={likedPosts.has(post.id)}
+        saved={savedPosts.has(post.id)}
+        onLike={() => toggleLike(post.id)}
+        onSave={() => toggleSave(post.id)}
+        votedIndex={pollVotes[post.id]}
+        onVote={(index) => votePoll(post.id, index)}
+      />
+      <SectionHeader title="Comments" count={postComments.length} first />
+      {postComments.length === 0 ? (
+        <EmptyState
+          compact
+          illustration="comments"
+          title="No comments yet"
+          body="Offer a few kind words."
+          inCard={false}
+        />
+      ) : (
+        <GlassCard compact>
+          {postComments.map((c, i) => (
+            <CommentRow key={c.id} comment={c} showDivider={i < postComments.length - 1} />
+          ))}
+        </GlassCard>
+      )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  preview: { fontFamily: 'Barlow_400Regular' },
-});
