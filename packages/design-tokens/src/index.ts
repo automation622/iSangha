@@ -25,3 +25,11 @@ export const karmaDimensionLabels: Record<KarmaDimension, string> = {
   effort: 'Effort',
   awareness: 'Awareness',
 };
+
+export const karmaDimensionDescriptions: Record<KarmaDimension, string> = {
+  understanding: 'Listened closely and understood what others shared.',
+  expressive: 'Shared thoughts and feelings openly and clearly.',
+  participation: 'Was present and engaged throughout the room.',
+  effort: 'Put genuine care and energy into the session.',
+  awareness: "Was mindful of others' space, time and feelings.",
+};
