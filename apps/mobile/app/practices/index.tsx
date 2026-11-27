@@ -1,36 +1,74 @@
 import { useRouter } from 'expo-router';
-import { Text } from 'react-native';
+import { View } from 'react-native';
+import { SectionHeader, SkeletonCard, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
-import { ContentCard } from '../../components/ContentCard';
-import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
-import { ProgressRing } from '../../components/motion/ProgressRing';
-import { AnimatedPressable } from '../../components/motion/AnimatedPressable';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
+import { ContinueCard } from '../../components/practice/ContinueCard';
+import { ProgramCard } from '../../components/practice/ProgramCard';
+import type { PracticeProgram } from '../../lib/content';
+
+function findContinue(
+  programs: PracticeProgram[],
+  completed: Set<string>,
+  progressFn: (id: string) => number,
+): { program: PracticeProgram; day: PracticeProgram['days'][0]; progress: number } | null {
+  for (const program of programs) {
+    const progress = progressFn(program.id);
+    if (progress > 0 && progress < 1) {
+      const day = program.days.find((d) => !completed.has(d.id)) ?? program.days[0];
+      return { program, day, progress };
+    }
+  }
+  return null;
+}
 
 export default function PracticesList() {
-  const { practices, practiceProgress } = useApp();
   const router = useRouter();
-  const { fontSize, colors } = useTheme();
+  const { practices, practiceProgress, completedPracticeDays, loading } = useApp();
+  const cont = findContinue(practices, completedPracticeDays, practiceProgress);
 
   return (
-    <Screen title="Practices" subtitle="Multi-day guided programs">
-      <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary, fontSize: fontSize.body }}>
-        Build calm through daily structure.
-      </Text>
-      {practices.map((p, i) => (
-        <StaggeredFadeIn key={p.id} index={i}>
-          <AnimatedPressable onPress={() => router.push(`/practices/${p.slug}`)}>
-            <ContentCard
-              sharedTag={`practice-${p.slug}`}
-              title={p.title}
-              subtitle={p.subtitle}
-              meta={`${p.days.length} days`}
-              right={<ProgressRing progress={practiceProgress(p.id)} size={44} />}
+    <Screen title="Practices" subtitle="Guided programs, one day at a time" header="large">
+      {loading ? (
+        <>
+          <SkeletonCard />
+          <SkeletonCard />
+          <SkeletonCard />
+        </>
+      ) : (
+        <>
+          {cont ? (
+            <ContinueCard
+              program={cont.program}
+              dayIndex={cont.day.dayIndex}
+              totalDays={cont.program.days.length}
+              durationMinutes={cont.day.durationMinutes}
+              progressValue={cont.progress}
+              onBegin={() =>
+                router.push(
+                  `/practices/session?programId=${cont.program.id}&dayId=${cont.day.id}`,
+                )
+              }
             />
-          </AnimatedPressable>
-        </StaggeredFadeIn>
-      ))}
+          ) : null}
+          <SectionHeader title="All practices" />
+          <View style={{ gap: 12 }}>
+            {practices.map((p) => {
+              const done = p.days.filter((d) => completedPracticeDays.has(d.id)).length;
+              return (
+                <ProgramCard
+                  key={p.id}
+                  program={p}
+                  progress={practiceProgress(p.id)}
+                  doneDays={done}
+                  totalDays={p.days.length}
+                  onPress={() => router.push(`/practices/${p.slug}`)}
+                />
+              );
+            })}
+          </View>
+        </>
+      )}
     </Screen>
   );
 }

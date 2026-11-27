@@ -1,8 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import React, { useEffect } from 'react';
-import { Modal, StyleSheet } from 'react-native';
-import { Text } from '@isangha/ui';
-import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
+import { useEffect, useMemo } from 'react';
+import { Modal, View } from 'react-native';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { GlassCard, GlowOrb, Text, useFrame } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
 type Props = {
@@ -13,60 +13,75 @@ type Props = {
 };
 
 export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Props) {
-  const { colors, radius, reduceMotion } = useTheme();
+  const { colors, reduceMotion } = useTheme();
+  const { width } = useFrame();
+  const cardWidth = Math.min(width - 48, 340);
+
+  const particles = useMemo(
+    () =>
+      Array.from({ length: 6 }).map((_, i) => ({
+        id: i,
+        left: 20 + ((i * 37) % (cardWidth - 40)),
+        top: 12 + ((i * 53) % 80),
+        size: 6 + (i % 3) * 2,
+      })),
+    [cardWidth],
+  );
 
   useEffect(() => {
-    if (visible && !reduceMotion) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      const t = setTimeout(onDismiss, 2200);
-      return () => clearTimeout(t);
-    }
-    if (visible) {
-      const t = setTimeout(onDismiss, 1200);
-      return () => clearTimeout(t);
-    }
+    if (!visible) return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const ms = reduceMotion ? 1800 : 2400;
+    const t = setTimeout(onDismiss, ms);
+    return () => clearTimeout(t);
   }, [onDismiss, reduceMotion, visible]);
 
   if (!visible) return null;
 
   return (
     <Modal transparent visible animationType="none" accessibilityViewIsModal>
-      <Animated.View entering={FadeIn} exiting={FadeOut} style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
-        <Animated.View
-          entering={reduceMotion ? undefined : ZoomIn.springify()}
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.surface as string,
-              borderColor: colors.border as string,
-              borderRadius: radius.lg,
-              shadowColor: colors.accent as string,
-              elevation: 10,
-            },
-          ]}
-        >
-          <Text variant="title2" tone="accent">
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
-              {subtitle}
+      <Animated.View
+        entering={FadeIn}
+        exiting={FadeOut}
+        style={{
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: colors.scrim as string,
+          padding: 24,
+        }}
+      >
+        <GlassCard level="strong" tint="accent" style={{ width: cardWidth, alignItems: 'center' }}>
+          <View style={{ alignItems: 'center', gap: 12, paddingVertical: 8 }}>
+            {!reduceMotion
+              ? particles.map((p) => (
+                  <View
+                    key={p.id}
+                    style={{
+                      position: 'absolute',
+                      left: p.left,
+                      top: p.top,
+                      width: p.size,
+                      height: p.size,
+                      borderRadius: p.size,
+                      backgroundColor: colors.accentSoft as string,
+                      opacity: 0.8,
+                    }}
+                  />
+                ))
+              : null}
+            <GlowOrb size={96} mode="idle" />
+            <Text variant="title1" align="center">
+              {title}
             </Text>
-          ) : null}
-        </Animated.View>
+            {subtitle ? (
+              <Text variant="callout" tone="secondary" align="center">
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        </GlassCard>
       </Animated.View>
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  card: {
-    padding: 28,
-    borderWidth: 1,
-    minWidth: 260,
-    alignItems: 'center',
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-  },
-});

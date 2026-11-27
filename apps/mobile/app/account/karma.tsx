@@ -1,65 +1,129 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Chip, PrimaryButton } from '@isangha/ui';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { GlassCard, SectionHeader, SegmentedControl, Text } from '@isangha/ui';
+import { karmaDimensions } from '@isangha/design-tokens';
 import { Screen } from '../../components/Screen';
-import { karmaDimensionLabels } from '../../lib/AppContext';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
-import type { KarmaDimension } from '@isangha/design-tokens';
-import { compareSelfVsOthers } from '@isangha/shared';
-import { BrandGradient } from '../../components/brand/BrandGradient';
+import { ComparisonBars } from '../../components/progress/ComparisonBars';
+import { formatScore } from '../../lib/format';
+import { useRouter } from 'expo-router';
+
+const PERIOD_OPTIONS = [
+  { value: '7d', label: 'Week' },
+  { value: '30d', label: 'Month' },
+  { value: '1y', label: 'Year' },
+];
+
+function insightSentence(stats: {
+  byDimension: Record<(typeof karmaDimensions)[number], { self: number | null; peers: number | null }>;
+}): string {
+  let peersHigher = 0;
+  let selfHigher = 0;
+  for (const d of karmaDimensions) {
+    const row = stats.byDimension[d];
+    if (row.self == null || row.peers == null) continue;
+    if (row.peers - row.self > 0.2) peersHigher += 1;
+    if (row.self - row.peers > 0.2) selfHigher += 1;
+  }
+  if (peersHigher >= 3) {
+    return `Others see more in you than you do, in ${peersHigher} of 5 areas.`;
+  }
+  if (selfHigher >= 3) {
+    return 'You see strengths others haven\'t noticed yet.';
+  }
+  return 'You and your circle see you in much the same way.';
+}
 
 export default function KarmaInsights() {
   const router = useRouter();
-  const { ratings } = useApp();
+  const { peerComparison, ratings } = useApp();
   const [period, setPeriod] = useState<'7d' | '30d' | '1y'>('7d');
-  const stats = compareSelfVsOthers(ratings, 'u1', period);
-  const { colors, fontSize, spacing } = useTheme();
+  const { colors, radius } = useTheme();
+  const stats = peerComparison(period);
+  const insight = useMemo(() => insightSentence(stats), [stats]);
+  const hasData = ratings.length > 0;
+
+  if (!hasData) {
+    return (
+      <Screen title="Karma insights" subtitle="How you see yourself, and how others see you" header="large">
+        <EmptyState
+          illustration="insights"
+          title="Insights appear after your first room"
+          body="Reflect after a room, then come back to see patterns."
+          actionLabel="Find a room"
+          onAction={() => router.push('/rooms')}
+        />
+      </Screen>
+    );
+  }
 
   return (
-    <Screen title="Karma insights" subtitle="Self vs others" showSos={false}>
-      <BrandGradient variant="navy" style={{ borderRadius: 20, padding: spacing.md, marginBottom: spacing.sm }}>
-        <Text style={{ fontFamily: 'Barlow_700Bold', fontSize: fontSize.heading3, color: '#fff' }}>
-          Peer reflection
-        </Text>
-        <Text style={{ fontFamily: 'Barlow_400Regular', color: 'rgba(255,255,255,0.85)', marginTop: 4 }}>
-          Compare how you see yourself with how the sangha sees you.
-        </Text>
-      </BrandGradient>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-        {(['7d', '30d', '1y'] as const).map((p) => (
-          <Chip key={p} label={p} selected={period === p} onPress={() => setPeriod(p)} />
-        ))}
-      </View>
-      {(Object.keys(stats.delta) as KarmaDimension[]).map((d) => (
-        <View
-          key={d}
-          style={{
-            backgroundColor: colors.surface,
-            padding: spacing.md,
-            borderRadius: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-          }}
-        >
-          <Text style={{ fontFamily: 'Barlow_600SemiBold', color: colors.textPrimary }}>
-            {karmaDimensionLabels[d]}
-          </Text>
-          <Text
-            style={{
-              fontFamily: 'Barlow_500Medium',
-              color: (stats.delta[d] ?? 0) >= 0 ? colors.karmaPositive : colors.karmaNegative,
-            }}
-          >
-            {stats.delta[d] !== undefined ? `${stats.delta[d]! >= 0 ? '+' : ''}${stats.delta[d]}` : '—'}
-          </Text>
+    <Screen title="Karma insights" subtitle="How you see yourself, and how others see you" header="large">
+      <SegmentedControl
+        options={PERIOD_OPTIONS}
+        value={period}
+        onChange={(v) => setPeriod(v as '7d' | '30d' | '1y')}
+        accessibilityLabel="Time period"
+      />
+      <GlassCard tint="accent">
+        <View style={{ flexDirection: 'row', gap: 16, marginBottom: 12 }}>
+          <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+            <Text variant="numeralL">{formatScore(stats.peers)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaPeers as string }} />
+              <Text variant="footnote" tone="secondary">
+                Peers rate you
+              </Text>
+            </View>
+          </View>
+          <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+            <Text variant="numeralL">{formatScore(stats.self)}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaSelf as string }} />
+              <Text variant="footnote" tone="secondary">
+                You rate yourself
+              </Text>
+            </View>
+          </View>
         </View>
-      ))}
-      <PrimaryButton title="Open feedback" onPress={() => router.push('/karma/feedback')} />
-      <PrimaryButton title="Karma ledger" onPress={() => router.push('/account/ledger')} />
+        <Text variant="callout" tone="secondary">
+          {insight}
+        </Text>
+      </GlassCard>
+      <SectionHeader title="By dimension" />
+      <GlassCard>
+        <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaSelf as string }} />
+            <Text variant="footnote" tone="secondary">
+              You
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaPeers as string }} />
+            <Text variant="footnote" tone="secondary">
+              Peers
+            </Text>
+          </View>
+        </View>
+        <View style={{ gap: 16 }}>
+          {karmaDimensions.map((d) => (
+            <ComparisonBars
+              key={d}
+              dimension={d}
+              self={stats.byDimension[d].self}
+              peers={stats.byDimension[d].peers}
+            />
+          ))}
+        </View>
+      </GlassCard>
+      {stats.given != null ? (
+        <Text variant="footnote" tone="tertiary">
+          You rated others {formatScore(stats.given)} on average
+        </Text>
+      ) : null}
     </Screen>
   );
 }
