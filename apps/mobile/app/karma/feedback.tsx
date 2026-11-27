@@ -1,83 +1,156 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  Banner,
+  GhostButton,
   PrimaryButton,
-  RatingSlider,
-  colors,
-  fontSize,
-  spacing,
+  SegmentedProgress,
+  Text,
 } from '@isangha/ui';
-import {
-  emptyKarma,
-  karmaDimensionLabels,
-  seedUsers,
-  useApp,
-  type KarmaDimension,
-} from '../../lib/AppContext';
-import { karmaDimensions } from '@isangha/design-tokens';
 import { Screen } from '../../components/Screen';
+import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
+import { FeedbackRatings, allRated, toSubmitScores, unratedKarma } from '../../components/karma/FeedbackRatings';
+import { PersonCard } from '../../components/karma/PersonCard';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { CURRENT_USER_ID } from '../../lib/seed';
+import { useApp } from '../../lib/AppContext';
+import { firstName } from '../../lib/format';
 
 export default function KarmaFeedback() {
   const router = useRouter();
   const {
     submitKarma,
     pendingFeedbackSession,
-    karmaCompleteForSession,
     finishFeedbackIfComplete,
     sessionParticipants,
-    userId,
+    activeCallSessionId,
+    getUser,
+    getRoom,
   } = useApp();
-  const subjects = [userId, ...sessionParticipants];
+
+  const subjects = useMemo(
+    () => [...sessionParticipants.filter((id) => id !== CURRENT_USER_ID), CURRENT_USER_ID],
+    [sessionParticipants],
+  );
+
   const [index, setIndex] = useState(0);
-  const [scores, setScores] = useState(emptyKarma());
-  const [error, setError] = useState<string | null>(null);
+  const [scores, setScores] = useState(unratedKarma);
+  const [error, setError] = useState<'same' | 'other' | null>(null);
+  const [finishLaterOpen, setFinishLaterOpen] = useState(false);
+
+  const room = getRoom(pendingFeedbackSession?.replace('session-', ''));
   const subjectId = subjects[index];
-  const subjectName =
-    subjectId === 'u1' ? 'Yourself' : seedUsers.find((u) => u.id === subjectId)?.name ?? subjectId;
+  const subject = getUser(subjectId);
+  const isSelf = subjectId === CURRENT_USER_ID;
+  const isHost = room?.hostId === subjectId;
+
+  const sessionId = pendingFeedbackSession ?? activeCallSessionId ?? undefined;
+
+  if (!pendingFeedbackSession) {
+    return (
+      <Screen title="Reflect" header="compact" back={false}>
+        <EmptyState
+          illustration="caughtUp"
+          title="Nothing to reflect on"
+          body="You'll be asked for feedback after your next room."
+          actionLabel="Browse rooms"
+          onAction={() => router.replace('/(tabs)/rooms')}
+        />
+      </Screen>
+    );
+  }
+
+  const nextId = subjects[index + 1];
+  const nextName = nextId ? getUser(nextId).name : null;
+  const primaryTitle =
+    index < subjects.length - 1
+      ? nextId === CURRENT_USER_ID
+        ? 'Next: You'
+        : `Next: ${firstName(nextName ?? 'them')}`
+      : 'Finish';
 
   const onSubmit = () => {
-    const res = submitKarma(subjectId, scores);
+    if (!allRated(scores)) return;
+    const res = submitKarma(subjectId, toSubmitScores(scores));
     if (!res.ok) {
-      setError('Same ratings blocked — adjust at least one dimension.');
+      setError(res.error === 'same_rating_blocked' ? 'same' : 'other');
       return;
     }
     setError(null);
-    setScores(emptyKarma());
-    if (index < subjects.length - 1) setIndex(index + 1);
-    else if (res.sessionComplete) {
+    setScores(unratedKarma());
+    if (index < subjects.length - 1) {
+      setIndex(index + 1);
+    } else if (res.sessionComplete) {
       finishFeedbackIfComplete();
       router.replace('/(tabs)/home');
     }
   };
 
   return (
-    <Screen title="Karma feedback">
-      <Text style={styles.subtitle}>
-        Rate {subjectName} on all five dimensions (0–5).
-      </Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {karmaDimensions.map((d: KarmaDimension) => (
-        <RatingSlider
-          key={d}
-          label={karmaDimensionLabels[d]}
-          value={scores[d]}
-          onChange={(v) => setScores((s) => ({ ...s, [d]: v }))}
+    <Screen
+      title="Reflect"
+      header="compact"
+      back={false}
+      sessionId={sessionId}
+      footer={
+        <View style={{ gap: 8, flex: 1 }}>
+          {!allRated(scores) ? (
+            <Text variant="caption" tone="tertiary" align="center">
+              Rate all five to continue
+            </Text>
+          ) : null}
+          <PrimaryButton title={primaryTitle} size="lg" fullWidth disabled={!allRated(scores)} onPress={onSubmit} />
+        </View>
+      }
+      headerLeft={
+        <GhostButton title="Finish later" onPress={() => setFinishLaterOpen(true)} />
+      }
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <SegmentedProgress
+            total={subjects.length}
+            completed={index}
+            current={index}
+            label="Feedback progress"
+          />
+        </View>
+        <Text variant="caption" tone="tertiary">
+          {index + 1} of {subjects.length}
+        </Text>
+      </View>
+
+      <PersonCard name={subject.name} isSelf={isSelf} isHost={!!isHost} />
+
+      {error === 'same' ? (
+        <Banner
+          tone="warning"
+          title={`These match ratings you already gave ${firstName(subject.name)}`}
+          message="Change at least one rating to update them."
         />
-      ))}
-      <PrimaryButton
-        title={index < subjects.length - 1 ? 'Next participant' : 'Submit feedback'}
-        onPress={onSubmit}
+      ) : null}
+      {error === 'other' ? (
+        <Banner tone="warning" title="We couldn't save that" message="Please try again." />
+      ) : null}
+
+      <FeedbackRatings
+        scores={scores}
+        onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
+      />
+
+      <ConfirmSheet
+        visible={finishLaterOpen}
+        title="Finish later?"
+        message="You'll need to finish before joining your next room."
+        confirmLabel="Finish later"
+        cancelLabel="Keep going"
+        onConfirm={() => {
+          setFinishLaterOpen(false);
+          router.replace('/(tabs)/home');
+        }}
+        onCancel={() => setFinishLaterOpen(false)}
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  subtitle: {
-    fontFamily: 'Barlow_400Regular',
-    color: colors.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  error: { color: colors.error, fontFamily: 'Barlow_600SemiBold' },
-});

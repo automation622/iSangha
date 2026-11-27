@@ -1,63 +1,72 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { PrimaryButton, BlockerCard } from '@isangha/ui';
+import { AvatarStack, GlassCard, PrimaryButton, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { CoverArt } from '../../components/ui/CoverArt';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { categoryCoverVariant } from '../../components/rooms/roomHelpers';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
-import { seedUsers } from '../../lib/seed';
+import { CURRENT_USER_ID } from '../../lib/seed';
 
 export default function PendingKarmaScreen() {
   const router = useRouter();
-  const { pendingFeedbackSession, sessionParticipants, karmaCompleteForSession } = useApp();
-  const { colors, fontSize, spacing } = useTheme();
-  const sessionId = pendingFeedbackSession ?? 'session-mock';
-  const complete = karmaCompleteForSession(sessionId);
+  const { categoryCover, radius } = useTheme();
+  const { pendingFeedbackRoom, pendingFeedbackSession, sessionParticipants, getUser } = useApp();
+
+  const pending = pendingFeedbackSession != null && pendingFeedbackRoom;
 
   return (
-    <Screen title="Pending feedback" subtitle="Rate your last room" showSos={false}>
-      {!pendingFeedbackSession ? (
-        <BlockerCard
-          title="You're all caught up"
-          body="No karma feedback is waiting. Join a room to receive new ratings prompts."
-          actionLabel="Browse rooms"
-          onAction={() => router.push('/(tabs)/rooms')}
-        />
-      ) : (
+    <Screen
+      title="Pending feedback"
+      header="compact"
+      back
+      footer={
+        pending ? (
+          <PrimaryButton title="Start reflecting" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
+        ) : undefined
+      }
+    >
+      {pending ? (
         <>
-          <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary }}>
-            Session {sessionId}
+          <Text variant="callout" tone="secondary">
+            Your reflections help keep rooms caring. Finish them to join your next room.
           </Text>
-          <View style={{ gap: spacing.sm }}>
-            {sessionParticipants.map((pid) => {
-              const name = seedUsers.find((u) => u.id === pid)?.name ?? pid;
-              return (
-                <View
-                  key={pid}
-                  style={{
-                    backgroundColor: colors.surface,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    padding: spacing.md,
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
-                >
-                  <Text style={{ fontFamily: 'Barlow_600SemiBold', color: colors.textPrimary }}>{name}</Text>
-                  <Text style={{ fontFamily: 'Barlow_500Medium', color: colors.actionPrimary, fontSize: fontSize.bodySmall }}>
-                    Rate →
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-          <PrimaryButton
-            title={complete ? 'Feedback complete' : 'Open rating form'}
-            onPress={() => router.push('/karma/feedback')}
-            disabled={complete}
-          />
+          <GlassCard padding={16} onPress={() => router.push('/karma/feedback')}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <CoverArt
+                variant={
+                  pendingFeedbackRoom.coverVariant ??
+                  categoryCoverVariant(pendingFeedbackRoom.category, categoryCover)
+                }
+                height={48}
+                radius={radius.md}
+                style={{ width: 48 }}
+              />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text variant="headline">{pendingFeedbackRoom.title}</Text>
+                <Text variant="footnote" tone="secondary">
+                  Today · {sessionParticipants.filter((id) => id !== CURRENT_USER_ID).length + 1} people to reflect on
+                </Text>
+                <AvatarStack
+                  size="sm"
+                  names={[
+                    ...sessionParticipants.map((id) => getUser(id).name),
+                    'You',
+                  ]}
+                />
+              </View>
+            </View>
+          </GlassCard>
         </>
+      ) : (
+        <EmptyState
+          illustration="caughtUp"
+          title="You're all caught up"
+          body="After each room, you'll reflect on it here."
+          actionLabel="Browse rooms"
+          onAction={() => router.replace('/(tabs)/rooms')}
+        />
       )}
     </Screen>
   );

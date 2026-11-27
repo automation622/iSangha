@@ -1,53 +1,102 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { IconButton, SecondaryButton, SegmentedControl } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { RoomCard } from '../../components/rooms/RoomCard';
+import { isScheduledToday } from '../../components/rooms/roomHelpers';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
 
 export default function MyRooms() {
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
-  const { rooms } = useApp();
-  const { colors, spacing } = useTheme();
-  const mine = rooms.filter((r) => r.hostId === 'u1');
+  const { rooms, getUser, roomReminders, startCall } = useApp();
+  const [segment, setSegment] = useState<'hosting' | 'joined'>(tab === 'joined' ? 'joined' : 'hosting');
+
+  const hosting = useMemo(() => rooms.filter((r) => r.hostId === CURRENT_USER_ID), [rooms]);
+  const joined = useMemo(
+    () =>
+      rooms.filter(
+        (r) =>
+          r.hostId !== CURRENT_USER_ID &&
+          ((r.participantIds ?? []).includes(CURRENT_USER_ID) || roomReminders.has(r.id)),
+      ),
+    [rooms, roomReminders],
+  );
+
+  const list = segment === 'hosting' ? hosting : joined;
 
   return (
-    <Screen title="My rooms">
-      {mine.length === 0 ? (
+    <Screen
+      title="My rooms"
+      header="compact"
+      back
+      headerRight={
+        <IconButton
+          icon="add"
+          accessibilityLabel="Create a room"
+          variant="ghost"
+          onPress={() => router.push('/rooms/create')}
+        />
+      }
+    >
+      <SegmentedControl
+        accessibilityLabel="My rooms"
+        options={[
+          { value: 'hosting', label: 'Hosting', badge: hosting.length },
+          { value: 'joined', label: 'Joined', badge: joined.length },
+        ]}
+        value={segment}
+        onChange={(v) => setSegment(v as 'hosting' | 'joined')}
+      />
+
+      {list.length === 0 ? (
         <EmptyState
-          title="No rooms yet"
-          body="Schedule a circle and it will show up here for you to host."
-          actionLabel="Create room"
-          onAction={() => router.push('/rooms/create')}
+          illustration="rooms"
+          title={segment === 'hosting' ? "You're not hosting yet" : 'No joined rooms yet'}
+          body={
+            segment === 'hosting'
+              ? 'Create a room to gather people around a topic that matters to you.'
+              : 'Rooms you join or set reminders for will show up here.'
+          }
+          actionLabel={segment === 'hosting' ? 'Create a room' : 'Browse rooms'}
+          onAction={() =>
+            segment === 'hosting' ? router.push('/rooms/create') : router.replace('/(tabs)/rooms')
+          }
         />
       ) : (
-        mine.map((room) => (
-          <Pressable
-            key={room.id}
-            onPress={() => router.push(`/rooms/${room.id}`)}
-            style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}
-          >
-            <Text style={{ fontFamily: 'Barlow_700Bold', color: colors.textPrimary }}>{room.title}</Text>
-            <Text style={{ fontFamily: 'Barlow_400Regular', color: colors.textSecondary }}>
-              {room.isLive ? 'Live now' : room.scheduledAt ?? 'Scheduled'}
-            </Text>
-          </Pressable>
-        ))
+        <View style={{ gap: 12 }}>
+          {list.map((room) => {
+            const canStart =
+              segment === 'hosting' && (room.isLive || isScheduledToday(room));
+            return (
+              <RoomCard
+                key={room.id}
+                room={room}
+                variant={room.isLive ? 'live' : 'upcoming'}
+                hostLabel="you"
+                getUser={getUser}
+                onPress={() => router.push(`/rooms/${room.id}`)}
+                action={
+                  canStart ? (
+                    <SecondaryButton
+                      title="Start"
+                      icon="mic-outline"
+                      size="sm"
+                      onPress={() => {
+                        startCall(room.id, true);
+                        router.replace(`/rooms/call?roomId=${room.id}&role=host`);
+                      }}
+                    />
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </View>
       )}
-      <View style={{ marginTop: spacing.md }}>
-        <Text style={styles.hint}>Joined rooms (mock) appear under Rooms tab.</Text>
-      </View>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 8,
-    gap: 4,
-  },
-  hint: { fontFamily: 'Barlow_400Regular', color: '#6b7280', fontSize: 13 },
-});

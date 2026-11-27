@@ -1,48 +1,251 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { PrimaryButton, SecondaryButton, colors, spacing } from '@isangha/ui';
+import {
+  Avatar,
+  AvatarStack,
+  Badge,
+  Banner,
+  Chip,
+  GhostButton,
+  ListGroup,
+  ListRow,
+  LivePill,
+  PrimaryButton,
+  SecondaryButton,
+  Text,
+} from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { CircleAgreements } from '../../components/rooms/CircleAgreements';
+import {
+  categoryCoverVariant,
+  durationLabel,
+  formatLanguagesList,
+  formatStartedAgo,
+  isRoomFull,
+  participantNames,
+  recurrenceLabel,
+  seatsTaken,
+} from '../../components/rooms/roomHelpers';
+import { CoverArt } from '../../components/ui/CoverArt';
+import { ErrorState } from '../../components/ui/EmptyState';
+import { useToast } from '../../components/shell/Toast';
+import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
 
 export default function RoomDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { rooms, joinRoom, startMockCall } = useApp();
-  const room = rooms.find((r) => r.id === id);
+  const toast = useToast();
+  const { categoryCover, radius } = useTheme();
+  const {
+    getRoom,
+    getUser,
+    checkJoinGate,
+    startCall,
+    roomReminders,
+    toggleRoomReminder,
+    verificationStatus,
+  } = useApp();
+
+  const room = getRoom(id);
+  const gate = room ? checkJoinGate(room.id) : { ok: false as const, reason: 'not_found' as const };
+  const [reminderOn, setReminderOn] = useState(room ? roomReminders.has(room.id) : false);
+
+  const cover = room?.coverVariant ?? categoryCoverVariant(room?.category ?? '', categoryCover);
+
+  const footer = useMemo(() => {
+    if (!room) return null;
+    const isHost = room.hostId === CURRENT_USER_ID;
+    if (isHost) {
+      return (
+        <PrimaryButton
+          title="Start room"
+          icon="mic-outline"
+          size="lg"
+          fullWidth
+          onPress={() => {
+            startCall(room.id, true);
+            router.replace(`/rooms/call?roomId=${room.id}&role=host`);
+          }}
+        />
+      );
+    }
+    if (!gate.ok && gate.reason === 'soul_sync') {
+      return (
+        <PrimaryButton title="Finish Soul Sync" size="lg" fullWidth onPress={() => router.push('/soul-sync')} />
+      );
+    }
+    if (!gate.ok && gate.reason === 'karma') {
+      return (
+        <PrimaryButton title="Reflect now" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
+      );
+    }
+    if (room.isLive && isRoomFull(room)) {
+      return (
+        <View style={{ gap: 12, flex: 1 }}>
+          <SecondaryButton title="Room is full" size="lg" fullWidth disabled />
+          <GhostButton title="Find another room" size="lg" onPress={() => router.replace('/(tabs)/rooms')} />
+        </View>
+      );
+    }
+    if (room.isLive && room.isLocked) {
+      return (
+        <PrimaryButton
+          title="Ask to join"
+          size="lg"
+          fullWidth
+          onPress={() => router.push(`/rooms/waiting?roomId=${room.id}&request=1`)}
+        />
+      );
+    }
+    if (room.isLive) {
+      return (
+        <PrimaryButton
+          title="Join room"
+          size="lg"
+          fullWidth
+          onPress={() => router.push(`/rooms/waiting?roomId=${room.id}`)}
+        />
+      );
+    }
+  const onRemind = () => {
+      const next = toggleRoomReminder(room.id);
+      setReminderOn(next);
+      toast.show({
+        title: next ? "We'll remind you before it starts" : 'Reminder removed',
+        tone: 'neutral',
+      });
+    };
+    return reminderOn ? (
+      <SecondaryButton title="Reminder on" icon="alarm" size="lg" fullWidth onPress={onRemind} />
+    ) : (
+      <PrimaryButton title="Remind me" icon="alarm-outline" size="lg" fullWidth onPress={onRemind} />
+    );
+  }, [room, gate, reminderOn, router, startCall, toggleRoomReminder, toast]);
 
   if (!room) {
     return (
-      <Screen title="Room">
-        <Text>Room not found</Text>
+      <Screen title="Room" back scroll={false}>
+        <ErrorState
+          title="This room isn't available"
+          body="It may have ended or been removed."
+          actionLabel="Back to rooms"
+          onAction={() => router.replace('/(tabs)/rooms')}
+        />
       </Screen>
     );
   }
 
+  const host = getUser(room.hostId);
+  const isHost = room.hostId === CURRENT_USER_ID;
+  const recur = recurrenceLabel(room);
+  const taken = seatsTaken(room);
+  const cap = room.capacity ?? 6;
+
+  const hero = (
+    <View style={{ gap: 16, marginBottom: 4 }}>
+      <View style={{ borderRadius: radius.xl, overflow: 'hidden' }}>
+        <CoverArt variant={cover} height={148} radius={radius.xl}>
+          <View style={{ position: 'absolute', top: 12, left: 12 }}>
+            {room.isLive ? (
+              <LivePill />
+            ) : (
+              <Badge solid icon="calendar-outline" label={room.scheduledAt ?? 'Upcoming'} tone="accent" />
+            )}
+          </View>
+        </CoverArt>
+      </View>
+      <Text variant="title1">{room.title}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {(room.tags ?? [room.category]).map((tag) => (
+          <Chip key={tag} label={tag} variant="tag" tone="accent" />
+        ))}
+      </View>
+    </View>
+  );
+
+  let banner: React.ReactNode = null;
+  if (!isHost && !gate.ok && gate.reason === 'soul_sync') {
+    banner = (
+      <Banner
+        tone="info"
+        title="Finish Soul Sync to join"
+        message="A few answers help us match you safely."
+      />
+    );
+  } else if (!isHost && !gate.ok && gate.reason === 'karma') {
+    banner = (
+      <Banner
+        tone="warning"
+        title="Reflect on your last room first"
+        message="It only takes a minute, and it keeps rooms caring."
+      />
+    );
+  }
+
+  const whenValue = room.isLive ? `Live now · ${formatStartedAgo(room).toLowerCase()}` : room.scheduledAt ?? 'Soon';
+
   return (
-    <Screen title={room.title}>
-      <Text style={styles.body}>{room.category}</Text>
-      {room.isLocked ? <Text style={styles.locked}>Locked — host approval required</Text> : null}
-      <PrimaryButton
-        title="Join waiting room"
-        onPress={() => {
-          const res = joinRoom(room.id);
-          if (!res.ok) router.push(res.reason === 'karma' ? '/karma/feedback' : '/soul-sync');
-          else router.push(`/rooms/waiting?roomId=${room.id}`);
-        }}
-      />
-      <SecondaryButton
-        title="Join as host (mock)"
-        onPress={() => {
-          startMockCall(room.id, true);
-          router.push(`/rooms/call?roomId=${room.id}&role=host`);
-        }}
-      />
-      <SecondaryButton title="Back" onPress={() => router.back()} />
+    <Screen
+      title={room.title}
+      largeTitle={hero}
+      header="large"
+      back
+      footer={footer}
+    >
+      {banner}
+      <CircleAgreements description={room.description} />
+      <SectionHeaderCompat title="Host" />
+      <ListGroup>
+        <ListRow
+          title={host.name}
+          subtitle="Host"
+          leading={<Avatar name={host.name} size="md" ring="host" decorative={false} />}
+          trailing={
+            (host.verified ?? false) || (room.hostId === CURRENT_USER_ID && verificationStatus === 'verified') ? (
+              <Badge tone="success" icon="shield-checkmark" label="Verified" size="sm" />
+            ) : (
+              'none'
+            )
+          }
+        />
+      </ListGroup>
+      <SectionHeaderCompat title={room.isLive ? "Who's here" : "Who's going"} />
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <AvatarStack
+            size="md"
+            names={[host.name, ...(room.participantIds ?? []).map((pid) => getUser(pid).name)]}
+          />
+          <Text variant="bodyStrong">{taken} of {cap} seats taken</Text>
+        </View>
+        <Text variant="footnote" tone="secondary">
+          {participantNames(room, getUser)}
+        </Text>
+      </View>
+      <SectionHeaderCompat title="Details" />
+      <ListGroup>
+        <ListRow title="When" leading="time-outline" value={whenValue} trailing="none" />
+        <ListRow title="Length" leading="hourglass-outline" value={durationLabel(room)} trailing="none" />
+        {recur ? <ListRow title="Repeats" leading="repeat" value={recur} trailing="none" /> : null}
+        <ListRow title="Languages" leading="language-outline" value={formatLanguagesList(room)} trailing="none" />
+        <ListRow
+          title="Joining"
+          leading={room.isLocked ? 'lock-closed-outline' : 'lock-open-outline'}
+          value={room.isLocked ? 'Host approval needed' : 'Open to everyone'}
+          trailing="none"
+        />
+      </ListGroup>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  body: { fontFamily: 'Barlow_400Regular', color: colors.textSecondary },
-  locked: { color: colors.warning, fontFamily: 'Barlow_600SemiBold' },
-});
+function SectionHeaderCompat({ title }: { title: string }) {
+  return (
+    <Text variant="title3" style={{ marginTop: 8 }}>
+      {title}
+    </Text>
+  );
+}
