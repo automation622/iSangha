@@ -69,6 +69,7 @@ export default function PracticeSession() {
         <StatusBar style="light" />
         <View style={{ flex: 1, justifyContent: 'center', padding: layout.gutter }}>
           <ErrorState
+            tone="immersive"
             title="We couldn't find this session"
             body="Check the link or pick another day from your practice."
             actionLabel="Back to practices"

@@ -128,6 +128,13 @@ async function type(placeholder, text) {
   await wait(250);
 }
 
+async function expectEnabled(locator) {
+  for (let i = 0; i < 25; i++) {
+    if (!(await locator.isDisabled())) return;
+    await wait(200);
+  }
+}
+
 await page.goto(BASE, { waitUntil: 'networkidle', timeout: 120_000 });
 await page.evaluate(() => {
   localStorage.removeItem('isangha-mock-session-v1');
@@ -195,45 +202,80 @@ await scroll(-420, 8);
 await wait(500);
 await safe('sos', async () => {
   await press(/SOS/, { dwell: 1600 });
-  await page.keyboard.press('Escape');
-  await wait(300);
-  await safe('close sos', () => press(/Close|Dismiss|Not now|Cancel/, { dwell: 800, timeout: 2500 }));
+  await safe('close sos', () => press('Close', { exact: true, dwell: 900, timeout: 4000 }));
 });
 
-// --- Rooms ---------------------------------------------------------------
+// --- Rooms: 5-person call + required reflection --------------------------
 await tab('Rooms', 1300);
 await safe('room filter', () => pressText('Anxiety', { exact: true, dwell: 900 }));
 await safe('room filter all', () => pressText('All', { exact: true, dwell: 600 }));
-await scroll(480, 8);
-await scroll(-480, 8);
+await scroll(420, 6);
+await scroll(-420, 6);
 await safe('open room', async () => {
   await press(/Sangha Live: Anxiety Circle\. Live now/, { dwell: 1600 });
-  await scroll(360, 6);
-  await scroll(-360, 6);
-  await safe('join room', () => press(/Join|Request|Enter/, { dwell: 1800 }));
+  await scroll(280, 5);
+  await scroll(-280, 5);
+  await press(/Join room/, { dwell: 1200 });
 });
-if (page.url().includes('waiting')) {
-  await wait(3200);
-}
-if (page.url().includes('call')) {
-  await wait(3600);
-  await safe('end call', async () => {
-    await press(/Leave|End|Hang/, { dwell: 1200 });
-    await safe('confirm leave', () => press(/Leave|End|Yes/, { dwell: 1400, timeout: 3000 }));
-  });
-}
-if (page.url().includes('feedback')) {
+await safe('waiting join', async () => {
+  const join = page.getByRole('button', { name: /Join now/ }).locator('visible=true').first();
+  await join.waitFor({ state: 'visible', timeout: 12_000 });
+  for (let i = 0; i < 40; i++) {
+    if (!(await join.isDisabled())) break;
+    await wait(200);
+  }
+  await join.click({ timeout: 8000 });
+  await wait(2000);
+});
+await safe('call dwell', async () => {
+  await wait(2800);
+  await scroll(320, 5);
   await wait(1200);
-  await safe('feedback', async () => {
-    const sliders = page.getByRole('radio');
-    const n = await sliders.count();
-    for (let i = 0; i < Math.min(n, 4); i++) {
-      await sliders.nth(i).click();
-      await wait(250);
+  await scroll(-320, 5);
+  await wait(1600);
+});
+await safe('leave and reflect', async () => {
+  await press('Leave', { exact: true, dwell: 900 });
+  await press('Leave and reflect', { exact: true, dwell: 1400 });
+});
+await safe('reflect all', async () => {
+  for (let step = 0; step < 5; step++) {
+    await page.evaluate(() => {
+      const scroller = document.querySelector('[data-testid="screen-scroll"]') || document.scrollingElement;
+      if (scroller) scroller.scrollTop = 0;
+    });
+    await wait(300);
+    const groups = page.getByRole('radiogroup');
+    const count = await groups.count();
+    for (let g = 0; g < count; g++) {
+      const radio = groups.nth(g).getByRole('radio', { name: '5 of 5' });
+      await radio.scrollIntoViewIfNeeded();
+      await radio.click();
+      await wait(140);
     }
-    await press(/Submit|Send|Done/, { dwell: 1800 });
-  });
-}
+    await wait(400);
+    if (step < 4) {
+      const next = page.getByRole('button', { name: /^Next:/ }).first();
+      await next.waitFor({ state: 'visible', timeout: 10_000 });
+      await expectEnabled(next);
+      await next.click();
+      await wait(1100);
+    } else {
+      const finish = page.getByRole('button', { name: 'Finish', exact: true }).first();
+      await finish.waitFor({ state: 'visible', timeout: 10_000 });
+      await expectEnabled(finish);
+      await finish.click();
+      await wait(1800);
+    }
+  }
+  await wait(1600);
+});
+await safe('karma insights after call', async () => {
+  await nav('/account/karma', 1800);
+  await scroll(420, 6);
+  await wait(900);
+  await back(900);
+});
 await safe('rooms create', async () => {
   await nav('/rooms/create', 1400);
   await scroll(500, 8);
@@ -261,11 +303,6 @@ await safe('composer', async () => {
 
 // --- Account and progress -----------------------------------------------
 await tab('Account', 1300);
-await safe('karma insights', async () => {
-  await pressText('Karma insights', { dwell: 1600 });
-  await scroll(520, 8);
-  await back(900);
-});
 await safe('karma ledger', async () => {
   await pressText('Karma ledger', { dwell: 1400 });
   await back(900);
@@ -281,19 +318,27 @@ await safe('profile', async () => {
 
 // --- Practices and courses ----------------------------------------------
 await safe('practices', async () => {
-  await scroll(420, 6);
-  await pressText('Practices', { exact: true, dwell: 1500 });
+  await nav('/practices', 1500);
   await scroll(420, 6);
   await scroll(-420, 6);
-  await pressText('7-Day Meditation', { dwell: 1600 });
+  await pressText('7-Day Meditation', { exact: true, dwell: 1600 });
   await scroll(360, 6);
   await scroll(-360, 6);
   await safe('begin practice', async () => {
-    await press(/Begin|Start|Continue/, { dwell: 2200 });
-    await wait(4200);
+    const begin = page.getByRole('button', { name: /^(Begin|Start|Continue|Play)/ }).first();
+    if (await begin.count()) {
+      await begin.click({ timeout: 6000 });
+      await wait(2200);
+    } else {
+      await nav('/practices/session?programId=p1&dayId=p1d4', 1600);
+      await press('Begin', { exact: true, dwell: 2200 });
+    }
+    await wait(2000);
     await safe('end session', async () => {
-      await press(/End|Close|Finish|Stop/, { dwell: 1400 });
-      await safe('end early', () => press(/End session|End early|Yes/, { dwell: 1600, timeout: 2500 }));
+      await page.getByRole('button', { name: 'End session', exact: true }).click({ timeout: 6000 });
+      await wait(700);
+      await press('Mark day complete', { exact: true, dwell: 1800, timeout: 6000 });
+      await press('Done', { exact: true, dwell: 1200, timeout: 6000 });
     });
   });
 });
@@ -303,6 +348,13 @@ await safe('courses', async () => {
   await scroll(-420, 6);
   await pressText('Mindful Communication', { dwell: 1600 });
   await scroll(360, 6);
+  await safe('mark lesson', async () => {
+    const mark = page.getByRole('button', { name: /Mark complete|Start lesson|Continue/ }).first();
+    if (await mark.count()) {
+      await mark.click();
+      await wait(1200);
+    }
+  });
   await back(900);
 });
 

@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AvatarStack, GlassCard, PrimaryButton, Text } from '@isangha/ui';
+import { AvatarStack, Banner, GlassCard, PrimaryButton, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { CoverArt } from '../../components/ui/CoverArt';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -15,6 +15,7 @@ export default function PendingKarmaScreen() {
   const { pendingFeedbackRoom, pendingFeedbackSession, sessionParticipants, getUser } = useApp();
 
   const pending = pendingFeedbackSession != null && pendingFeedbackRoom;
+  const peopleCount = sessionParticipants.filter((id) => id !== CURRENT_USER_ID).length + 1;
 
   return (
     <Screen
@@ -46,7 +47,7 @@ export default function PendingKarmaScreen() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text variant="headline">{pendingFeedbackRoom.title}</Text>
                 <Text variant="footnote" tone="secondary">
-                  Today · {sessionParticipants.filter((id) => id !== CURRENT_USER_ID).length + 1} people to reflect on
+                  Today · {peopleCount} people to reflect on
                 </Text>
                 <AvatarStack
                   size="sm"
@@ -58,6 +59,13 @@ export default function PendingKarmaScreen() {
               </View>
             </View>
           </GlassCard>
+          <Banner
+            tone="warning"
+            title="Your feedback matters, members are waiting for it."
+            message="Complete feedback to unlock yourself."
+            actionLabel="Start"
+            onAction={() => router.push('/karma/feedback')}
+          />
         </>
       ) : (
         <EmptyState

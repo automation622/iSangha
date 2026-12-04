@@ -9,6 +9,7 @@ import {
   isSoulSyncBlocker,
   KARMA_POINT_VALUES,
   ledgerBalance,
+  periodToMs,
   soulSyncCompletionPercent,
   type AchievementId,
   type KarmaLedgerEntry,
@@ -16,7 +17,7 @@ import {
   type KarmaRating,
   type KarmaScores,
 } from '@isangha/shared';
-import { karmaDimensionLabels, type KarmaDimension } from '@isangha/design-tokens';
+import { karmaDimensionLabels, karmaDimensions, type KarmaDimension } from '@isangha/design-tokens';
 import { seedCourses, seedPracticePrograms, type Course, type PracticeProgram } from './content';
 import {
   CURRENT_USER_ID,
@@ -178,8 +179,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [rooms, setRooms] = useState<Room[]>(seedRooms);
   const [feeds, setFeeds] = useState<FeedPost[]>(seedFeeds);
   const [lastSessionId, setLastSessionId] = useState<string | null>(null);
-  const [sessionParticipants] = useState<string[]>(['u2', 'u3']);
+  const [sessionParticipants, setSessionParticipants] = useState<string[]>(['u2', 'u3', 'u5', 'u4']);
   const [pendingFeedbackSession, setPendingFeedbackSession] = useState<string | null>(null);
+  const [pendingFeedbackRoomId, setPendingFeedbackRoomId] = useState<string | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<KarmaRating[]>([]);
   const [likedPosts, setLikedPosts] = useState(new Set<string>());
@@ -259,18 +261,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return { program, day: next };
   }, [completedPracticeDays]);
 
+  const coursesCompleted = seedCourses.filter((c) =>
+    c.lessons.every((l) => completedLessons.has(l.id)),
+  ).length;
+  const practicesCompleted = seedPracticePrograms.filter((p) =>
+    p.days.every((d) => completedPracticeDays.has(d.id)),
+  ).length;
+
+  const seatCall = useCallback((roomId: string, asHost: boolean) => {
+    const room = rooms.find((r) => r.id === roomId) ?? seedRooms.find((r) => r.id === roomId);
+    const others = room
+      ? Array.from(
+          new Set(
+            [room.hostId, ...(room.participantIds ?? [])].filter((id) => id !== CURRENT_USER_ID),
+          ),
+        ).slice(0, 4)
+      : ['u2', 'u3', 'u5', 'u4'];
+    setSessionParticipants(others);
+    setCurrentCallRoom(roomId);
+    setActiveCallSessionId(`session-${roomId}`);
+    void asHost;
+  }, [rooms]);
+
+  const avgScores = (list: KarmaRating[]): number | null => {
+    if (!list.length) return null;
+    const total = list.reduce(
+      (sum, r) => sum + karmaDimensions.reduce((s, d) => s + r.scores[d], 0) / karmaDimensions.length,
+      0,
+    );
+    return +(total / list.length).toFixed(1);
+  };
+
+  const dimAvg = (list: KarmaRating[], d: KarmaDimension): number | null => {
+    if (!list.length) return null;
+    return +(list.reduce((s, r) => s + r.scores[d], 0) / list.length).toFixed(1);
+  };
+
   const karmaBalance = ledgerBalance(karmaLedger);
   const achievementScore = achievementScoreFromPeerRatings(ratings, 'u1', '7d');
   const earnedBadges = evaluateAchievements({
     roomsCompleted,
     practiceStreak,
-    coursesCompleted: seedCourses.filter((c) =>
-      c.lessons.every((l) => completedLessons.has(l.id)),
-    ).length,
+    coursesCompleted,
     feedbackSessionsCompleted,
-    practicesCompleted: seedPracticePrograms.filter((p) =>
-      p.days.every((d) => completedPracticeDays.has(d.id)),
-    ).length,
+    practicesCompleted,
   });
 
   const resetJourney = useCallback(async () => {
@@ -286,6 +320,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRoomsCompleted(fresh.roomsCompleted);
     setFeedbackSessionsCompleted(fresh.feedbackSessionsCompleted);
     setPendingFeedbackSession(null);
+    setPendingFeedbackRoomId(null);
     setLikedPosts(new Set());
     setSavedPosts(new Set());
     setRooms(seedRooms);
@@ -357,10 +392,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: true };
       },
       startMockCall: (roomId, asHost) => {
-        setCurrentCallRoom(roomId);
-        const sid = `session-${roomId}`;
-        setActiveCallSessionId(sid);
-        void asHost;
+        seatCall(roomId, asHost);
       },
       roomReminders,
       toggleRoomReminder: (roomId) => {
@@ -386,8 +418,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return { ok: true as const };
       },
       pendingFeedbackRoom:
-        pendingFeedbackSession != null
-          ? rooms.find((r) => `session-${r.id}` === pendingFeedbackSession) ?? null
+        pendingFeedbackRoomId != null
+          ? rooms.find((r) => r.id === pendingFeedbackRoomId) ?? null
           : null,
       activeCallRoom: currentCallRoom ? rooms.find((r) => r.id === currentCallRoom) ?? null : null,
       comments,
@@ -424,29 +456,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       practicedToday: lastPracticeAt
         ? new Date(lastPracticeAt).toDateString() === new Date().toDateString()
         : false,
-      peerComparison: () => ({
-        self: 3.4,
-        peers: 4.2,
-        given: 4,
-        byDimension: {
-          understanding: { self: 3.2, peers: 4.1 },
-          expressive: { self: 3.5, peers: 4.2 },
-          participation: { self: 3.3, peers: 4.3 },
-          effort: { self: 3.6, peers: 4.4 },
-          awareness: { self: 3.4, peers: 4.0 },
-        },
-      }),
+      peerComparison: (period) => {
+        const cutoff = Date.now() - periodToMs(period);
+        const inPeriod = ratings.filter((r) => r.createdAt.getTime() >= cutoff);
+        const selfList = inPeriod.filter((r) => r.raterId === 'u1' && r.subjectId === 'u1');
+        const received = inPeriod.filter((r) => r.subjectId === 'u1' && r.raterId !== 'u1');
+        const givenList = inPeriod.filter((r) => r.raterId === 'u1' && r.subjectId !== 'u1');
+        return {
+          self: avgScores(selfList),
+          peers: avgScores(received),
+          given: avgScores(givenList),
+          byDimension: Object.fromEntries(
+            karmaDimensions.map((d) => [
+              d,
+              { self: dimAvg(selfList, d), peers: dimAvg(received, d) },
+            ]),
+          ) as Record<KarmaDimension, { self: number | null; peers: number | null }>,
+        };
+      },
       achievementProgress: {
         first_room: { current: roomsCompleted, target: 1 },
         streak_7: { current: practiceStreak, target: 7 },
-        course_complete: { current: 1, target: 1 },
+        course_complete: { current: coursesCompleted, target: 1 },
         feedbacks_10: { current: feedbackSessionsCompleted, target: 10 },
-        practice_complete: { current: 0, target: 1 },
+        practice_complete: { current: practicesCompleted, target: 1 },
       },
       endCall: () => {
-        const sessionId = `session-${currentCallRoom ?? 'mock'}`;
+        const roomKey = currentCallRoom ?? 'room';
+        const sessionId = `session-${roomKey}-${Date.now()}`;
         setLastSessionId(sessionId);
         setPendingFeedbackSession(sessionId);
+        setPendingFeedbackRoomId(currentCallRoom);
         setActiveCallSessionId(sessionId);
         setCurrentCallRoom(null);
         setRoomsCompleted((n) => n + 1);
@@ -485,13 +525,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
       karmaCompleteForSession: (sessionId) =>
         isKarmaFeedbackComplete(sessionParticipants, ratings, 'u1', sessionId),
-      clearPendingKarma: () => setPendingFeedbackSession(null),
+      clearPendingKarma: () => {
+        setPendingFeedbackSession(null);
+        setPendingFeedbackRoomId(null);
+      },
       finishFeedbackIfComplete: () => {
         if (!pendingFeedbackSession) return;
-        if (!isKarmaFeedbackComplete(sessionParticipants, ratings, 'u1', pendingFeedbackSession)) {
-          return;
-        }
-        award('feedback_complete', pendingFeedbackSession);
+        const sessionId = pendingFeedbackSession;
+        const peerTemplates: KarmaScores[] = [
+          { understanding: 4, expressive: 4, participation: 5, effort: 4, awareness: 4 },
+          { understanding: 5, expressive: 4, participation: 4, effort: 4, awareness: 4 },
+          { understanding: 4, expressive: 5, participation: 4, effort: 5, awareness: 4 },
+          { understanding: 4, expressive: 4, participation: 4, effort: 4, awareness: 5 },
+        ];
+        const peers = sessionParticipants.filter((id) => id !== CURRENT_USER_ID);
+        const incoming: KarmaRating[] = peers.map((raterId, i) => ({
+          raterId,
+          subjectId: CURRENT_USER_ID,
+          roomSessionId: sessionId,
+          scores: peerTemplates[i % peerTemplates.length]!,
+          createdAt: new Date(),
+        }));
+        setRatings((prev) => {
+          if (!isKarmaFeedbackComplete(sessionParticipants, prev, CURRENT_USER_ID, sessionId)) {
+            return prev;
+          }
+          return [
+            ...prev.filter(
+              (r) =>
+                !(
+                  r.roomSessionId === sessionId &&
+                  r.subjectId === CURRENT_USER_ID &&
+                  r.raterId !== CURRENT_USER_ID
+                ),
+            ),
+            ...incoming,
+          ];
+        });
+        award('feedback_complete', sessionId);
         setFeedbackSessionsCompleted((n) => n + 1);
         setCelebration({
           visible: true,
@@ -499,6 +570,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           subtitle: 'Thank you for caring for your circle.',
         });
         setPendingFeedbackSession(null);
+        setPendingFeedbackRoomId(null);
       },
       analysis: compareSelfVsOthers(ratings, 'u1', '7d'),
       toggleLike: (postId) =>
@@ -556,10 +628,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setFeeds((prev) => [post, ...prev]);
       },
       startCall: (roomId, asHost) => {
-        setCurrentCallRoom(roomId);
-        const sid = `session-${roomId}`;
-        setActiveCallSessionId(sid);
-        void asHost;
+        seatCall(roomId, asHost);
       },
       refresh: async () => {
         setLoading(true);
@@ -587,8 +656,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       },
       completeLesson: (lessonId) => {
-        setCompletedLessons((prev) => new Set(prev).add(lessonId));
+        const next = new Set(completedLessons).add(lessonId);
+        setCompletedLessons(next);
         award('lesson_complete', lessonId);
+        const course = seedCourses.find((c) => c.lessons.some((l) => l.id === lessonId));
+        if (course && course.lessons.every((l) => next.has(l.id))) {
+          setCelebration({
+            visible: true,
+            title: 'Course complete',
+            subtitle: `You finished ${course.title}.`,
+          });
+        }
       },
       karmaBalance,
       achievementScore,
@@ -624,6 +702,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       lastSessionId,
       sessionParticipants,
       pendingFeedbackSession,
+      pendingFeedbackRoomId,
       activeCallSessionId,
       ratings,
       likedPosts,
@@ -644,6 +723,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       karmaBalance,
       achievementScore,
       earnedBadges,
+      seatCall,
+      coursesCompleted,
+      practicesCompleted,
+      roomReminders,
+      comments,
+      pollVotes,
+      bio,
+      memberSince,
+      verificationStatus,
+      notificationPrefs,
+      activeProgram,
+      lastPracticeAt,
+      createdRooms,
     ],
   );
 

@@ -22,11 +22,11 @@ export default function KarmaFeedback() {
   const {
     submitKarma,
     pendingFeedbackSession,
+    pendingFeedbackRoom,
     finishFeedbackIfComplete,
     sessionParticipants,
     activeCallSessionId,
     getUser,
-    getRoom,
   } = useApp();
 
   const subjects = useMemo(
@@ -39,7 +39,7 @@ export default function KarmaFeedback() {
   const [error, setError] = useState<'same' | 'other' | null>(null);
   const [finishLaterOpen, setFinishLaterOpen] = useState(false);
 
-  const room = getRoom(pendingFeedbackSession?.replace('session-', ''));
+  const room = pendingFeedbackRoom;
   const subjectId = subjects[index];
   const subject = getUser(subjectId);
   const isSelf = subjectId === CURRENT_USER_ID;

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { haptic, useFrame } from '@isangha/ui';
+import { haptic } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { CallDock } from '../../components/rooms/CallDock';
 import { CallTopBar } from '../../components/rooms/CallTopBar';
@@ -22,7 +22,6 @@ export default function LiveCallScreen() {
     cam?: string;
   }>();
   const router = useRouter();
-  const frame = useFrame();
   const { reduceMotion } = useTheme();
   const {
     getRoom,
@@ -66,7 +65,7 @@ export default function LiveCallScreen() {
       ...others.map((u) => ({ id: u.id, name: u.name, isHost: false, isYou: false })),
       { id: CURRENT_USER_ID, name: displayName, isHost: room.hostId === CURRENT_USER_ID, isYou: true },
     ];
-    return list.slice(0, 4);
+    return list.slice(0, 5);
   }, [room, sessionParticipants, getUser, displayName]);
 
   useEffect(() => {
@@ -85,7 +84,6 @@ export default function LiveCallScreen() {
     return pool[speakerIx % pool.length]?.id;
   }, [tiles, speakerIx, reduceMotion, room?.hostId]);
 
-  const tileWidth = (frame.width - 16 * 2 - 12) / 2;
   const bottomPad = 120;
 
   if (!room) {
@@ -93,6 +91,7 @@ export default function LiveCallScreen() {
       <Screen header="none" background="immersive" scroll={false}>
         <StatusBar style="light" />
         <ErrorState
+          tone="immersive"
           title="This room has ended"
           actionLabel="Back to rooms"
           onAction={() => router.replace('/(tabs)/rooms')}
@@ -117,8 +116,9 @@ export default function LiveCallScreen() {
         participantCount={tiles.length}
         sessionId={activeCallSessionId}
       />
-      <View
-        style={{
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
           flexDirection: 'row',
           flexWrap: 'wrap',
           gap: 12,
@@ -127,11 +127,19 @@ export default function LiveCallScreen() {
           paddingBottom: bottomPad,
           justifyContent: 'center',
         }}
+        showsVerticalScrollIndicator={false}
       >
         {tiles.map((t, index) => {
           const oddLast = tiles.length % 2 === 1 && index === tiles.length - 1;
           return (
-            <View key={t.id} style={{ width: oddLast ? tileWidth * 2 + 12 : tileWidth }}>
+            <View
+              key={t.id}
+              style={{
+                width: oddLast ? '100%' : '48%',
+                flexGrow: oddLast ? 1 : 0,
+                maxWidth: oddLast ? '100%' : '48%',
+              }}
+            >
               <ParticipantTile
                 name={t.name}
                 isHost={t.isHost}
@@ -144,7 +152,7 @@ export default function LiveCallScreen() {
             </View>
           );
         })}
-      </View>
+      </ScrollView>
       <CallDock
         micOn={micOn}
         cameraOn={cameraOn}
