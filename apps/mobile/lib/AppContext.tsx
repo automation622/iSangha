@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   achievementScoreFromPeerRatings,
+  canChat,
   canJoinRoom,
   canTakeSeat,
   clampRoomCapacity,
@@ -9,17 +10,22 @@ import {
   evaluateAchievements,
   isCoreSyncComplete,
   isKarmaFeedbackComplete,
+  isReflectionComplete,
   isSameRatingBlocked,
   KARMA_POINT_VALUES,
   ledgerBalance,
   periodToMs,
   soulSyncCompletionPercent,
   type AchievementId,
+  type ChatMessage,
+  type Connection,
   type CoreSyncAnswers,
   type KarmaLedgerEntry,
   type KarmaPointReason,
   type KarmaRating,
   type KarmaScores,
+  type QuickReflectionValue,
+  type ReflectionRecord,
   type RoomMatch,
 } from '@isangha/shared';
 import { karmaDimensionLabels, karmaDimensions, type KarmaDimension } from '@isangha/design-tokens';
@@ -49,6 +55,40 @@ import { clearMockSession, loadMockSession, saveMockSession } from './mockSessio
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
 
+export type StayInTouchOpt = {
+  sessionId: string;
+  fromUserId: string;
+  toUserId: string;
+};
+
+function quickToScores(quick: QuickReflectionValue): KarmaScores {
+  const n = quick === 'felt_safe' ? 5 : quick === 'okay' ? 4 : 2;
+  return {
+    understanding: n,
+    expressive: n,
+    participation: n,
+    effort: n,
+    awareness: n,
+  };
+}
+
+function mergeDetailScores(
+  base: KarmaScores,
+  detail?: Partial<KarmaScores> | Record<string, number>,
+): KarmaScores {
+  if (!detail) return base;
+  const next = { ...base };
+  for (const d of karmaDimensions) {
+    const v = detail[d];
+    if (typeof v === 'number' && Number.isFinite(v)) next[d] = v;
+  }
+  return next;
+}
+
+function pairKey(a: string, b: string): string {
+  return [a, b].sort().join(':');
+}
+
 export type AppContextValue = {
   hydrated: boolean;
   userId: string;
@@ -66,6 +106,11 @@ export type AppContextValue = {
   pendingFeedbackSession: string | null;
   activeCallSessionId: string | null;
   ratings: KarmaRating[];
+  reflections: ReflectionRecord[];
+  connections: Connection[];
+  chatMessages: ChatMessage[];
+  stayInTouchOpts: StayInTouchOpt[];
+  blockedUserIds: string[];
   likedPosts: Set<string>;
   savedPosts: Set<string>;
   completedPracticeDays: Set<string>;
@@ -94,9 +139,24 @@ export type AppContextValue = {
     error?: string;
     sessionComplete?: boolean;
   };
+  submitQuickReflection: (
+    subjectId: string,
+    quick: QuickReflectionValue,
+    opts?: {
+      detail?: Partial<KarmaScores> | Record<string, number>;
+      stayInTouch?: boolean;
+      concernNote?: string;
+    },
+  ) => { ok: boolean; error?: string; sessionComplete?: boolean };
   karmaCompleteForSession: (sessionId: string) => boolean;
   clearPendingKarma: () => void;
   finishFeedbackIfComplete: () => void;
+  finishReflectionIfComplete: () => void;
+  sendChatMessage: (connectionId: string, body: string) => void;
+  blockUser: (userId: string) => void;
+  unmatchConnection: (connectionId: string) => void;
+  getConnectionWith: (userId: string) => Connection | undefined;
+  canMessageUser: (userId: string) => boolean;
   analysis: ReturnType<typeof compareSelfVsOthers>;
   toggleLike: (postId: string) => void;
   toggleSave: (postId: string) => void;
@@ -194,6 +254,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [pendingFeedbackRoomId, setPendingFeedbackRoomId] = useState<string | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
   const [ratings, setRatings] = useState<KarmaRating[]>([]);
+  const [reflections, setReflections] = useState<ReflectionRecord[]>([]);
+  const [connections, setConnections] = useState<Connection[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [stayInTouchOpts, setStayInTouchOpts] = useState<StayInTouchOpt[]>([]);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [unmatchedPairs, setUnmatchedPairs] = useState<string[]>([]);
   const [likedPosts, setLikedPosts] = useState(new Set<string>());
   const [savedPosts, setSavedPosts] = useState(new Set<string>());
   const [currentCallRoom, setCurrentCallRoom] = useState<string | null>(null);
@@ -336,6 +402,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSoulSyncAnswers({});
     setUseDemoDataset(false);
     setRatings(fresh.ratings);
+    setReflections([]);
+    setConnections([]);
+    setChatMessages([]);
+    setStayInTouchOpts([]);
+    setBlockedUserIds([]);
+    setUnmatchedPairs([]);
     setCompletedPracticeDays(fresh.completedPracticeDays);
     setCompletedLessons(fresh.completedLessons);
     setPracticeStreak(fresh.practiceStreak);
@@ -355,6 +427,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await resetJourney();
   }, [resetJourney]);
 
+  const completeFeedbackSession = useCallback(
+    (sessionId: string) => {
+      const peerTemplates: KarmaScores[] = [
+        { understanding: 4, expressive: 4, participation: 5, effort: 4, awareness: 4 },
+        { understanding: 5, expressive: 4, participation: 4, effort: 4, awareness: 4 },
+        { understanding: 4, expressive: 5, participation: 4, effort: 5, awareness: 4 },
+        { understanding: 4, expressive: 4, participation: 4, effort: 4, awareness: 5 },
+      ];
+      const peers = sessionParticipants.filter((id) => id !== CURRENT_USER_ID);
+      const incoming: KarmaRating[] = peers.map((raterId, i) => ({
+        raterId,
+        subjectId: CURRENT_USER_ID,
+        roomSessionId: sessionId,
+        scores: peerTemplates[i % peerTemplates.length]!,
+        createdAt: new Date(),
+      }));
+      setRatings((prev) => {
+        const karmaDone = isKarmaFeedbackComplete(
+          sessionParticipants,
+          prev,
+          CURRENT_USER_ID,
+          sessionId,
+        );
+        const reflectionDone = isReflectionComplete({
+          sessionId,
+          raterId: CURRENT_USER_ID,
+          participantIds: sessionParticipants,
+          reflections,
+        });
+        if (!karmaDone && !reflectionDone) return prev;
+        return [
+          ...prev.filter(
+            (r) =>
+              !(
+                r.roomSessionId === sessionId &&
+                r.subjectId === CURRENT_USER_ID &&
+                r.raterId !== CURRENT_USER_ID
+              ),
+          ),
+          ...incoming,
+        ];
+      });
+      award('feedback_complete', sessionId);
+      setFeedbackSessionsCompleted((n) => n + 1);
+      setCelebration({
+        visible: true,
+        title: '+25 karma',
+        subtitle: 'Thank you for caring for your circle.',
+      });
+      setPendingFeedbackSession(null);
+      setPendingFeedbackRoomId(null);
+    },
+    [reflections, sessionParticipants],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       hydrated,
@@ -373,6 +500,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pendingFeedbackSession,
       activeCallSessionId,
       ratings,
+      reflections,
+      connections,
+      chatMessages,
+      stayInTouchOpts,
+      blockedUserIds,
       likedPosts,
       savedPosts,
       completedPracticeDays,
@@ -397,13 +529,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       joinRoom: (roomId) => {
         if (soulSyncBlocked) return { ok: false, reason: 'soul_sync' };
         if (pendingFeedbackSession) {
-          const complete = isKarmaFeedbackComplete(
+          const karmaDone = isKarmaFeedbackComplete(
             sessionParticipants,
             ratings,
             'u1',
             pendingFeedbackSession,
           );
-          if (!complete) return { ok: false, reason: 'karma' };
+          const reflectionDone = isReflectionComplete({
+            sessionId: pendingFeedbackSession,
+            raterId: CURRENT_USER_ID,
+            participantIds: sessionParticipants,
+            reflections,
+          });
+          if (!karmaDone && !reflectionDone) return { ok: false, reason: 'karma' };
         }
         const gate = canJoinRoom({
           lastAttendedSessionId: pendingFeedbackSession,
@@ -578,54 +716,228 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         );
         return { ok: true, sessionComplete };
       },
+      submitQuickReflection: (subjectId, quick, opts) => {
+        const sessionId = pendingFeedbackSession ?? 'session-mock';
+        const scores = mergeDetailScores(quickToScores(quick), opts?.detail);
+        const next: Omit<KarmaRating, 'createdAt'> = {
+          raterId: CURRENT_USER_ID,
+          subjectId,
+          roomSessionId: sessionId,
+          scores,
+        };
+        if (isSameRatingBlocked(ratings, next)) {
+          return { ok: false, error: 'same_rating_blocked' };
+        }
+        const reflection: ReflectionRecord = {
+          sessionId,
+          raterId: CURRENT_USER_ID,
+          subjectId,
+          quick,
+          detail: opts?.detail,
+          stayInTouch: opts?.stayInTouch,
+          concernNote: opts?.concernNote,
+        };
+        const mergedReflections = [
+          ...reflections.filter(
+            (r) =>
+              !(
+                r.sessionId === sessionId &&
+                r.raterId === CURRENT_USER_ID &&
+                r.subjectId === subjectId
+              ),
+          ),
+          reflection,
+        ];
+        setReflections(mergedReflections);
+        const mergedRatings = [
+          ...ratings.filter(
+            (r) =>
+              !(
+                r.raterId === CURRENT_USER_ID &&
+                r.subjectId === subjectId &&
+                r.roomSessionId === sessionId
+              ),
+          ),
+          { ...next, createdAt: new Date() },
+        ];
+        setRatings(mergedRatings);
+
+        if (opts?.stayInTouch && subjectId !== CURRENT_USER_ID) {
+          const mine: StayInTouchOpt = {
+            sessionId,
+            fromUserId: CURRENT_USER_ID,
+            toUserId: subjectId,
+          };
+          // Demo: peers (including Sam / u4) auto-opt back so a connection forms
+          const peerBack: StayInTouchOpt = {
+            sessionId,
+            fromUserId: subjectId,
+            toUserId: CURRENT_USER_ID,
+          };
+          setStayInTouchOpts((prev) => {
+            const without = prev.filter(
+              (o) =>
+                !(
+                  o.sessionId === sessionId &&
+                  ((o.fromUserId === CURRENT_USER_ID && o.toUserId === subjectId) ||
+                    (o.fromUserId === subjectId && o.toUserId === CURRENT_USER_ID))
+                ),
+            );
+            const nextOpts = [...without, mine, peerBack];
+            const gate = canChat({
+              sharedSessionIds: [sessionId],
+              aOptedIn: true,
+              bOptedIn: true,
+              aBlockedB: blockedUserIds.includes(subjectId),
+              bBlockedA: blockedUserIds.includes(CURRENT_USER_ID),
+              unmatched: unmatchedPairs.includes(pairKey(CURRENT_USER_ID, subjectId)),
+            });
+            if (gate.ok) {
+              setConnections((conns) => {
+                const exists = conns.some(
+                  (c) =>
+                    c.userIds.includes(CURRENT_USER_ID) && c.userIds.includes(subjectId),
+                );
+                if (exists) return conns;
+                const connection: Connection = {
+                  id: `conn-${CURRENT_USER_ID}-${subjectId}-${Date.now()}`,
+                  userIds: [CURRENT_USER_ID, subjectId],
+                  sharedSessionId: sessionId,
+                  createdAt: new Date().toISOString(),
+                };
+                return [...conns, connection];
+              });
+              setUnmatchedPairs((prevPairs) =>
+                prevPairs.filter((k) => k !== pairKey(CURRENT_USER_ID, subjectId)),
+              );
+            }
+            return nextOpts;
+          });
+        }
+
+        const sessionComplete =
+          isReflectionComplete({
+            sessionId,
+            raterId: CURRENT_USER_ID,
+            participantIds: sessionParticipants,
+            reflections: mergedReflections,
+          }) ||
+          isKarmaFeedbackComplete(sessionParticipants, mergedRatings, CURRENT_USER_ID, sessionId);
+        return { ok: true, sessionComplete };
+      },
       karmaCompleteForSession: (sessionId) =>
-        isKarmaFeedbackComplete(sessionParticipants, ratings, 'u1', sessionId),
+        isKarmaFeedbackComplete(sessionParticipants, ratings, 'u1', sessionId) ||
+        isReflectionComplete({
+          sessionId,
+          raterId: CURRENT_USER_ID,
+          participantIds: sessionParticipants,
+          reflections,
+        }),
       clearPendingKarma: () => {
         setPendingFeedbackSession(null);
         setPendingFeedbackRoomId(null);
       },
       finishFeedbackIfComplete: () => {
         if (!pendingFeedbackSession) return;
+        completeFeedbackSession(pendingFeedbackSession);
+      },
+      finishReflectionIfComplete: () => {
+        if (!pendingFeedbackSession) return;
         const sessionId = pendingFeedbackSession;
-        const peerTemplates: KarmaScores[] = [
-          { understanding: 4, expressive: 4, participation: 5, effort: 4, awareness: 4 },
-          { understanding: 5, expressive: 4, participation: 4, effort: 4, awareness: 4 },
-          { understanding: 4, expressive: 5, participation: 4, effort: 5, awareness: 4 },
-          { understanding: 4, expressive: 4, participation: 4, effort: 4, awareness: 5 },
-        ];
-        const peers = sessionParticipants.filter((id) => id !== CURRENT_USER_ID);
-        const incoming: KarmaRating[] = peers.map((raterId, i) => ({
-          raterId,
-          subjectId: CURRENT_USER_ID,
-          roomSessionId: sessionId,
-          scores: peerTemplates[i % peerTemplates.length]!,
-          createdAt: new Date(),
-        }));
-        setRatings((prev) => {
-          if (!isKarmaFeedbackComplete(sessionParticipants, prev, CURRENT_USER_ID, sessionId)) {
-            return prev;
-          }
-          return [
-            ...prev.filter(
-              (r) =>
-                !(
-                  r.roomSessionId === sessionId &&
-                  r.subjectId === CURRENT_USER_ID &&
-                  r.raterId !== CURRENT_USER_ID
-                ),
-            ),
-            ...incoming,
-          ];
+        const reflectionDone = isReflectionComplete({
+          sessionId,
+          raterId: CURRENT_USER_ID,
+          participantIds: sessionParticipants,
+          reflections,
         });
-        award('feedback_complete', sessionId);
-        setFeedbackSessionsCompleted((n) => n + 1);
-        setCelebration({
-          visible: true,
-          title: '+25 karma',
-          subtitle: 'Thank you for caring for your circle.',
+        const karmaDone = isKarmaFeedbackComplete(
+          sessionParticipants,
+          ratings,
+          CURRENT_USER_ID,
+          sessionId,
+        );
+        // Prefer reflection gate; karma completeness covers the same session when
+        // submitQuickReflection wrote both (or when finish is called right after submit).
+        if (!reflectionDone && !karmaDone) return;
+        completeFeedbackSession(sessionId);
+      },
+      sendChatMessage: (connectionId, body) => {
+        const trimmed = body.trim();
+        if (!trimmed) return;
+        const msg: ChatMessage = {
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          connectionId,
+          fromUserId: CURRENT_USER_ID,
+          body: trimmed,
+          createdAt: new Date().toISOString(),
+        };
+        setChatMessages((prev) => [...prev, msg]);
+      },
+      blockUser: (userId) => {
+        setBlockedUserIds((prev) => (prev.includes(userId) ? prev : [...prev, userId]));
+        setConnections((prev) =>
+          prev.filter(
+            (c) => !(c.userIds.includes(CURRENT_USER_ID) && c.userIds.includes(userId)),
+          ),
+        );
+        setStayInTouchOpts((prev) =>
+          prev.filter(
+            (o) =>
+              !(
+                (o.fromUserId === CURRENT_USER_ID && o.toUserId === userId) ||
+                (o.fromUserId === userId && o.toUserId === CURRENT_USER_ID)
+              ),
+          ),
+        );
+      },
+      unmatchConnection: (connectionId) => {
+        const conn = connections.find((c) => c.id === connectionId);
+        if (!conn) return;
+        const peerId = conn.userIds.find((id) => id !== CURRENT_USER_ID) ?? conn.userIds[1];
+        setUnmatchedPairs((prev) => {
+          const key = pairKey(CURRENT_USER_ID, peerId);
+          return prev.includes(key) ? prev : [...prev, key];
         });
-        setPendingFeedbackSession(null);
-        setPendingFeedbackRoomId(null);
+        setConnections((prev) => prev.filter((c) => c.id !== connectionId));
+        setChatMessages((prev) => prev.filter((m) => m.connectionId !== connectionId));
+        setStayInTouchOpts((prev) =>
+          prev.filter(
+            (o) =>
+              !(
+                (o.fromUserId === CURRENT_USER_ID && o.toUserId === peerId) ||
+                (o.fromUserId === peerId && o.toUserId === CURRENT_USER_ID)
+              ),
+          ),
+        );
+      },
+      getConnectionWith: (userId) =>
+        connections.find(
+          (c) => c.userIds.includes(CURRENT_USER_ID) && c.userIds.includes(userId),
+        ),
+      canMessageUser: (userId) => {
+        if (userId === CURRENT_USER_ID) return false;
+        if (blockedUserIds.includes(userId)) return false;
+        const shared = stayInTouchOpts
+          .filter(
+            (o) =>
+              (o.fromUserId === CURRENT_USER_ID && o.toUserId === userId) ||
+              (o.fromUserId === userId && o.toUserId === CURRENT_USER_ID),
+          )
+          .map((o) => o.sessionId);
+        const sharedSessionIds = Array.from(new Set(shared));
+        const aOptedIn = stayInTouchOpts.some(
+          (o) => o.fromUserId === CURRENT_USER_ID && o.toUserId === userId,
+        );
+        const bOptedIn = stayInTouchOpts.some(
+          (o) => o.fromUserId === userId && o.toUserId === CURRENT_USER_ID,
+        );
+        return canChat({
+          sharedSessionIds,
+          aOptedIn,
+          bOptedIn,
+          aBlockedB: blockedUserIds.includes(userId),
+          unmatched: unmatchedPairs.includes(pairKey(CURRENT_USER_ID, userId)),
+        }).ok;
       },
       analysis: compareSelfVsOthers(ratings, 'u1', '7d'),
       toggleLike: (postId) =>
@@ -763,6 +1075,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pendingFeedbackRoomId,
       activeCallSessionId,
       ratings,
+      reflections,
+      connections,
+      chatMessages,
+      stayInTouchOpts,
+      blockedUserIds,
+      unmatchedPairs,
       likedPosts,
       savedPosts,
       currentCallRoom,
@@ -778,6 +1096,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       logout,
       resetJourney,
       applyDemoDataset,
+      completeFeedbackSession,
       todaysPractice,
       karmaBalance,
       achievementScore,

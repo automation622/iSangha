@@ -88,6 +88,12 @@ export default function AccountTab() {
             }
             onPress={() => router.push('/soul-sync')}
           />
+          <ListRow
+            title="Connections"
+            subtitle="People you stayed in touch with"
+            leading="people-outline"
+            onPress={() => router.push('/account/connections')}
+          />
           <ListRow title="Karma insights" leading="analytics-outline" onPress={() => router.push('/account/karma')} />
           <ListRow title="Karma ledger" leading="receipt-outline" onPress={() => router.push('/account/ledger')} />
           <ListRow

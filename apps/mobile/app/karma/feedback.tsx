@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   Banner,
@@ -7,7 +7,17 @@ import {
   PrimaryButton,
   SegmentedProgress,
   Text,
+  TextField,
+  ListRow,
+  PressableScale,
 } from '@isangha/ui';
+import {
+  QUICK_REFLECTION_LABELS,
+  QUICK_REFLECTION_VALUES,
+  isFeatureEnabled,
+  reflectionSubjects,
+  type QuickReflectionValue,
+} from '@isangha/shared';
 import { Screen } from '../../components/Screen';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { FeedbackRatings, allRated, toSubmitScores, unratedKarma } from '../../components/karma/FeedbackRatings';
@@ -16,11 +26,14 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { firstName } from '../../lib/format';
+import { useTheme } from '../../lib/theme';
+import { defaultFeatureFlags } from '../../lib/featureFlags';
 
 export default function KarmaFeedback() {
   const router = useRouter();
+  const { colors, radius } = useTheme();
   const {
-    submitKarma,
+    submitQuickReflection,
     pendingFeedbackSession,
     pendingFeedbackRoom,
     finishFeedbackIfComplete,
@@ -30,11 +43,17 @@ export default function KarmaFeedback() {
   } = useApp();
 
   const subjects = useMemo(
-    () => [...sessionParticipants.filter((id) => id !== CURRENT_USER_ID), CURRENT_USER_ID],
+    () => reflectionSubjects(sessionParticipants, CURRENT_USER_ID),
     [sessionParticipants],
   );
 
+  const legacyDetail = isFeatureEnabled(defaultFeatureFlags, 'legacyDetailedFeedback');
+
   const [index, setIndex] = useState(0);
+  const [quick, setQuick] = useState<QuickReflectionValue | null>(null);
+  const [concernNote, setConcernNote] = useState('');
+  const [stayInTouch, setStayInTouch] = useState(false);
+  const [showDetail, setShowDetail] = useState(legacyDetail);
   const [scores, setScores] = useState(unratedKarma);
   const [error, setError] = useState<'same' | 'other' | null>(null);
   const [finishLaterOpen, setFinishLaterOpen] = useState(false);
@@ -46,6 +65,15 @@ export default function KarmaFeedback() {
   const isHost = room?.hostId === subjectId;
 
   const sessionId = pendingFeedbackSession ?? activeCallSessionId ?? undefined;
+
+  const resetSubjectLocal = () => {
+    setQuick(null);
+    setConcernNote('');
+    setStayInTouch(false);
+    setShowDetail(legacyDetail);
+    setScores(unratedKarma());
+    setError(null);
+  };
 
   if (!pendingFeedbackSession) {
     return (
@@ -70,20 +98,25 @@ export default function KarmaFeedback() {
         : `Next: ${firstName(nextName ?? 'them')}`
       : 'Finish';
 
+  const canContinue = quick != null && (!showDetail || allRated(scores));
+
   const onSubmit = () => {
-    if (!allRated(scores)) return;
-    const res = submitKarma(subjectId, toSubmitScores(scores));
+    if (!quick) return;
+    const res = submitQuickReflection(subjectId, quick, {
+      detail: showDetail && allRated(scores) ? toSubmitScores(scores) : undefined,
+      stayInTouch: !isSelf && stayInTouch,
+      concernNote: quick === 'concern' && concernNote.trim() ? concernNote.trim() : undefined,
+    });
     if (!res.ok) {
       setError(res.error === 'same_rating_blocked' ? 'same' : 'other');
       return;
     }
-    setError(null);
-    setScores(unratedKarma());
     if (index < subjects.length - 1) {
       setIndex(index + 1);
+      resetSubjectLocal();
     } else if (res.sessionComplete) {
       finishFeedbackIfComplete();
-      router.replace('/(tabs)/home');
+      router.replace('/(tabs)/rooms');
     }
   };
 
@@ -93,14 +126,21 @@ export default function KarmaFeedback() {
       header="compact"
       back={false}
       sessionId={sessionId}
+      keyboardAware
       footer={
         <View style={{ gap: 8, flex: 1 }}>
-          {!allRated(scores) ? (
+          {!quick ? (
             <Text variant="caption" tone="tertiary" align="center">
-              Rate all five to continue
+              Choose how it felt to continue
             </Text>
           ) : null}
-          <PrimaryButton title={primaryTitle} size="lg" fullWidth disabled={!allRated(scores)} onPress={onSubmit} />
+          <PrimaryButton
+            title={primaryTitle}
+            size="lg"
+            fullWidth
+            disabled={!canContinue}
+            onPress={onSubmit}
+          />
         </View>
       }
       headerLeft={
@@ -113,13 +153,19 @@ export default function KarmaFeedback() {
             total={subjects.length}
             completed={index}
             current={index}
-            label="Feedback progress"
+            label="Reflection progress"
           />
         </View>
         <Text variant="caption" tone="tertiary">
           {index + 1} of {subjects.length}
         </Text>
       </View>
+
+      <Banner
+        tone="info"
+        title="Reflection keeps rooms caring"
+        message="A quick reflection is required before you can join your next room."
+      />
 
       <PersonCard name={subject.name} isSelf={isSelf} isHost={!!isHost} />
 
@@ -134,10 +180,80 @@ export default function KarmaFeedback() {
         <Banner tone="warning" title="We couldn't save that" message="Please try again." />
       ) : null}
 
-      <FeedbackRatings
-        scores={scores}
-        onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
-      />
+      <View style={{ gap: 10 }}>
+        {QUICK_REFLECTION_VALUES.map((value) => {
+          const selected = quick === value;
+          return (
+            <PressableScale
+              key={value}
+              onPress={() => setQuick(value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={QUICK_REFLECTION_LABELS[value]}
+            >
+              <View
+                style={{
+                  minHeight: 56,
+                  paddingHorizontal: 18,
+                  paddingVertical: 14,
+                  borderRadius: radius.lg,
+                  borderWidth: selected ? 1.5 : 1,
+                  borderColor: selected ? (colors.accent as string) : (colors.separator as string),
+                  backgroundColor: selected
+                    ? (colors.accentSoft as string)
+                    : (colors.glassFillStrong as string),
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text variant="headline" tone={selected ? 'accent' : 'primary'}>
+                  {QUICK_REFLECTION_LABELS[value]}
+                </Text>
+              </View>
+            </PressableScale>
+          );
+        })}
+      </View>
+
+      {quick === 'concern' ? (
+        <TextField
+          label="What happened?"
+          optional
+          multiline
+          minRows={2}
+          maxLength={280}
+          placeholder="Private — only for safety review"
+          value={concernNote}
+          onChangeText={setConcernNote}
+          helperText="Optional. Stays private."
+        />
+      ) : null}
+
+      {!isSelf ? (
+        <ListRow
+          title="Stay in touch?"
+          subtitle="If they opt in too, you can message after the room."
+          switchValue={stayInTouch}
+          onSwitchChange={setStayInTouch}
+        />
+      ) : null}
+
+      {showDetail ? (
+        <FeedbackRatings
+          scores={scores}
+          onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
+        />
+      ) : (
+        <GhostButton title="Add detail" onPress={() => setShowDetail(true)} />
+      )}
+
+      {showDetail && !legacyDetail ? (
+        <Pressable onPress={() => setShowDetail(false)} accessibilityRole="button">
+          <Text variant="footnote" tone="tertiary" align="center">
+            Hide detail
+          </Text>
+        </Pressable>
+      ) : null}
 
       <ConfirmSheet
         visible={finishLaterOpen}
@@ -147,7 +263,7 @@ export default function KarmaFeedback() {
         cancelLabel="Keep going"
         onConfirm={() => {
           setFinishLaterOpen(false);
-          router.replace('/(tabs)/home');
+          router.replace('/(tabs)/rooms');
         }}
         onCancel={() => setFinishLaterOpen(false)}
       />
