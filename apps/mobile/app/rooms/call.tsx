@@ -2,17 +2,22 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { haptic } from '@isangha/ui';
+import { clampRoomCapacity, MAX_ROOM_CAP } from '@isangha/shared';
+import { BottomSheet, haptic, ListGroup, ListRow } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { CallDock } from '../../components/rooms/CallDock';
 import { CallTopBar } from '../../components/rooms/CallTopBar';
 import { ParticipantTile } from '../../components/rooms/ParticipantTile';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
+import { useToast } from '../../components/shell/Toast';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { formatElapsed } from '../../lib/format';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+
+/** Simulated participant who keeps camera on (Sam Rivera). */
+const DEMO_CAMERA_ON_ID = 'u4';
 
 export default function LiveCallScreen() {
   const params = useLocalSearchParams<{
@@ -22,6 +27,7 @@ export default function LiveCallScreen() {
     cam?: string;
   }>();
   const router = useRouter();
+  const toast = useToast();
   const { reduceMotion } = useTheme();
   const {
     getRoom,
@@ -31,20 +37,25 @@ export default function LiveCallScreen() {
     activeCallSessionId,
     activeCallRoom,
     endCall,
+    removeParticipant,
   } = useApp();
 
   const room = getRoom(params.roomId) ?? activeCallRoom;
   const role = params.role === 'host' ? 'host' : 'guest';
   const isHost = role === 'host' || room?.hostId === CURRENT_USER_ID;
 
+  // Camera OFF by default for everyone (D1) — only on when params.cam === 'on'
   const [micOn, setMicOn] = useState(params.mic !== 'off');
-  const [cameraOn, setCameraOn] = useState(params.cam === 'on' || (isHost && params.cam == null));
+  const [cameraOn, setCameraOn] = useState(params.cam === 'on');
   const [handRaised, setHandRaised] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [speakerIx, setSpeakerIx] = useState(0);
+  const [forcedCameraOff, setForcedCameraOff] = useState<Record<string, boolean>>({});
+  const [menuUserId, setMenuUserId] = useState<string | null>(null);
 
   const baseSeconds = (room?.startedMinutesAgo ?? 0) * 60;
+  const tileCap = room ? Math.min(MAX_ROOM_CAP, clampRoomCapacity(room.capacity)) : MAX_ROOM_CAP;
 
   useEffect(() => {
     const t0 = Date.now();
@@ -60,13 +71,25 @@ export default function LiveCallScreen() {
     const others = sessionParticipants
       .filter((id) => id !== room.hostId && id !== CURRENT_USER_ID)
       .map((id) => getUser(id));
-    const list = [
-      { id: host.id, name: host.name, isHost: true, isYou: host.id === CURRENT_USER_ID },
+    const list: Array<{ id: string; name: string; isHost: boolean; isYou: boolean }> = [
+      {
+        id: host.id,
+        name: host.id === CURRENT_USER_ID ? displayName : host.name,
+        isHost: true,
+        isYou: host.id === CURRENT_USER_ID,
+      },
       ...others.map((u) => ({ id: u.id, name: u.name, isHost: false, isYou: false })),
-      { id: CURRENT_USER_ID, name: displayName, isHost: room.hostId === CURRENT_USER_ID, isYou: true },
     ];
-    return list.slice(0, 5);
-  }, [room, sessionParticipants, getUser, displayName]);
+    if (room.hostId !== CURRENT_USER_ID) {
+      list.push({
+        id: CURRENT_USER_ID,
+        name: displayName,
+        isHost: false,
+        isYou: true,
+      });
+    }
+    return list.slice(0, tileCap);
+  }, [room, sessionParticipants, getUser, displayName, tileCap]);
 
   useEffect(() => {
     if (reduceMotion || tiles.length < 2) return undefined;
@@ -84,6 +107,14 @@ export default function LiveCallScreen() {
     return pool[speakerIx % pool.length]?.id;
   }, [tiles, speakerIx, reduceMotion, room?.hostId]);
 
+  const tileCameraOn = (id: string, isYou: boolean) => {
+    if (forcedCameraOff[id]) return false;
+    if (isYou) return cameraOn;
+    if (id === DEMO_CAMERA_ON_ID) return true;
+    return false;
+  };
+
+  const menuUser = menuUserId ? getUser(menuUserId) : null;
   const bottomPad = 120;
 
   if (!room) {
@@ -105,6 +136,11 @@ export default function LiveCallScreen() {
     endCall();
     haptic('medium');
     router.replace('/karma/feedback');
+  };
+
+  const openHostMenu = (userId: string) => {
+    if (!isHost || userId === CURRENT_USER_ID) return;
+    setMenuUserId(userId);
   };
 
   return (
@@ -131,6 +167,7 @@ export default function LiveCallScreen() {
       >
         {tiles.map((t, index) => {
           const oddLast = tiles.length % 2 === 1 && index === tiles.length - 1;
+          const canHostAct = isHost && !t.isYou;
           return (
             <View
               key={t.id}
@@ -147,7 +184,10 @@ export default function LiveCallScreen() {
                 muted={t.isYou ? !micOn : false}
                 handRaised={t.isYou ? handRaised : false}
                 speaking={t.id === speakingId}
-                cameraOn={t.isYou ? cameraOn : false}
+                cameraOn={tileCameraOn(t.id, t.isYou)}
+                showHostMenu={canHostAct}
+                onLongPress={canHostAct ? () => openHostMenu(t.id) : undefined}
+                onMenuPress={canHostAct ? () => openHostMenu(t.id) : undefined}
               />
             </View>
           );
@@ -169,7 +209,7 @@ export default function LiveCallScreen() {
         title={isHost ? 'End the room for everyone?' : 'Leave this room?'}
         message={
           isHost
-            ? "Everyone will be asked to share feedback."
+            ? 'Everyone will be asked to share feedback.'
             : "You'll take a moment to reflect on the people you met."
         }
         confirmLabel={isHost ? 'End room' : 'Leave and reflect'}
@@ -177,6 +217,51 @@ export default function LiveCallScreen() {
         onConfirm={onLeaveConfirm}
         onCancel={() => setLeaveOpen(false)}
       />
+      <BottomSheet
+        visible={menuUserId != null}
+        onClose={() => setMenuUserId(null)}
+        title={menuUser ? menuUser.name : 'Participant'}
+        variant="immersive"
+      >
+        <ListGroup>
+          <ListRow
+            title="Mute"
+            leading="mic-off-outline"
+            onPress={() => {
+              toast.show({ title: `${menuUser?.name ?? 'Participant'} muted`, tone: 'neutral' });
+              setMenuUserId(null);
+            }}
+          />
+          <ListRow
+            title="Turn off camera"
+            leading="videocam-off-outline"
+            onPress={() => {
+              if (menuUserId) {
+                setForcedCameraOff((prev) => ({ ...prev, [menuUserId]: true }));
+              }
+              toast.show({ title: 'Camera turned off', tone: 'neutral' });
+              setMenuUserId(null);
+            }}
+          />
+          <ListRow
+            title="Remove"
+            leading="person-remove-outline"
+            onPress={() => {
+              if (menuUserId) removeParticipant(menuUserId);
+              toast.show({ title: 'Removed from room', tone: 'neutral' });
+              setMenuUserId(null);
+            }}
+          />
+          <ListRow
+            title="Report"
+            leading="flag-outline"
+            onPress={() => {
+              toast.show({ title: 'Report filed — private', tone: 'neutral' });
+              setMenuUserId(null);
+            }}
+          />
+        </ListGroup>
+      </BottomSheet>
     </Screen>
   );
 }

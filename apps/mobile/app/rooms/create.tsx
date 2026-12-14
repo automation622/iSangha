@@ -81,7 +81,7 @@ export default function CreateRoom() {
     toast.show({ title: 'Room created', tone: 'success' });
     if (when === 'now') {
       startCall(id, true);
-      router.replace(`/rooms/call?roomId=${id}&role=host`);
+      router.replace(`/rooms/call?roomId=${id}&role=host&cam=off`);
     } else {
       router.replace('/rooms/my?tab=hosting');
     }

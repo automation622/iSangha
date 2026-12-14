@@ -1,3 +1,9 @@
+import {
+  clampRoomCapacity,
+  isRoomFull as sharedIsRoomFull,
+  seatsLeft as sharedSeatsLeft,
+  seatsTaken as sharedSeatsTaken,
+} from '@isangha/shared';
 import type { CoverVariant } from '@isangha/ui';
 import type { Room } from '../../lib/seed';
 import { CURRENT_USER_ID } from '../../lib/seed';
@@ -7,17 +13,20 @@ export function categoryCoverVariant(category: string, map: Record<string, Cover
   return map[category] ?? map.default ?? 'night';
 }
 
+export function roomCapacity(room: Room): number {
+  return clampRoomCapacity(room.capacity);
+}
+
 export function seatsTaken(room: Room): number {
-  return (room.participantIds?.length ?? 0) + 1;
+  return sharedSeatsTaken(room.participantIds);
 }
 
 export function seatsLeft(room: Room): number {
-  const cap = room.capacity ?? 5;
-  return Math.max(0, cap - seatsTaken(room));
+  return sharedSeatsLeft(roomCapacity(room), room.participantIds);
 }
 
 export function isRoomFull(room: Room): boolean {
-  return seatsLeft(room) <= 0;
+  return sharedIsRoomFull(roomCapacity(room), room.participantIds);
 }
 
 export function formatLanguages(room: Room): string {
@@ -36,7 +45,7 @@ export function formatStartedAgo(room: Room): string {
 
 export function liveMeta(room: Room): string {
   const taken = seatsTaken(room);
-  const cap = room.capacity ?? 5;
+  const cap = roomCapacity(room);
   return `Live now · ${taken} of ${cap}`;
 }
 

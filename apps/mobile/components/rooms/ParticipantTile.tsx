@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Badge, GlassSurface, Text } from '@isangha/ui';
+import { Avatar, Badge, GlassSurface, IconButton, Text } from '@isangha/ui';
 import { CoverArt } from '../ui/CoverArt';
 import { useTheme } from '../../lib/theme';
 
@@ -12,6 +12,9 @@ type Props = {
   handRaised?: boolean;
   speaking?: boolean;
   cameraOn?: boolean;
+  showHostMenu?: boolean;
+  onLongPress?: () => void;
+  onMenuPress?: () => void;
 };
 
 export function ParticipantTile({
@@ -22,12 +25,15 @@ export function ParticipantTile({
   handRaised,
   speaking,
   cameraOn,
+  showHostMenu,
+  onLongPress,
+  onMenuPress,
 }: Props) {
   const { immersive, radius } = useTheme();
   const label = isYou ? 'You' : name;
   const a11y = `${name}${isHost ? ', host' : ''}${isYou ? ', you' : ''}${speaking ? ', speaking' : ''}${muted ? ', muted' : ''}`;
 
-  return (
+  const body = (
     <GlassSurface
       level="immersive"
       radius="xl"
@@ -35,7 +41,7 @@ export function ParticipantTile({
       accessibilityLabel={a11y}
       style={{ aspectRatio: 3 / 4, overflow: 'hidden' }}
     >
-      {cameraOn && isYou ? (
+      {cameraOn ? (
         <CoverArt variant="night" height={240} radius={radius.xl} style={StyleSheet.absoluteFill} />
       ) : null}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
@@ -59,6 +65,25 @@ export function ParticipantTile({
           <Ionicons name="hand-left" size={16} color={immersive.textSecondary as string} />
         ) : null}
       </View>
+      {showHostMenu && onMenuPress ? (
+        <View style={{ position: 'absolute', top: 8, right: 8 }}>
+          <IconButton
+            icon="ellipsis-horizontal"
+            size={32}
+            variant="immersive"
+            accessibilityLabel={`Options for ${name}`}
+            onPress={onMenuPress}
+          />
+        </View>
+      ) : null}
     </GlassSurface>
+  );
+
+  if (!onLongPress) return body;
+
+  return (
+    <Pressable onLongPress={onLongPress} delayLongPress={350} accessibilityRole="button">
+      {body}
+    </Pressable>
   );
 }

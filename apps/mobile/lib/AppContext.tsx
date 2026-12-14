@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   achievementScoreFromPeerRatings,
   canJoinRoom,
+  canTakeSeat,
+  clampRoomCapacity,
   compareSelfVsOthers,
   coreSyncFromLegacyAnswers,
   evaluateAchievements,
@@ -120,6 +122,7 @@ export type AppContextValue = {
   ) =>
     | { ok: true }
     | { ok: false; reason: 'not_found' | 'soul_sync' | 'karma' | 'full' | 'host' };
+  removeParticipant: (userId: string) => void;
   addRoom: (room: Omit<Room, 'id' | 'hostId'> & { id?: string }) => string;
   startCall: (roomId: string, asHost: boolean) => void;
   pendingFeedbackRoom: Room | null;
@@ -225,6 +228,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lastPracticeAt, setLastPracticeAt] = useState<string | null>(null);
   const [activeProgram, setActiveProgram] = useState(seedPracticePrograms[0]);
   const [createdRooms, setCreatedRooms] = useState<Room[]>([]);
+  const [removedFromSessions, setRemovedFromSessions] = useState<Record<string, string[]>>({});
 
   const applyDemoDataset = useCallback(() => {
     setUseDemoDataset(true);
@@ -436,8 +440,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const room = rooms.find((r) => r.id === roomId);
         if (!room) return { ok: false, reason: 'not_found' as const };
         if (soulSyncBlocked) return { ok: false, reason: 'soul_sync' as const };
+        // Reflection gate (D12) — reason kept as 'karma' for UI compat
         if (pendingFeedbackSession) return { ok: false, reason: 'karma' as const };
+        if (room.hostId === CURRENT_USER_ID) return { ok: true as const };
+        const seat = canTakeSeat({
+          capacity: clampRoomCapacity(room.capacity),
+          participantIds: room.participantIds ?? [],
+          hostId: room.hostId,
+          userId: CURRENT_USER_ID,
+          removedIds: removedFromSessions[roomId] ?? [],
+        });
+        if (!seat.ok) {
+          if (seat.reason === 'already_seated') return { ok: true as const };
+          return { ok: false, reason: 'full' as const };
+        }
         return { ok: true as const };
+      },
+      removeParticipant: (userId) => {
+        setSessionParticipants((prev) => prev.filter((id) => id !== userId));
+        const roomKey = currentCallRoom;
+        if (!roomKey) return;
+        setRemovedFromSessions((prev) => ({
+          ...prev,
+          [roomKey]: Array.from(new Set([...(prev[roomKey] ?? []), userId])),
+        }));
+        setRooms((prev) =>
+          prev.map((r) =>
+            r.id === roomKey
+              ? { ...r, participantIds: (r.participantIds ?? []).filter((id) => id !== userId) }
+              : r,
+          ),
+        );
       },
       pendingFeedbackRoom:
         pendingFeedbackRoomId != null
@@ -733,6 +766,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       likedPosts,
       savedPosts,
       currentCallRoom,
+      removedFromSessions,
       completedPracticeDays,
       completedLessons,
       practiceStreak,

@@ -87,7 +87,7 @@ export default function MyRooms() {
                       size="sm"
                       onPress={() => {
                         startCall(room.id, true);
-                        router.replace(`/rooms/call?roomId=${room.id}&role=host`);
+                        router.replace(`/rooms/call?roomId=${room.id}&role=host&cam=off`);
                       }}
                     />
                   ) : undefined

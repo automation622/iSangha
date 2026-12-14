@@ -22,9 +22,9 @@ import {
   durationLabel,
   formatLanguagesList,
   formatStartedAgo,
-  isRoomFull,
   participantNames,
   recurrenceLabel,
+  roomCapacity,
   seatsTaken,
 } from '../../components/rooms/roomHelpers';
 import { CoverArt } from '../../components/ui/CoverArt';
@@ -67,7 +67,7 @@ export default function RoomDetail() {
           fullWidth
           onPress={() => {
             startCall(room.id, true);
-            router.replace(`/rooms/call?roomId=${room.id}&role=host`);
+            router.replace(`/rooms/call?roomId=${room.id}&role=host&cam=off`);
           }}
         />
       );
@@ -82,10 +82,13 @@ export default function RoomDetail() {
         <PrimaryButton title="Reflect now" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
       );
     }
-    if (room.isLive && isRoomFull(room)) {
+    if (room.isLive && !gate.ok && gate.reason === 'full') {
+      const fullLabel = room.scheduledAt
+        ? `Full — next session ${room.scheduledAt}`
+        : 'Full — next session';
       return (
         <View style={{ gap: 12, flex: 1 }}>
-          <SecondaryButton title="Room is full" size="lg" fullWidth disabled />
+          <SecondaryButton title={fullLabel} size="lg" fullWidth disabled />
           <GhostButton title="Find another room" size="lg" onPress={() => router.replace('/(tabs)/rooms')} />
         </View>
       );
@@ -142,7 +145,7 @@ export default function RoomDetail() {
   const isHost = room.hostId === CURRENT_USER_ID;
   const recur = recurrenceLabel(room);
   const taken = seatsTaken(room);
-  const cap = room.capacity ?? 5;
+  const cap = roomCapacity(room);
 
   const hero = (
     <View style={{ gap: 16, marginBottom: 4 }}>
@@ -179,7 +182,7 @@ export default function RoomDetail() {
     banner = (
       <Banner
         tone="warning"
-        title="Reflect on your last room first"
+        title="Close your last circle to join"
         message="It only takes a minute, and it keeps rooms caring."
       />
     );

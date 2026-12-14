@@ -9,9 +9,9 @@ export function GateBanner() {
     return (
       <Banner
         tone="warning"
-        title="Reflect on your last room"
-        message="Share quick feedback to join your next room."
-        actionLabel="Start"
+        title="Close your last circle to join"
+        message="Share quick feedback before your next room."
+        actionLabel="Reflect"
         onAction={() => router.push('/karma/feedback')}
       />
     );
