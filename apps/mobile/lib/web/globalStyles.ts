@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 
 const CSS = `
-html, body, #root { height: 100%; }
-body { margin: 0; background: var(--isg-bg); overscroll-behavior: none;
+:root { --isg-bg: #070B16; --isg-accent: #3B6FD9; }
+html, body, #root { height: 100%; background: #070B16; }
+body { margin: 0; background: var(--isg-bg, #070B16); overscroll-behavior: none;
        -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 ::selection { background: color-mix(in srgb, var(--isg-accent) 24%, transparent); }
 [data-isg-frame] * { scrollbar-width: none; }

@@ -262,6 +262,15 @@ export type AppContextValue = {
   reports: ReportRecord[];
   reviewSignals: SafetyReviewSignal[];
   activeWarning: ActiveWarning | null;
+  /** In-call banner when a peer (e.g. Sam) receives demo warnings 1–3. */
+  peerSafetyNotice: {
+    userId: string;
+    name: string;
+    level: 1 | 2 | 3;
+    muted: boolean;
+  } | null;
+  /** User ids muted by warning 2 (host tools / AI demo). */
+  safetyMutedUserIds: string[];
   roomBanUntil: number | null;
   removedMemberNotice: string | null;
   fileReport: (args: {
@@ -399,6 +408,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [reports, setReports] = useState<ReportRecord[]>([]);
   const [reviewSignals, setReviewSignals] = useState<SafetyReviewSignal[]>([]);
   const [activeWarning, setActiveWarning] = useState<ActiveWarning | null>(null);
+  const [peerSafetyNotice, setPeerSafetyNotice] = useState<{
+    userId: string;
+    name: string;
+    level: 1 | 2 | 3;
+    muted: boolean;
+  } | null>(null);
+  const [safetyMutedUserIds, setSafetyMutedUserIds] = useState<string[]>([]);
   const [roomBanUntil, setRoomBanUntil] = useState<number | null>(null);
   const [removedMemberNotice, setRemovedMemberNotice] = useState<string | null>(null);
   const [moodCheckIns, setMoodCheckIns] = useState<MoodCheckIn[]>([]);
@@ -541,6 +557,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReports([]);
     setReviewSignals([]);
     setActiveWarning(null);
+    setPeerSafetyNotice(null);
+    setSafetyMutedUserIds([]);
     setRoomBanUntil(null);
     setRemovedMemberNotice(null);
     setMoodCheckIns([]);
@@ -567,6 +585,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setReports([]);
     setReviewSignals([]);
     setActiveWarning(null);
+    setPeerSafetyNotice(null);
+    setSafetyMutedUserIds([]);
     setRoomBanUntil(null);
     setRemovedMemberNotice(null);
     setDemoSosForceAnswer(false);
@@ -834,6 +854,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
       setStrikes((prev) => [...prev.filter((s) => s.userId !== target), ...entries]);
       const effect = evaluateStrikes(entries, target);
+      const peerName =
+        target === CURRENT_USER_ID
+          ? displayName
+          : (seedUsers.find((u) => u.id === target)?.name ?? 'A member');
+
       if (target === CURRENT_USER_ID) {
         if (effect.kind === 'warning') {
           setActiveWarning({
@@ -854,14 +879,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           });
           setRoomBanUntil(Date.now() + REMOVAL_BAN_HOURS * 60 * 60 * 1000);
         }
+        setPeerSafetyNotice(null);
+      } else {
+        // Visible in-call peer moderation (Sam gets warning 1 → mute → removal).
+        const noticeLevel: 1 | 2 | 3 =
+          effect.kind === 'removed' ? 3 : effect.kind === 'warning' ? effect.level : level;
+        setPeerSafetyNotice({
+          userId: target,
+          name: peerName,
+          level: noticeLevel,
+          muted: noticeLevel >= 2,
+        });
+        if (noticeLevel >= 2) {
+          setSafetyMutedUserIds((prev) =>
+            prev.includes(target) ? prev : [...prev, target],
+          );
+        }
       }
       if (effect.kind === 'removed') {
         removeParticipant(target);
-        const name =
-          target === CURRENT_USER_ID
-            ? displayName
-            : (seedUsers.find((u) => u.id === target)?.name ?? 'A member');
-        setRemovedMemberNotice(`${name} was removed from the room`);
+        setRemovedMemberNotice(`${peerName} was removed from the room`);
+        if (target !== CURRENT_USER_ID) {
+          setPeerSafetyNotice({
+            userId: target,
+            name: peerName,
+            level: 3,
+            muted: true,
+          });
+        }
       }
     },
     [activeCallSessionId, displayName, pendingFeedbackSession, removeParticipant],
@@ -1566,6 +1611,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reports,
       reviewSignals,
       activeWarning,
+      peerSafetyNotice,
+      safetyMutedUserIds,
       roomBanUntil,
       removedMemberNotice,
       fileReport,
@@ -1650,6 +1697,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       reports,
       reviewSignals,
       activeWarning,
+      peerSafetyNotice,
+      safetyMutedUserIds,
       roomBanUntil,
       removedMemberNotice,
       fileReport,
@@ -1671,6 +1720,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       fireDemoWarning,
     ],
   );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const api = {
+      fireDemoWarning,
+      loadRiyaDemo,
+      jumpToPostCallDemo,
+      setDemoSosForceAnswer,
+      resetJourney,
+    };
+    (window as unknown as { __isanghaDemo?: typeof api }).__isanghaDemo = api;
+    return () => {
+      delete (window as unknown as { __isanghaDemo?: typeof api }).__isanghaDemo;
+    };
+  }, [fireDemoWarning, loadRiyaDemo, jumpToPostCallDemo, setDemoSosForceAnswer, resetJourney]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

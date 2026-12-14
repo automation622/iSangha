@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { GlassSurface, GhostButton, Text, haptic, toneColors, type IconName } from '@isangha/ui';
@@ -62,13 +62,17 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {toast && tc ? (
         <View
           accessibilityLiveRegion="polite"
+          pointerEvents="box-none"
           style={{
             position: 'absolute',
-            top: insets.top + 8,
+            // Web often reports insets.top=0; keep clear of status bar / notch.
+            top: Math.max(insets.top, Platform.OS === 'web' ? 44 : 12) + 10,
             left: 16,
             right: 16,
             maxWidth: 398,
             alignSelf: 'center',
+            zIndex: 200,
+            elevation: 12,
           }}
         >
           <GlassSurface level="chrome" blur="overlay" radius="lg" elevation="e2" padding={3}>

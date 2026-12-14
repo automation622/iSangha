@@ -41,6 +41,8 @@ export default function LiveCallScreen() {
     endCall,
     removeParticipant,
     activeWarning,
+    peerSafetyNotice,
+    safetyMutedUserIds,
     removedMemberNotice,
     dismissRemovedNotice,
   } = useApp();
@@ -186,12 +188,47 @@ export default function LiveCallScreen() {
           <WarningCard />
         </View>
       ) : null}
+      {peerSafetyNotice && !activeWarning ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: 88,
+            left: 16,
+            right: 16,
+            zIndex: 6,
+          }}
+          accessibilityLiveRegion="polite"
+        >
+          <Banner
+            tone={
+              peerSafetyNotice.level >= 3
+                ? 'danger'
+                : peerSafetyNotice.level === 2
+                  ? 'warning'
+                  : 'info'
+            }
+            title={
+              peerSafetyNotice.level >= 3
+                ? `${peerSafetyNotice.name} was removed`
+                : `${peerSafetyNotice.name} — warning ${peerSafetyNotice.level} of 3`
+            }
+            message={
+              peerSafetyNotice.level === 1
+                ? 'Safety listening flagged something that may make the circle less safe.'
+                : peerSafetyNotice.level === 2
+                  ? 'Their mic is muted for this room. This is warning 2 of 3.'
+                  : 'Three warnings — they left the room. Guidelines keep everyone safer.'
+            }
+          />
+        </View>
+      ) : null}
       {removedMemberNotice ? (
         <View
           pointerEvents="box-none"
           style={{
             position: 'absolute',
-            top: activeWarning ? 220 : 88,
+            top: activeWarning || peerSafetyNotice ? 220 : 88,
             left: 16,
             right: 16,
             zIndex: 5,
@@ -233,9 +270,18 @@ export default function LiveCallScreen() {
                 name={t.name}
                 isHost={t.isHost}
                 isYou={t.isYou}
-                muted={t.isYou ? !micOn : false}
+                muted={
+                  t.isYou
+                    ? !micOn
+                    : safetyMutedUserIds.includes(t.id) ||
+                      (peerSafetyNotice?.userId === t.id && peerSafetyNotice.muted)
+                }
                 handRaised={t.isYou ? handRaised : false}
-                speaking={t.id === speakingId}
+                speaking={
+                  safetyMutedUserIds.includes(t.id) || peerSafetyNotice?.userId === t.id
+                    ? false
+                    : t.id === speakingId
+                }
                 cameraOn={tileCameraOn(t.id, t.isYou)}
                 showHostMenu={canAct}
                 onLongPress={canAct ? () => openParticipantMenu(t.id) : undefined}

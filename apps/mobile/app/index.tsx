@@ -30,7 +30,17 @@ export default function Index() {
     );
   }
 
-  if (!onboardingDone) return <Redirect href="/onboarding/splash" />;
-  if (soulSyncBlocked) return <Redirect href="/soul-sync" />;
-  return <Redirect href="/(tabs)/rooms" />;
+  // Keep immersive shell under Redirect so web fades never flash white.
+  const href = !onboardingDone
+    ? '/onboarding/splash'
+    : soulSyncBlocked
+      ? '/soul-sync'
+      : '/(tabs)/rooms';
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#070B16' }}>
+      <AppBackground variant="immersive" />
+      <Redirect href={href} />
+    </View>
+  );
 }

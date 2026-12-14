@@ -9,7 +9,7 @@ import {
 } from '@expo-google-fonts/barlow';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { LogBox, Platform } from 'react-native';
+import { LogBox, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider } from '../lib/AppContext';
@@ -19,6 +19,8 @@ import { NavThemeBridge } from '../components/shell/NavThemeBridge';
 import { ToastProvider } from '../components/shell/Toast';
 import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
+import { LogoMark } from '../components/brand/LogoMark';
+import { AppBackground } from '@isangha/ui';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -69,10 +71,17 @@ export default function RootLayout() {
     if (loaded) SplashScreen.hideAsync();
   }, [loaded]);
 
-  if (!loaded) return null;
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#070B16', alignItems: 'center', justifyContent: 'center' }}>
+        <AppBackground variant="immersive" />
+        <LogoMark size={64} variant="onDark" />
+      </View>
+    );
+  }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
       <ThemeProvider>
         <AppProvider>
           <NavThemeBridge>

@@ -30,7 +30,7 @@ export default function CoachTab() {
   const router = useRouter();
   const toast = useToast();
   const { colors, radius } = useTheme();
-  const { moodCheckIns, coachMessages, logMood, sendCoachMessage } = useApp();
+  const { hydrated, moodCheckIns, coachMessages, logMood, sendCoachMessage } = useApp();
 
   const [draft, setDraft] = useState('');
   const [sosOpen, setSosOpen] = useState(false);
@@ -153,7 +153,25 @@ export default function CoachTab() {
           />
         </View>
 
-        {sortedMessages.length === 0 ? (
+        {!hydrated ? (
+          <View style={{ gap: 10, paddingVertical: 8 }}>
+            <View
+              style={{
+                height: 72,
+                borderRadius: radius.lg,
+                backgroundColor: colors.glassFillStrong as string,
+              }}
+            />
+            <View
+              style={{
+                height: 56,
+                borderRadius: radius.lg,
+                backgroundColor: colors.glassFillStrong as string,
+                width: '70%',
+              }}
+            />
+          </View>
+        ) : sortedMessages.length === 0 ? (
           <EmptyState
             illustration="coach"
             title="Start when you're ready"
