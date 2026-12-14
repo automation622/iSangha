@@ -107,7 +107,7 @@ export default function PractitionerDetail() {
             onPress={onRemind}
           />
         )}
-        <GhostButton title="Back to directory" onPress={() => router.back()} />
+        <GhostButton title="Back to directory" onPress={() => router.replace('/practitioners')} />
       </View>
     </Screen>
   );
