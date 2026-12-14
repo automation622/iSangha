@@ -421,6 +421,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void loadMockSession().then((session) => {
       setOnboardingDone(session.onboardingDone);
       setSoulSyncAnswers(session.soulSyncAnswers);
+      if (session.displayName) setDisplayName(session.displayName);
       if (session.useDemoDataset) applyDemoDataset();
       setUseDemoDataset(session.useDemoDataset);
       setHydrated(true);
@@ -429,8 +430,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    void saveMockSession({ onboardingDone, soulSyncAnswers, useDemoDataset });
-  }, [hydrated, onboardingDone, soulSyncAnswers, useDemoDataset]);
+    void saveMockSession({ onboardingDone, soulSyncAnswers, useDemoDataset, displayName });
+  }, [hydrated, onboardingDone, soulSyncAnswers, useDemoDataset, displayName]);
 
   const soulSyncPercent = soulSyncCompletionPercent(
     Object.keys(soulSyncAnswers).length,
