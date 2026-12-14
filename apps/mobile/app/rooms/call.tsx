@@ -3,11 +3,13 @@ import { ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { clampRoomCapacity, MAX_ROOM_CAP } from '@isangha/shared';
-import { BottomSheet, haptic, ListGroup, ListRow } from '@isangha/ui';
+import { Banner, BottomSheet, haptic, ListGroup, ListRow } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { CallDock } from '../../components/rooms/CallDock';
 import { CallTopBar } from '../../components/rooms/CallTopBar';
 import { ParticipantTile } from '../../components/rooms/ParticipantTile';
+import { ReportSheet } from '../../components/safety/ReportSheet';
+import { WarningCard } from '../../components/safety/WarningCard';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useToast } from '../../components/shell/Toast';
 import { ErrorState } from '../../components/ui/EmptyState';
@@ -38,6 +40,9 @@ export default function LiveCallScreen() {
     activeCallRoom,
     endCall,
     removeParticipant,
+    activeWarning,
+    removedMemberNotice,
+    dismissRemovedNotice,
   } = useApp();
 
   const room = getRoom(params.roomId) ?? activeCallRoom;
@@ -53,6 +58,10 @@ export default function LiveCallScreen() {
   const [speakerIx, setSpeakerIx] = useState(0);
   const [forcedCameraOff, setForcedCameraOff] = useState<Record<string, boolean>>({});
   const [menuUserId, setMenuUserId] = useState<string | null>(null);
+  const [reportUserId, setReportUserId] = useState<string | null>(null);
+
+  const muteForced =
+    activeWarning?.muteUntil != null && activeWarning.muteUntil > Date.now();
 
   const baseSeconds = (room?.startedMinutesAgo ?? 0) * 60;
   const tileCap = room ? Math.min(MAX_ROOM_CAP, clampRoomCapacity(room.capacity)) : MAX_ROOM_CAP;
@@ -64,6 +73,10 @@ export default function LiveCallScreen() {
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [baseSeconds]);
+
+  useEffect(() => {
+    if (muteForced) setMicOn(false);
+  }, [muteForced, activeWarning?.muteUntil]);
 
   const tiles = useMemo(() => {
     if (!room) return [];
@@ -115,7 +128,9 @@ export default function LiveCallScreen() {
   };
 
   const menuUser = menuUserId ? getUser(menuUserId) : null;
+  const reportUser = reportUserId ? getUser(reportUserId) : null;
   const bottomPad = 120;
+  const hostMenu = isHost && menuUserId != null && menuUserId !== CURRENT_USER_ID;
 
   if (!room) {
     return (
@@ -138,9 +153,14 @@ export default function LiveCallScreen() {
     router.replace('/karma/feedback');
   };
 
-  const openHostMenu = (userId: string) => {
-    if (!isHost || userId === CURRENT_USER_ID) return;
+  const openParticipantMenu = (userId: string) => {
+    if (userId === CURRENT_USER_ID) return;
     setMenuUserId(userId);
+  };
+
+  const openReport = (userId: string) => {
+    setMenuUserId(null);
+    setReportUserId(userId);
   };
 
   return (
@@ -152,6 +172,38 @@ export default function LiveCallScreen() {
         participantCount={tiles.length}
         sessionId={activeCallSessionId}
       />
+      {activeWarning ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: 88,
+            left: 16,
+            right: 16,
+            zIndex: 6,
+          }}
+        >
+          <WarningCard />
+        </View>
+      ) : null}
+      {removedMemberNotice ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            top: activeWarning ? 220 : 88,
+            left: 16,
+            right: 16,
+            zIndex: 5,
+          }}
+        >
+          <Banner
+            tone="warning"
+            title={removedMemberNotice}
+            onDismiss={dismissRemovedNotice}
+          />
+        </View>
+      ) : null}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -167,7 +219,7 @@ export default function LiveCallScreen() {
       >
         {tiles.map((t, index) => {
           const oddLast = tiles.length % 2 === 1 && index === tiles.length - 1;
-          const canHostAct = isHost && !t.isYou;
+          const canAct = !t.isYou;
           return (
             <View
               key={t.id}
@@ -185,9 +237,9 @@ export default function LiveCallScreen() {
                 handRaised={t.isYou ? handRaised : false}
                 speaking={t.id === speakingId}
                 cameraOn={tileCameraOn(t.id, t.isYou)}
-                showHostMenu={canHostAct}
-                onLongPress={canHostAct ? () => openHostMenu(t.id) : undefined}
-                onMenuPress={canHostAct ? () => openHostMenu(t.id) : undefined}
+                showHostMenu={canAct}
+                onLongPress={canAct ? () => openParticipantMenu(t.id) : undefined}
+                onMenuPress={canAct ? () => openParticipantMenu(t.id) : undefined}
               />
             </View>
           );
@@ -197,7 +249,13 @@ export default function LiveCallScreen() {
         micOn={micOn}
         cameraOn={cameraOn}
         handRaised={handRaised}
-        onMic={() => setMicOn((v) => !v)}
+        onMic={() => {
+          if (muteForced) {
+            toast.show({ title: 'Mic muted by safety warning', tone: 'warning' });
+            return;
+          }
+          setMicOn((v) => !v);
+        }}
         onCamera={() => setCameraOn((v) => !v)}
         onHand={() => setHandRaised((v) => !v)}
         onLeave={() => setLeaveOpen(true)}
@@ -224,44 +282,55 @@ export default function LiveCallScreen() {
         variant="immersive"
       >
         <ListGroup>
-          <ListRow
-            title="Mute"
-            leading="mic-off-outline"
-            onPress={() => {
-              toast.show({ title: `${menuUser?.name ?? 'Participant'} muted`, tone: 'neutral' });
-              setMenuUserId(null);
-            }}
-          />
-          <ListRow
-            title="Turn off camera"
-            leading="videocam-off-outline"
-            onPress={() => {
-              if (menuUserId) {
-                setForcedCameraOff((prev) => ({ ...prev, [menuUserId]: true }));
-              }
-              toast.show({ title: 'Camera turned off', tone: 'neutral' });
-              setMenuUserId(null);
-            }}
-          />
-          <ListRow
-            title="Remove"
-            leading="person-remove-outline"
-            onPress={() => {
-              if (menuUserId) removeParticipant(menuUserId);
-              toast.show({ title: 'Removed from room', tone: 'neutral' });
-              setMenuUserId(null);
-            }}
-          />
+          {hostMenu ? (
+            <>
+              <ListRow
+                title="Mute"
+                leading="mic-off-outline"
+                onPress={() => {
+                  toast.show({ title: `${menuUser?.name ?? 'Participant'} muted`, tone: 'neutral' });
+                  setMenuUserId(null);
+                }}
+              />
+              <ListRow
+                title="Turn off camera"
+                leading="videocam-off-outline"
+                onPress={() => {
+                  if (menuUserId) {
+                    setForcedCameraOff((prev) => ({ ...prev, [menuUserId]: true }));
+                  }
+                  toast.show({ title: 'Camera turned off', tone: 'neutral' });
+                  setMenuUserId(null);
+                }}
+              />
+              <ListRow
+                title="Remove"
+                leading="person-remove-outline"
+                onPress={() => {
+                  if (menuUserId) removeParticipant(menuUserId);
+                  toast.show({ title: 'Removed from room', tone: 'neutral' });
+                  setMenuUserId(null);
+                }}
+              />
+            </>
+          ) : null}
           <ListRow
             title="Report"
             leading="flag-outline"
             onPress={() => {
-              toast.show({ title: 'Report filed — private', tone: 'neutral' });
-              setMenuUserId(null);
+              if (menuUserId) openReport(menuUserId);
             }}
           />
         </ListGroup>
       </BottomSheet>
+      <ReportSheet
+        visible={reportUserId != null}
+        onClose={() => setReportUserId(null)}
+        subjectId={reportUserId ?? ''}
+        subjectName={reportUser?.name}
+        sessionId={activeCallSessionId}
+        variant="immersive"
+      />
     </Screen>
   );
 }

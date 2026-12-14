@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
+  advanceSosListenerFlow,
+  initialSosFlow,
+  SOS_DISCLAIMER,
+  type SosFlowState,
+} from '@isangha/shared';
+import {
   BottomSheet,
   GhostButton,
   GlowOrb,
@@ -39,17 +45,68 @@ function regionOrder() {
   return ['US', 'GB', 'CA', 'IN'];
 }
 
+function formatCountdown(totalSeconds: number) {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+function HelplineList() {
+  const ordered = [...HELPLINES].sort((a, b) => {
+    const order = regionOrder();
+    const key = (c: string) => (c === 'UK' ? 'GB' : c);
+    return order.indexOf(key(a.code)) - order.indexOf(key(b.code));
+  });
+
+  return (
+    <ListGroup>
+      {ordered.map((h) => (
+        <ListRow
+          key={h.label}
+          title={h.label}
+          subtitle={`${h.country} · ${h.number}`}
+          trailing={
+            <IconButton
+              icon="call"
+              accessibilityLabel={`Call ${h.label}`}
+              variant="solid"
+              size={40}
+              onPress={() => void Linking.openURL(`tel:${h.number.replace(/\s/g, '')}`)}
+            />
+          }
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
 export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Props) {
   const { recordSos } = useApp();
   const { show: showToast } = useToast();
+  const [flow, setFlow] = useState<SosFlowState>(() => initialSosFlow());
+  const [breathOpen, setBreathOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [hostNotified, setHostNotified] = useState(false);
   const { progress, phase, secondsLeft } = useBreathCycle({ inhale: 4, hold: 2, exhale: 6 }, running);
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
-    if (visible) recordSos('open', sessionId);
+    if (!visible) return;
+    recordSos('open', sessionId);
+    setFlow(initialSosFlow());
+    setBreathOpen(false);
+    setRunning(false);
+    setHostNotified(false);
+    setSeconds(0);
   }, [recordSos, sessionId, visible]);
+
+  useEffect(() => {
+    if (!visible || flow.phase !== 'countdown') return;
+    const id = setInterval(() => {
+      setFlow((prev) => advanceSosListenerFlow(prev, { tickSeconds: 1 }));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [visible, flow.phase]);
 
   useEffect(() => {
     if (!running) return;
@@ -63,83 +120,136 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
     }
   }, [running, seconds]);
 
-  const ordered = [...HELPLINES].sort((a, b) => {
-    const order = regionOrder();
-    const key = (c: string) => (c === 'UK' ? 'GB' : c);
-    return order.indexOf(key(a.code)) - order.indexOf(key(b.code));
-  });
+  const startListener = () => {
+    setFlow((prev) => advanceSosListenerFlow(prev, {}));
+  };
+
+  const showResources = flow.phase === 'resources' || flow.phase === 'fallback';
+  const listenerName = flow.listenerName ?? 'Maya';
 
   return (
     <BottomSheet visible={visible} onClose={onClose} variant={variant} title="You're not alone">
-      <Text variant="body" tone="secondary" style={{ marginBottom: 16 }}>
-        If you are in immediate danger, call your local emergency number now.
-      </Text>
-      <GlassSurface level="strong" radius="xl" padding={5} style={{ marginBottom: 20 }}>
-        <Text variant="headline" style={{ marginBottom: 12 }}>
-          Breathe with me
-        </Text>
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <GlowOrb size={120} mode={running ? 'breathe' : 'static'} progress={progress}>
-            {running ? (
-              <Text variant="label" tone="secondary">
-                {phase}
-              </Text>
-            ) : null}
-          </GlowOrb>
-          {running ? (
-            <Text variant="footnote" tone="secondary">
-              {secondsLeft}s
-            </Text>
-          ) : null}
-          {running && seconds >= 60 ? (
-            <Text variant="footnote" tone="secondary">
-              Well done. Take your time.
-            </Text>
-          ) : null}
-          {!running ? (
-            <SecondaryButton title="Start 1-minute breathing" icon="play" onPress={() => { setSeconds(0); setRunning(true); }} />
-          ) : (
-            <GhostButton title="Stop" onPress={() => setRunning(false)} />
-          )}
-        </View>
-      </GlassSurface>
-      <SectionHeader title="Talk to someone now" />
-      <ListGroup>
-        {ordered.map((h) => (
-          <ListRow
-            key={h.label}
-            title={h.label}
-            subtitle={`${h.country} · ${h.number}`}
-            trailing={
-              <IconButton
-                icon="call"
-                accessibilityLabel={`Call ${h.label}`}
-                variant="solid"
-                size={40}
-                onPress={() => void Linking.openURL(`tel:${h.number.replace(/\s/g, '')}`)}
+      {showResources ? (
+        <>
+          <Text variant="body" tone="secondary" style={{ marginBottom: 12 }}>
+            If you are in immediate danger, call your local emergency number now.
+          </Text>
+          <SectionHeader title="Crisis lines" />
+          <HelplineList />
+          {flow.phase === 'resources' ? (
+            <View style={{ gap: 10, marginTop: 16 }}>
+              <PrimaryButton
+                fullWidth
+                icon="people-outline"
+                title="Talk to a listener now"
+                onPress={startListener}
               />
-            }
-          />
-        ))}
-      </ListGroup>
-      {sessionId ? (
-        <SecondaryButton
-          fullWidth
-          icon="notifications-outline"
-          title={hostNotified ? 'Host notified' : 'Quietly alert the host'}
-          disabled={hostNotified}
-          onPress={() => {
-            recordSos('alert_host', sessionId);
-            setHostNotified(true);
-            showToast({ title: 'The host has been notified', tone: 'success' });
-          }}
-          style={{ marginTop: 16 }}
-        />
+              <SecondaryButton fullWidth title="I'm safe" onPress={onClose} />
+            </View>
+          ) : (
+            <View style={{ gap: 10, marginTop: 16 }}>
+              <Text variant="callout" tone="secondary">
+                A listener wasn’t available just now. Please use the crisis lines above.
+              </Text>
+              <SecondaryButton fullWidth title="I'm safe" onPress={onClose} />
+            </View>
+          )}
+          {sessionId && flow.phase === 'resources' ? (
+            <SecondaryButton
+              fullWidth
+              icon="notifications-outline"
+              title={hostNotified ? 'Host notified' : 'Quietly alert the host'}
+              disabled={hostNotified}
+              onPress={() => {
+                recordSos('alert_host', sessionId);
+                setHostNotified(true);
+                showToast({ title: 'The host has been notified', tone: 'success' });
+              }}
+              style={{ marginTop: 12 }}
+            />
+          ) : null}
+        </>
       ) : null}
+
+      {flow.phase === 'countdown' ? (
+        <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+          <Text variant="headline">Connecting you to a listener</Text>
+          <Text variant="title1">{formatCountdown(flow.countdownSecondsLeft)}</Text>
+          <Text variant="body" tone="secondary" align="center">
+            Please stay with us. This is peer support — not emergency care.
+          </Text>
+          <GhostButton
+            title="Demo: no listener"
+            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceTimeout: true }))}
+          />
+          <GhostButton title="Cancel" onPress={onClose} />
+        </View>
+      ) : null}
+
+      {flow.phase === 'listener_joining' ? (
+        <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+          <Text variant="headline">{listenerName} (listener) is joining…</Text>
+          <Text variant="body" tone="secondary" align="center">
+            You’ll be connected when they’re ready. Take a breath in the meantime.
+          </Text>
+          <SecondaryButton fullWidth title="Close" onPress={onClose} />
+        </View>
+      ) : null}
+
+      {showResources ? (
+        <>
+          <GhostButton
+            title={breathOpen ? 'Hide breathing' : 'Optional: breathe with me'}
+            onPress={() => setBreathOpen((v) => !v)}
+            style={{ marginTop: 16, alignSelf: 'center' }}
+          />
+          {breathOpen ? (
+            <GlassSurface level="strong" radius="xl" padding={5} style={{ marginTop: 12 }}>
+              <Text variant="headline" style={{ marginBottom: 12 }}>
+                Breathe with me
+              </Text>
+              <View style={{ alignItems: 'center', gap: 8 }}>
+                <GlowOrb size={120} mode={running ? 'breathe' : 'static'} progress={progress}>
+                  {running ? (
+                    <Text variant="label" tone="secondary">
+                      {phase}
+                    </Text>
+                  ) : null}
+                </GlowOrb>
+                {running ? (
+                  <Text variant="footnote" tone="secondary">
+                    {secondsLeft}s
+                  </Text>
+                ) : null}
+                {running && seconds >= 60 ? (
+                  <Text variant="footnote" tone="secondary">
+                    Well done. Take your time.
+                  </Text>
+                ) : null}
+                {!running ? (
+                  <SecondaryButton
+                    title="Start 1-minute breathing"
+                    icon="play"
+                    onPress={() => {
+                      setSeconds(0);
+                      setRunning(true);
+                    }}
+                  />
+                ) : (
+                  <GhostButton title="Stop" onPress={() => setRunning(false)} />
+                )}
+              </View>
+            </GlassSurface>
+          ) : null}
+        </>
+      ) : null}
+
       <Text variant="footnote" tone="tertiary" align="center" style={{ marginTop: 16 }}>
-        iSangha offers peer support. It is not a replacement for emergency care.
+        {SOS_DISCLAIMER}
       </Text>
-      <GhostButton title="Close" onPress={onClose} style={{ marginTop: 8, alignSelf: 'center' }} />
+      {showResources ? (
+        <GhostButton title="Close" onPress={onClose} style={{ marginTop: 8, alignSelf: 'center' }} />
+      ) : null}
     </BottomSheet>
   );
 }

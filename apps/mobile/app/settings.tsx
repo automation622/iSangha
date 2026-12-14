@@ -9,6 +9,7 @@ import {
   Text,
 } from '@isangha/ui';
 import { Screen } from '../components/Screen';
+import { WarningCard } from '../components/safety/WarningCard';
 import { ConfirmSheet } from '../components/shell/ConfirmSheet';
 import { SosSheet } from '../components/SosSheet';
 import { useApp } from '../lib/AppContext';
@@ -24,7 +25,15 @@ const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 
 export default function Settings() {
   const router = useRouter();
   const { mode, setMode, resolved } = useTheme();
-  const { loadDemoDataset, resetJourney, useDemoDataset, notificationPrefs, setNotificationPref } = useApp();
+  const {
+    loadDemoDataset,
+    resetJourney,
+    useDemoDataset,
+    notificationPrefs,
+    setNotificationPref,
+    simulateAiModeratorStrike,
+    activeWarning,
+  } = useApp();
   const { show: showToast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
@@ -39,6 +48,7 @@ export default function Settings() {
   return (
     <>
       <Screen title="Settings" back>
+        {activeWarning ? <WarningCard variant="banner" /> : null}
         <ListGroup title="Appearance">
           <GlassCard compact>
             <SegmentedControl
@@ -110,6 +120,26 @@ export default function Settings() {
             leading="refresh-outline"
             destructive
             onPress={() => setResetOpen(true)}
+          />
+        </ListGroup>
+        <ListGroup title="Demo safety" titleAccessory={<Badge label="Demo" size="sm" />}>
+          <ListRow
+            title="Simulate warning on me"
+            subtitle="Shows WarningCard for the current user"
+            leading="warning-outline"
+            onPress={() => {
+              simulateAiModeratorStrike('u1');
+              showToast({ title: 'Warning applied to you', tone: 'warning' });
+            }}
+          />
+          <ListRow
+            title="Simulate warning on peer (Sam)"
+            subtitle="Adds a strike for Sam Rivera"
+            leading="flag-outline"
+            onPress={() => {
+              simulateAiModeratorStrike('u4');
+              showToast({ title: 'Warning applied to Sam', tone: 'neutral' });
+            }}
           />
         </ListGroup>
       </Screen>

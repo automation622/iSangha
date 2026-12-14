@@ -83,6 +83,9 @@ export default function RoomDetail() {
         <PrimaryButton title="Reflect now" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
       );
     }
+    if (!gate.ok && gate.reason === 'banned') {
+      return <SecondaryButton title="Access paused for 24 hours" size="lg" fullWidth disabled />;
+    }
     if (room.isLive && !gate.ok && gate.reason === 'full') {
       const fullLabel = room.scheduledAt
         ? `Full — next session ${room.scheduledAt}`
@@ -183,7 +186,15 @@ export default function RoomDetail() {
   );
 
   let banner: React.ReactNode = null;
-  if (!isHost && !gate.ok && gate.reason === 'soul_sync') {
+  if (!gate.ok && gate.reason === 'banned') {
+    banner = (
+      <Banner
+        tone="danger"
+        title="Room access paused"
+        message="A guidelines removal pauses joining for 24 hours."
+      />
+    );
+  } else if (!isHost && !gate.ok && gate.reason === 'soul_sync') {
     banner = (
       <Banner
         tone="info"

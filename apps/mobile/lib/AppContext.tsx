@@ -6,8 +6,10 @@ import {
   canTakeSeat,
   clampRoomCapacity,
   compareSelfVsOthers,
+  concernReflectionSignal,
   coreSyncFromLegacyAnswers,
   evaluateAchievements,
+  evaluateStrikes,
   isCoreSyncComplete,
   isKarmaFeedbackComplete,
   isReflectionComplete,
@@ -15,6 +17,7 @@ import {
   KARMA_POINT_VALUES,
   ledgerBalance,
   periodToMs,
+  REMOVAL_BAN_HOURS,
   soulSyncCompletionPercent,
   type AchievementId,
   type ChatMessage,
@@ -26,7 +29,10 @@ import {
   type KarmaScores,
   type QuickReflectionValue,
   type ReflectionRecord,
+  type ReportRecord,
   type RoomMatch,
+  type StrikeEntry,
+  type StrikeReason,
 } from '@isangha/shared';
 import { karmaDimensionLabels, karmaDimensions, type KarmaDimension } from '@isangha/design-tokens';
 import { seedCourses, seedPracticePrograms, type Course, type PracticeProgram } from './content';
@@ -60,6 +66,24 @@ export type StayInTouchOpt = {
   fromUserId: string;
   toUserId: string;
 };
+
+export type ActiveWarning = {
+  userId: string;
+  level: 1 | 2 | 3;
+  reason?: string;
+  muteUntil?: number;
+};
+
+export type SafetyReviewSignal = {
+  sessionId: string;
+  subjectId: string;
+  concernCount: number;
+  createdAt: string;
+};
+
+function newId(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
 
 function quickToScores(quick: QuickReflectionValue): KarmaScores {
   const n = quick === 'felt_safe' ? 5 : quick === 'okay' ? 4 : 2;
@@ -181,7 +205,7 @@ export type AppContextValue = {
     roomId: string,
   ) =>
     | { ok: true }
-    | { ok: false; reason: 'not_found' | 'soul_sync' | 'karma' | 'full' | 'host' };
+    | { ok: false; reason: 'not_found' | 'soul_sync' | 'karma' | 'full' | 'host' | 'banned' };
   removeParticipant: (userId: string) => void;
   addRoom: (room: Omit<Room, 'id' | 'hostId'> & { id?: string }) => string;
   startCall: (roomId: string, asHost: boolean) => void;
@@ -209,6 +233,27 @@ export type AppContextValue = {
     byDimension: Record<KarmaDimension, { self: number | null; peers: number | null }>;
   };
   achievementProgress: Record<AchievementId, { current: number; target: number }>;
+  /** Phase 1 safety — in-memory only */
+  strikes: StrikeEntry[];
+  reports: ReportRecord[];
+  reviewSignals: SafetyReviewSignal[];
+  activeWarning: ActiveWarning | null;
+  roomBanUntil: number | null;
+  removedMemberNotice: string | null;
+  fileReport: (args: {
+    subjectId: string;
+    sessionId?: string;
+    source: ReportRecord['source'];
+    note?: string;
+  }) => void;
+  addStrike: (
+    userId: string,
+    reason: StrikeReason,
+    opts?: { sessionId?: string; note?: string },
+  ) => void;
+  simulateAiModeratorStrike: (userId?: string) => void;
+  clearActiveWarning: () => void;
+  dismissRemovedNotice: () => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -295,6 +340,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeProgram, setActiveProgram] = useState(seedPracticePrograms[0]);
   const [createdRooms, setCreatedRooms] = useState<Room[]>([]);
   const [removedFromSessions, setRemovedFromSessions] = useState<Record<string, string[]>>({});
+  const [strikes, setStrikes] = useState<StrikeEntry[]>([]);
+  const [reports, setReports] = useState<ReportRecord[]>([]);
+  const [reviewSignals, setReviewSignals] = useState<SafetyReviewSignal[]>([]);
+  const [activeWarning, setActiveWarning] = useState<ActiveWarning | null>(null);
+  const [roomBanUntil, setRoomBanUntil] = useState<number | null>(null);
+  const [removedMemberNotice, setRemovedMemberNotice] = useState<string | null>(null);
 
   const applyDemoDataset = useCallback(() => {
     setUseDemoDataset(true);
@@ -426,6 +477,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSavedPosts(new Set());
     setRooms(seedRooms);
     setFeeds(seedFeeds);
+    setStrikes([]);
+    setReports([]);
+    setReviewSignals([]);
+    setActiveWarning(null);
+    setRoomBanUntil(null);
+    setRemovedMemberNotice(null);
     await clearMockSession();
   }, []);
 
@@ -487,6 +544,181 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [reflections, sessionParticipants],
   );
+
+  const removeParticipant = useCallback(
+    (userId: string) => {
+      setSessionParticipants((prev) => prev.filter((id) => id !== userId));
+      const roomKey = currentCallRoom;
+      if (!roomKey) return;
+      setRemovedFromSessions((prev) => ({
+        ...prev,
+        [roomKey]: Array.from(new Set([...(prev[roomKey] ?? []), userId])),
+      }));
+      setRooms((prev) =>
+        prev.map((r) =>
+          r.id === roomKey
+            ? { ...r, participantIds: (r.participantIds ?? []).filter((id) => id !== userId) }
+            : r,
+        ),
+      );
+    },
+    [currentCallRoom],
+  );
+
+  const addStrike = useCallback(
+    (userId: string, reason: StrikeReason, opts?: { sessionId?: string; note?: string }) => {
+      const entry: StrikeEntry = {
+        id: newId('stk'),
+        userId,
+        reason,
+        sessionId: opts?.sessionId,
+        note: opts?.note,
+        createdAt: new Date().toISOString(),
+      };
+      let effect = evaluateStrikes([entry], userId);
+      setStrikes((prev) => {
+        const next = [...prev, entry];
+        effect = evaluateStrikes(next, userId);
+        return next;
+      });
+
+      if (userId === CURRENT_USER_ID) {
+        if (effect.kind === 'warning') {
+          setActiveWarning({
+            userId,
+            level: effect.level,
+            reason: opts?.note ?? reason,
+            muteUntil: effect.muteMinutes
+              ? Date.now() + effect.muteMinutes * 60 * 1000
+              : undefined,
+          });
+        } else if (effect.kind === 'removed') {
+          setActiveWarning({
+            userId,
+            level: 3,
+            reason: opts?.note ?? reason,
+          });
+          setRoomBanUntil(Date.now() + REMOVAL_BAN_HOURS * 60 * 60 * 1000);
+        }
+      }
+
+      if (effect.kind === 'removed') {
+        removeParticipant(userId);
+        const name =
+          userId === CURRENT_USER_ID
+            ? displayName
+            : (seedUsers.find((u) => u.id === userId)?.name ?? 'A member');
+        setRemovedMemberNotice(`${name} was removed from the room`);
+      }
+    },
+    [displayName, removeParticipant],
+  );
+
+  const fileReport = useCallback(
+    (args: {
+      subjectId: string;
+      sessionId?: string;
+      source: ReportRecord['source'];
+      note?: string;
+    }) => {
+      const record: ReportRecord = {
+        id: newId('rpt'),
+        reporterId: CURRENT_USER_ID,
+        subjectId: args.subjectId,
+        sessionId: args.sessionId,
+        source: args.source,
+        note: args.note,
+        createdAt: new Date().toISOString(),
+      };
+      setReports((prev) => [...prev, record]);
+
+      if (args.source === 'call' || args.source === 'reflection') {
+        const room = currentCallRoom
+          ? rooms.find((r) => r.id === currentCallRoom)
+          : undefined;
+        const isHostReporter = room?.hostId === CURRENT_USER_ID;
+        const reason: StrikeReason =
+          args.source === 'reflection'
+            ? 'concern_reflection'
+            : isHostReporter
+              ? 'host_report'
+              : 'peer_report';
+        addStrike(args.subjectId, reason, {
+          sessionId: args.sessionId,
+          note: args.note,
+        });
+      }
+
+      if (args.source === 'reflection' && args.sessionId) {
+        const concernAsReflection: ReflectionRecord = {
+          sessionId: args.sessionId,
+          raterId: CURRENT_USER_ID,
+          subjectId: args.subjectId,
+          quick: 'concern',
+          concernNote: args.note,
+        };
+        const forSignal = [
+          ...reflections.filter(
+            (r) =>
+              !(
+                r.sessionId === args.sessionId &&
+                r.raterId === CURRENT_USER_ID &&
+                r.subjectId === args.subjectId
+              ),
+          ),
+          concernAsReflection,
+        ];
+        // Multi-concern is a review signal only — never an extra auto-strike.
+        const signal = concernReflectionSignal({
+          sessionId: args.sessionId,
+          subjectId: args.subjectId,
+          reflections: forSignal.map((r) => ({
+            sessionId: r.sessionId,
+            subjectId: r.subjectId,
+            quick: r.quick,
+            raterId: r.raterId,
+          })),
+        });
+        if (signal.reviewNeeded) {
+          setReviewSignals((prev) => [
+            ...prev,
+            {
+              sessionId: args.sessionId!,
+              subjectId: args.subjectId,
+              concernCount: signal.concernCount,
+              createdAt: new Date().toISOString(),
+            },
+          ]);
+        }
+      }
+    },
+    [addStrike, currentCallRoom, reflections, rooms],
+  );
+
+  const simulateAiModeratorStrike = useCallback(
+    (userId?: string) => {
+      const inCall = Boolean(activeCallSessionId && currentCallRoom);
+      const target =
+        userId ??
+        (inCall
+          ? (sessionParticipants.find((id) => id !== CURRENT_USER_ID) ?? 'u8')
+          : 'u8');
+      addStrike(target, 'simulated_ai', {
+        sessionId: activeCallSessionId ?? pendingFeedbackSession ?? undefined,
+        note: 'AI moderator demo',
+      });
+    },
+    [
+      activeCallSessionId,
+      addStrike,
+      currentCallRoom,
+      pendingFeedbackSession,
+      sessionParticipants,
+    ],
+  );
+
+  const clearActiveWarning = useCallback(() => setActiveWarning(null), []);
+  const dismissRemovedNotice = useCallback(() => setRemovedMemberNotice(null), []);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -583,6 +815,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       checkJoinGate: (roomId) => {
         const room = rooms.find((r) => r.id === roomId);
         if (!room) return { ok: false, reason: 'not_found' as const };
+        if (roomBanUntil != null && roomBanUntil > Date.now()) {
+          return { ok: false, reason: 'banned' as const };
+        }
         if (soulSyncBlocked) return { ok: false, reason: 'soul_sync' as const };
         // Reflection gate (D12) — reason kept as 'karma' for UI compat
         if (pendingFeedbackSession) return { ok: false, reason: 'karma' as const };
@@ -600,22 +835,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
         return { ok: true as const };
       },
-      removeParticipant: (userId) => {
-        setSessionParticipants((prev) => prev.filter((id) => id !== userId));
-        const roomKey = currentCallRoom;
-        if (!roomKey) return;
-        setRemovedFromSessions((prev) => ({
-          ...prev,
-          [roomKey]: Array.from(new Set([...(prev[roomKey] ?? []), userId])),
-        }));
-        setRooms((prev) =>
-          prev.map((r) =>
-            r.id === roomKey
-              ? { ...r, participantIds: (r.participantIds ?? []).filter((id) => id !== userId) }
-              : r,
-          ),
-        );
-      },
+      removeParticipant,
       pendingFeedbackRoom:
         pendingFeedbackRoomId != null
           ? rooms.find((r) => r.id === pendingFeedbackRoomId) ?? null
@@ -818,6 +1038,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
               prevPairs.filter((k) => k !== pairKey(CURRENT_USER_ID, subjectId)),
             );
           }
+        }
+
+        if (quick === 'concern' && subjectId !== CURRENT_USER_ID) {
+          fileReport({
+            subjectId,
+            sessionId,
+            source: 'reflection',
+            note: opts?.concernNote,
+          });
         }
 
         const sessionComplete =
@@ -1047,6 +1276,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const done = c.lessons.filter((l) => completedLessons.has(l.id)).length;
         return done / c.lessons.length;
       },
+      strikes,
+      reports,
+      reviewSignals,
+      activeWarning,
+      roomBanUntil,
+      removedMemberNotice,
+      fileReport,
+      addStrike,
+      simulateAiModeratorStrike,
+      clearActiveWarning,
+      dismissRemovedNotice,
     }),
     [
       hydrated,
@@ -1106,6 +1346,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       activeProgram,
       lastPracticeAt,
       createdRooms,
+      strikes,
+      reports,
+      reviewSignals,
+      activeWarning,
+      roomBanUntil,
+      removedMemberNotice,
+      fileReport,
+      addStrike,
+      simulateAiModeratorStrike,
+      clearActiveWarning,
+      dismissRemovedNotice,
+      removeParticipant,
     ],
   );
 
