@@ -8,6 +8,7 @@ import {
   compareSelfVsOthers,
   concernReflectionSignal,
   coreSyncFromLegacyAnswers,
+  countMoodInWindow,
   evaluateAchievements,
   evaluateStrikes,
   isCoreSyncComplete,
@@ -16,17 +17,23 @@ import {
   isSameRatingBlocked,
   KARMA_POINT_VALUES,
   ledgerBalance,
+  memoryFromCheckIn,
   periodToMs,
   REMOVAL_BAN_HOURS,
+  scriptedCoachReply,
   soulSyncCompletionPercent,
   type AchievementId,
   type ChatMessage,
+  type CoachMemoryFact,
+  type CoachMessage,
   type Connection,
   type CoreSyncAnswers,
   type KarmaLedgerEntry,
   type KarmaPointReason,
   type KarmaRating,
   type KarmaScores,
+  type MoodCheckIn,
+  type MoodValue,
   type QuickReflectionValue,
   type ReflectionRecord,
   type ReportRecord,
@@ -254,6 +261,14 @@ export type AppContextValue = {
   simulateAiModeratorStrike: (userId?: string) => void;
   clearActiveWarning: () => void;
   dismissRemovedNotice: () => void;
+  /** Phase 1 coach — in-memory scripted companion */
+  moodCheckIns: MoodCheckIn[];
+  coachMessages: CoachMessage[];
+  coachMemory: CoachMemoryFact[];
+  logMood: (mood: MoodValue) => void;
+  sendCoachMessage: (text: string) => { crisis: boolean };
+  deleteCoachMemory: (id: string) => void;
+  forgetAllCoachMemory: () => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -283,6 +298,20 @@ function freshProgressState() {
     roomsCompleted: 0,
     feedbackSessionsCompleted: 0,
   };
+}
+
+const COACH_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+const PRIYA_LOW_MOOD_MESSAGE =
+  "You've logged low mood 3 times this week. Would a gentle breathwork session help? Priya runs a donation-based one on Thursday.";
+
+function seedCoachMemory(): CoachMemoryFact[] {
+  const createdAt = new Date().toISOString();
+  return [
+    { id: 'mem-seed-listen', text: 'Prefers listening first', source: 'seed', createdAt },
+    { id: 'mem-seed-anxiety', text: 'Interested in anxiety support', source: 'seed', createdAt },
+    { id: 'mem-seed-pace', text: 'Likes a gentle pace', source: 'seed', createdAt },
+  ];
 }
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -346,6 +375,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeWarning, setActiveWarning] = useState<ActiveWarning | null>(null);
   const [roomBanUntil, setRoomBanUntil] = useState<number | null>(null);
   const [removedMemberNotice, setRemovedMemberNotice] = useState<string | null>(null);
+  const [moodCheckIns, setMoodCheckIns] = useState<MoodCheckIn[]>([]);
+  const [coachMessages, setCoachMessages] = useState<CoachMessage[]>([]);
+  const [coachMemory, setCoachMemory] = useState<CoachMemoryFact[]>(() => seedCoachMemory());
 
   const applyDemoDataset = useCallback(() => {
     setUseDemoDataset(true);
@@ -483,6 +515,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setActiveWarning(null);
     setRoomBanUntil(null);
     setRemovedMemberNotice(null);
+    setMoodCheckIns([]);
+    setCoachMessages([]);
+    setCoachMemory(seedCoachMemory());
     await clearMockSession();
   }, []);
 
@@ -719,6 +754,98 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const clearActiveWarning = useCallback(() => setActiveWarning(null), []);
   const dismissRemovedNotice = useCallback(() => setRemovedMemberNotice(null), []);
+
+  const logMood = useCallback((mood: MoodValue) => {
+    const createdAt = new Date().toISOString();
+    const checkIn: MoodCheckIn = {
+      id: newId('mood'),
+      mood,
+      createdAt,
+    };
+    const fact: CoachMemoryFact = {
+      id: newId('mem'),
+      text: memoryFromCheckIn(mood, createdAt),
+      source: 'checkin',
+      createdAt,
+    };
+    setMoodCheckIns((prev) => {
+      const next = [...prev, checkIn];
+      const suggestPriya = mood === 'low' && countMoodInWindow(next, 'low', COACH_WEEK_MS) >= 3;
+      if (suggestPriya) {
+        setCoachMessages((msgs) => [
+          ...msgs,
+          {
+            id: newId('coach'),
+            role: 'coach',
+            body: PRIYA_LOW_MOOD_MESSAGE,
+            createdAt: new Date().toISOString(),
+            practitionerId: 'pr-priya',
+          },
+        ]);
+      }
+      setCoachMemory((mem) => {
+        const withFact = [...mem, fact];
+        if (
+          suggestPriya &&
+          !withFact.some((m) => m.text === 'Logged low mood 3+ times this week')
+        ) {
+          withFact.push({
+            id: newId('mem'),
+            text: 'Logged low mood 3+ times this week',
+            source: 'checkin',
+            createdAt: new Date().toISOString(),
+          });
+        }
+        return withFact;
+      });
+      return next;
+    });
+  }, []);
+
+  const sendCoachMessage = useCallback(
+    (text: string): { crisis: boolean } => {
+      const trimmed = text.trim();
+      if (!trimmed) return { crisis: false };
+      const createdAt = new Date().toISOString();
+      const userMsg: CoachMessage = {
+        id: newId('coach'),
+        role: 'user',
+        body: trimmed,
+        createdAt,
+      };
+      const reply = scriptedCoachReply({ userText: trimmed, checkIns: moodCheckIns });
+      const coachMsg: CoachMessage = {
+        id: newId('coach'),
+        role: 'coach',
+        body: reply.body,
+        createdAt: new Date().toISOString(),
+        crisis: reply.crisis,
+        practitionerId: reply.practitionerId,
+      };
+      setCoachMessages((prev) => [...prev, userMsg, coachMsg]);
+      if (reply.memoryFact) {
+        setCoachMemory((prev) => [
+          ...prev,
+          {
+            id: newId('mem'),
+            text: reply.memoryFact!,
+            source: 'chat',
+            createdAt: new Date().toISOString(),
+          },
+        ]);
+      }
+      return { crisis: Boolean(reply.crisis) };
+    },
+    [moodCheckIns],
+  );
+
+  const deleteCoachMemory = useCallback((id: string) => {
+    setCoachMemory((prev) => prev.filter((f) => f.id !== id));
+  }, []);
+
+  const forgetAllCoachMemory = useCallback(() => {
+    setCoachMemory([]);
+  }, []);
 
   const value = useMemo<AppContextValue>(
     () => ({
@@ -1287,6 +1414,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       simulateAiModeratorStrike,
       clearActiveWarning,
       dismissRemovedNotice,
+      moodCheckIns,
+      coachMessages,
+      coachMemory,
+      logMood,
+      sendCoachMessage,
+      deleteCoachMemory,
+      forgetAllCoachMemory,
     }),
     [
       hydrated,
@@ -1358,6 +1492,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearActiveWarning,
       dismissRemovedNotice,
       removeParticipant,
+      moodCheckIns,
+      coachMessages,
+      coachMemory,
+      logMood,
+      sendCoachMessage,
+      deleteCoachMemory,
+      forgetAllCoachMemory,
     ],
   );
 
