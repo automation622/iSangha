@@ -789,36 +789,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
                     (o.fromUserId === subjectId && o.toUserId === CURRENT_USER_ID))
                 ),
             );
-            const nextOpts = [...without, mine, peerBack];
-            const gate = canChat({
-              sharedSessionIds: [sessionId],
-              aOptedIn: true,
-              bOptedIn: true,
-              aBlockedB: blockedUserIds.includes(subjectId),
-              bBlockedA: blockedUserIds.includes(CURRENT_USER_ID),
-              unmatched: unmatchedPairs.includes(pairKey(CURRENT_USER_ID, subjectId)),
-            });
-            if (gate.ok) {
-              setConnections((conns) => {
-                const exists = conns.some(
-                  (c) =>
-                    c.userIds.includes(CURRENT_USER_ID) && c.userIds.includes(subjectId),
-                );
-                if (exists) return conns;
-                const connection: Connection = {
-                  id: `conn-${CURRENT_USER_ID}-${subjectId}-${Date.now()}`,
-                  userIds: [CURRENT_USER_ID, subjectId],
-                  sharedSessionId: sessionId,
-                  createdAt: new Date().toISOString(),
-                };
-                return [...conns, connection];
-              });
-              setUnmatchedPairs((prevPairs) =>
-                prevPairs.filter((k) => k !== pairKey(CURRENT_USER_ID, subjectId)),
-              );
-            }
-            return nextOpts;
+            return [...without, mine, peerBack];
           });
+          const gate = canChat({
+            sharedSessionIds: [sessionId],
+            aOptedIn: true,
+            bOptedIn: true,
+            aBlockedB: blockedUserIds.includes(subjectId),
+            bBlockedA: blockedUserIds.includes(CURRENT_USER_ID),
+            unmatched: unmatchedPairs.includes(pairKey(CURRENT_USER_ID, subjectId)),
+          });
+          if (gate.ok) {
+            setConnections((conns) => {
+              const exists = conns.some(
+                (c) =>
+                  c.userIds.includes(CURRENT_USER_ID) && c.userIds.includes(subjectId),
+              );
+              if (exists) return conns;
+              const connection: Connection = {
+                id: `conn-${CURRENT_USER_ID}-${subjectId}-${Date.now()}`,
+                userIds: [CURRENT_USER_ID, subjectId],
+                sharedSessionId: sessionId,
+                createdAt: new Date().toISOString(),
+              };
+              return [...conns, connection];
+            });
+            setUnmatchedPairs((prevPairs) =>
+              prevPairs.filter((k) => k !== pairKey(CURRENT_USER_ID, subjectId)),
+            );
+          }
         }
 
         const sessionComplete =
@@ -843,41 +842,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPendingFeedbackSession(null);
         setPendingFeedbackRoomId(null);
       },
+      // Caller (feedback screen) only invokes after sessionComplete from the last submit.
+      // Do not re-check React state here — the last reflection is still flushing.
       finishFeedbackIfComplete: () => {
         if (!pendingFeedbackSession) return;
-        const sessionId = pendingFeedbackSession;
-        const reflectionDone = isReflectionComplete({
-          sessionId,
-          raterId: CURRENT_USER_ID,
-          participantIds: sessionParticipants,
-          reflections,
-        });
-        const karmaDone = isKarmaFeedbackComplete(
-          sessionParticipants,
-          ratings,
-          CURRENT_USER_ID,
-          sessionId,
-        );
-        if (!reflectionDone && !karmaDone) return;
-        completeFeedbackSession(sessionId);
+        completeFeedbackSession(pendingFeedbackSession);
       },
       finishReflectionIfComplete: () => {
         if (!pendingFeedbackSession) return;
-        const sessionId = pendingFeedbackSession;
-        const reflectionDone = isReflectionComplete({
-          sessionId,
-          raterId: CURRENT_USER_ID,
-          participantIds: sessionParticipants,
-          reflections,
-        });
-        const karmaDone = isKarmaFeedbackComplete(
-          sessionParticipants,
-          ratings,
-          CURRENT_USER_ID,
-          sessionId,
-        );
-        if (!reflectionDone && !karmaDone) return;
-        completeFeedbackSession(sessionId);
+        completeFeedbackSession(pendingFeedbackSession);
       },
       sendChatMessage: (connectionId, body) => {
         const trimmed = body.trim();

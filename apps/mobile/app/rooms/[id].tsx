@@ -47,6 +47,7 @@ export default function RoomDetail() {
     roomReminders,
     toggleRoomReminder,
     verificationStatus,
+    matchForRoom,
   } = useApp();
 
   const room = getRoom(id);
@@ -161,6 +162,18 @@ export default function RoomDetail() {
         </CoverArt>
       </View>
       <Text variant="title1">{room.title}</Text>
+      {(() => {
+        const match = matchForRoom(room.id);
+        if (!match || match.percent <= 0) return null;
+        return (
+          <Badge
+            tone="accent"
+            size="sm"
+            icon="sparkles-outline"
+            label={match.why || `${match.percent}% match`}
+          />
+        );
+      })()}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {(room.tags ?? [room.category]).map((tag) => (
           <Chip key={tag} label={tag} variant="tag" tone="accent" />

@@ -167,14 +167,12 @@ export function RoomCard({
           {formatStartedAgo(room)}
         </Text>
         <View style={{ flex: 1 }} />
-        <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
-          <Badge tone="accent" size="sm" icon="sparkles-outline" label={badgeLabel} />
-          {matchWhy ? (
-            <Text variant="caption" tone="tertiary" numberOfLines={2} style={{ marginTop: 4, textAlign: 'right' }}>
-              {matchWhy}
-            </Text>
-          ) : null}
-        </View>
+        <Badge
+          tone="accent"
+          size="sm"
+          icon="sparkles-outline"
+          label={matchWhy ?? badgeLabel}
+        />
       </View>
       <Text variant="title3" numberOfLines={2}>
         {room.title}
@@ -217,7 +215,7 @@ export function RoomCard({
         </Text>
         {left <= 2 && left > 0 ? (
           <Text variant="footnote" tone="warning" style={{ marginLeft: 4 }}>
-            · {left} seats left
+            · {left} {left === 1 ? 'seat' : 'seats'} left
           </Text>
         ) : null}
         {left <= 0 ? (

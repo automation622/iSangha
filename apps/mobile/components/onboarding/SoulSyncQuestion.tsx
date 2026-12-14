@@ -11,8 +11,12 @@ import {
   Text,
   haptic,
 } from '@isangha/ui';
-import type { SoulSyncQuestionConfig } from '../../lib/soulSyncOptions';
-import { parseSoulSyncAnswer, serializeSoulSyncAnswer } from '../../lib/soulSyncOptions';
+import {
+  soulSyncQuestionConfig,
+  type SoulSyncQuestionConfig,
+  parseSoulSyncAnswer,
+  serializeSoulSyncAnswer,
+} from '../../lib/soulSyncOptions';
 import { useTheme } from '../../lib/theme';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
@@ -46,7 +50,8 @@ export function SoulSyncQuestion({
   primaryDisabled,
 }: SoulSyncQuestionProps) {
   const selected = parseSoulSyncAnswer(config.id, rawAnswer);
-  const needMore = Math.max(0, 3 - answeredCount);
+  const requiredCount = soulSyncQuestionConfig.filter((q) => q.required).length;
+  const needMore = Math.max(0, requiredCount - answeredCount);
   const { colors } = useTheme();
   const prevAnswered = useRef(answeredCount);
 
@@ -133,10 +138,10 @@ export function SoulSyncQuestion({
           <IconButton icon="chevron-back" accessibilityLabel="Back" variant="ghost" onPress={onBack} />
           <View style={{ flex: 1, marginHorizontal: 12 }}>
             <SegmentedProgress
-              total={5}
+              total={soulSyncQuestionConfig.length}
               completed={answeredCount}
               current={stepIndex}
-              label={`Soul Sync progress, question ${stepIndex + 1} of 5`}
+              label={`Soul Sync progress, question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}
             />
           </View>
           <SosButton />
