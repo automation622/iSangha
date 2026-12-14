@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Avatar, Chip, GlassCard, ListGroup, ListRow, Text } from '@isangha/ui';
+import { Avatar, Chip, ListGroup, ListRow, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { EmptyState } from '../../components/ui/EmptyState';
 import {
   PRACTITIONER_DISCLAIMER,
   practitionerModalities,
@@ -56,25 +57,28 @@ export default function PractitionersList() {
         ))}
       </ScrollView>
 
-      <ListGroup title="Directory">
-        {filtered.map((p) => (
-          <ListRow
-            key={p.id}
-            title={p.name}
-            subtitle={p.modality}
-            leading={<Avatar name={p.name} size="md" decorative={false} />}
-            onPress={() => router.push(`/practitioners/${p.id}`)}
-          />
-        ))}
-      </ListGroup>
-
       {filtered.length === 0 ? (
-        <GlassCard>
-          <Text variant="callout" tone="secondary">
-            No practitioners in this modality yet.
-          </Text>
-        </GlassCard>
-      ) : null}
+        <EmptyState
+          illustration="search"
+          title="No practitioners in this modality"
+          body="Try another filter, or check back as hosts join the directory."
+          actionLabel="Show all"
+          onAction={() => setModality('All')}
+          compact
+        />
+      ) : (
+        <ListGroup title="Directory">
+          {filtered.map((p) => (
+            <ListRow
+              key={p.id}
+              title={p.name}
+              subtitle={p.modality}
+              leading={<Avatar name={p.name} size="md" decorative={false} />}
+              onPress={() => router.push(`/practitioners/${p.id}`)}
+            />
+          ))}
+        </ListGroup>
+      )}
 
       <Text variant="footnote" tone="tertiary" align="center">
         {PRACTITIONER_DISCLAIMER}

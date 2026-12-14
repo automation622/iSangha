@@ -72,6 +72,7 @@ export default function WaitingRoom() {
         fullWidth
         disabled={!ready}
         loading={!ready}
+        haptic="medium"
         onPress={() => {
           startCall(room.id, false);
           router.replace(

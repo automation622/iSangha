@@ -155,7 +155,7 @@ export default function CoachTab() {
 
         {sortedMessages.length === 0 ? (
           <EmptyState
-            illustration="rooms"
+            illustration="coach"
             title="Start when you're ready"
             body="Check in with a mood or send a short note. Coach replies gently — and opens crisis help if you need it."
             compact

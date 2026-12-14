@@ -10,14 +10,14 @@ import { useApp } from '../../lib/AppContext';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { completeOnboarding, soulSyncBlocked } = useApp();
+  const { completeOnboarding } = useApp();
   const [contact, setContact] = useState('');
   const [touched, setTouched] = useState(false);
   const err = touched ? contactError(contact) : undefined;
 
   const afterAuth = () => {
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
+    router.replace('/onboarding/guidelines');
   };
 
   return (

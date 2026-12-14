@@ -18,7 +18,7 @@ export default function VerifyScreen() {
   const { contact, mode } = useLocalSearchParams<{ contact?: string; mode?: string }>();
   const contactStr = typeof contact === 'string' ? contact : '';
   const isEmail = contactStr.includes('@');
-  const { completeOnboarding, setDisplayName, displayName, soulSyncBlocked } = useApp();
+  const { completeOnboarding, setDisplayName, displayName } = useApp();
   const toast = useToast();
   const [code, setCode] = useState('');
   const [error, setError] = useState(false);
@@ -42,8 +42,9 @@ export default function VerifyScreen() {
       setDisplayName('Robert Fox');
     }
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
-  }, [completeOnboarding, displayName, mode, router, setDisplayName, soulSyncBlocked]);
+    // OTP stays on verify; guidelines then Core Sync / rooms
+    router.replace('/onboarding/guidelines');
+  }, [completeOnboarding, displayName, mode, router, setDisplayName]);
 
   const onVerify = () => {
     if (code.length < 6) return;

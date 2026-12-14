@@ -628,7 +628,7 @@
     "duration": {
       "instant": 90,
       "fast": 160,
-      "base": 240,
+      "base": 200,
       "slow": 360,
       "slower": 520
     },

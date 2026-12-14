@@ -187,6 +187,7 @@ export default function KarmaFeedback() {
             <PressableScale
               key={value}
               onPress={() => setQuick(value)}
+              haptic="selection"
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={QUICK_REFLECTION_LABELS[value]}

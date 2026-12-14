@@ -42,6 +42,7 @@ export function CallDock({ micOn, cameraOn, handRaised, onMic, onCamera, onHand,
             size={56}
             accessibilityLabel={micOn ? 'Mute' : 'Unmute'}
             active={!micOn}
+            haptic="medium"
             onPress={onMic}
           />
           <IconButton

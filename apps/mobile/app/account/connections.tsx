@@ -27,7 +27,7 @@ export default function ConnectionsScreen() {
     <Screen title="Connections" header="large" back>
       {rows.length === 0 ? (
         <EmptyState
-          illustration="rooms"
+          illustration="connections"
           title="No connections yet"
           body="People you meet in rooms can stay in touch."
           actionLabel="Browse rooms"

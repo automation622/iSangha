@@ -42,6 +42,7 @@ function RootStack() {
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="onboarding/splash" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="onboarding/intro" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="onboarding/guidelines" options={{ gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="rooms/waiting" options={{ animation: 'fade' }} />
         <Stack.Screen name="rooms/call" options={{ animation: 'fade', gestureEnabled: false }} />

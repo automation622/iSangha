@@ -28,6 +28,7 @@ export function PressableScale({
   const scale = useSharedValue(1);
   const [focused, setFocused] = useState(false);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  // press spring (~180–200ms settle); skipped entirely when reduceMotion is on
   const spring = motion.spring.press;
   return (
     <AnimatedPressable

@@ -24,6 +24,10 @@ import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { roomToMatchable } from '../../lib/matching';
 
+/**
+ * Rooms list: Skeleton while `loading`, EmptyState when filtered lists are empty.
+ * No separate ErrorState — Screen `refreshable` pull-to-refresh retries via AppContext.refresh.
+ */
 export default function RoomsHome() {
   const router = useRouter();
   const toast = useToast();

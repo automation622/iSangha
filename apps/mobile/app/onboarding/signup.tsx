@@ -9,7 +9,7 @@ import { useApp } from '../../lib/AppContext';
 
 export default function SignupScreen() {
   const router = useRouter();
-  const { setDisplayName, completeOnboarding, soulSyncBlocked } = useApp();
+  const { setDisplayName, completeOnboarding } = useApp();
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
   const [agree, setAgree] = useState(false);
@@ -20,7 +20,7 @@ export default function SignupScreen() {
 
   const afterSocial = () => {
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
+    router.replace('/onboarding/guidelines');
   };
 
   return (

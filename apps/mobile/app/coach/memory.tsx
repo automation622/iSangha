@@ -42,7 +42,7 @@ export default function CoachMemoryScreen() {
       >
         {sorted.length === 0 ? (
           <EmptyState
-            illustration="rooms"
+            illustration="coach"
             title="Nothing remembered"
             body="Check-ins and chats can leave soft notes here. They’re only on this device, and you can clear them anytime."
           />
