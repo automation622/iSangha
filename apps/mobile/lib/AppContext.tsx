@@ -206,6 +206,15 @@ export type AppContextValue = {
   courseProgress: (courseId: string) => number;
   roomReminders: Set<string>;
   toggleRoomReminder: (roomId: string) => boolean;
+  /** Local-only reminders for practitioner sessions (mirrors roomReminders). */
+  practitionerReminders: Set<string>;
+  togglePractitionerReminder: (practitionerId: string) => boolean;
+  /**
+   * Mock monthly support flag (Phase 1.7). Unlock nothing / no profile badge (D8).
+   * Only the Support iSangha screen should read this.
+   */
+  isSupporter: boolean;
+  setSupporterMock: (value: true) => void;
   getRoom: (roomId: string | undefined) => Room | undefined;
   getUser: (userId: string) => User;
   checkJoinGate: (
@@ -346,6 +355,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
   const [roomReminders, setRoomReminders] = useState(new Set<string>());
+  const [practitionerReminders, setPractitionerReminders] = useState(new Set<string>());
+  const [isSupporter, setIsSupporter] = useState(false);
   const [comments, setComments] = useState<Record<string, FeedComment[]>>(() =>
     seedComments.reduce<Record<string, FeedComment[]>>((acc, c) => {
       acc[c.postId] = [...(acc[c.postId] ?? []), c];
@@ -518,6 +529,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setMoodCheckIns([]);
     setCoachMessages([]);
     setCoachMemory(seedCoachMemory());
+    setPractitionerReminders(new Set());
+    setIsSupporter(false);
     await clearMockSession();
   }, []);
 
@@ -936,6 +949,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           return n;
         });
         return next;
+      },
+      practitionerReminders,
+      togglePractitionerReminder: (practitionerId) => {
+        let next = false;
+        setPractitionerReminders((prev) => {
+          const n = new Set(prev);
+          if (n.has(practitionerId)) n.delete(practitionerId);
+          else {
+            n.add(practitionerId);
+            next = true;
+          }
+          return n;
+        });
+        return next;
+      },
+      isSupporter,
+      setSupporterMock: (value) => {
+        if (value === true) setIsSupporter(true);
       },
       getRoom: (roomId) => (roomId ? rooms.find((r) => r.id === roomId) : undefined),
       getUser: (userId) => seedUsers.find((u) => u.id === userId) ?? { id: userId, name: 'Member' },
@@ -1471,6 +1502,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       coursesCompleted,
       practicesCompleted,
       roomReminders,
+      practitionerReminders,
+      isSupporter,
       comments,
       pollVotes,
       bio,

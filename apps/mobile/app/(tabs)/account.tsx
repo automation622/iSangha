@@ -114,6 +114,11 @@ export default function AccountTab() {
         <ListGroup title="Practice and community">
           <ListRow title="Practices" leading="leaf-outline" onPress={() => router.push('/practices')} />
           <ListRow title="Courses" leading="book-outline" onPress={() => router.push('/courses')} />
+          <ListRow
+            title="Practitioners"
+            leading="flower-outline"
+            onPress={() => router.push('/practitioners')}
+          />
           <ListRow title="My rooms" leading="people-outline" onPress={() => router.push('/rooms/my')} />
           <ListRow title="My posts" leading="document-text-outline" onPress={() => router.push('/feeds/my')} />
         </ListGroup>
@@ -125,6 +130,11 @@ export default function AccountTab() {
             onPress={() => router.push('/account/verify-identity')}
           />
           <ListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
+          <ListRow
+            title="Support iSangha"
+            leading="heart-outline"
+            onPress={() => router.push('/account/support')}
+          />
           <ListRow
             title="Crisis resources"
             leading="heart-circle-outline"

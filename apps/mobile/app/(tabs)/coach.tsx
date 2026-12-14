@@ -188,13 +188,7 @@ export default function CoachTab() {
           <SecondaryButton
             title="Meet Priya"
             fullWidth
-            onPress={() => {
-              try {
-                router.push('/practitioners/pr-priya');
-              } catch {
-                toast.show({ title: "Priya's page is coming soon", tone: 'neutral' });
-              }
-            }}
+            onPress={() => router.push('/practitioners/pr-priya')}
           />
         ) : null}
       </Screen>
