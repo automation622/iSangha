@@ -423,19 +423,40 @@ await wait(1400);
 }
 
 async function openMeConnections() {
-  const meTab = page.getByRole('tab', { name: /^Me$/i }).first();
-  if (await meTab.isVisible().catch(() => false)) {
-    await meTab.click({ force: true });
-    await page.waitForURL(/account/, { timeout: 10_000 }).catch(() => {});
-    await wait(900);
-  } else {
-    await softGoto('/account', { readyText: /quiet-river|Connections|YOUR JOURNEY/i });
-    await wait(500);
+  for (let i = 0; i < 35; i++) {
+    const celebrating = await page
+      .getByText(/\+25 karma|caring for your circle/i)
+      .locator('visible=true')
+      .first()
+      .isVisible()
+      .catch(() => false);
+    if (!celebrating) break;
+    await wait(300);
   }
-  const connRow = page.getByText('Connections', { exact: true }).first();
-  await connRow.waitFor({ state: 'visible', timeout: 10_000 });
-  await connRow.click({ force: true });
-  await page.waitForURL(/connections/, { timeout: 10_000 }).catch(() => {});
+  const meTab = page.getByRole('tab', { name: /^Me$/i }).locator('visible=true').first();
+  if (await meTab.isVisible().catch(() => false)) {
+    await meTab.tap({ force: true });
+    await wait(1200);
+  }
+  const onAccount = await page
+    .getByText(/Your journey/i)
+    .locator('visible=true')
+    .first()
+    .isVisible()
+    .catch(() => false);
+  if (!onAccount) {
+    await softGoto('/account', { readyText: /Your journey|Connections/i, timeout: 15_000 });
+  }
+  const connRow = page
+    .getByRole('button', { name: 'Connections', exact: true })
+    .locator('visible=true')
+    .first();
+  if (await connRow.isVisible().catch(() => false)) {
+    await tapLoc(connRow, 650);
+    await page.waitForURL(/connections/, { timeout: 12_000 }).catch(() => {});
+  } else {
+    await softGoto('/account/connections', { readyText: /Sam Rivera|No connections|Connected after/i });
+  }
   await wait(800);
 }
 
