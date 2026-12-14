@@ -85,9 +85,11 @@ export function formatPercent(value01: number): string {
 }
 
 export function maskContact(contact: string): string {
-  const t = contact.trim();
+  // Strip trailing punctuation so verify copy never shows "ri•••@example.com,"
+  const t = contact.trim().replace(/[,;:\s]+$/g, '');
   if (t.includes('@')) {
-    const [user, domain] = t.split('@');
+    const [user, domainRaw] = t.split('@');
+    const domain = (domainRaw ?? '').replace(/[,;:\s]+$/g, '');
     const vis = user.slice(0, 2);
     return `${vis}${'\u2022'.repeat(3)}@${domain}`;
   }

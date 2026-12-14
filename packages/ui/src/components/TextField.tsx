@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import {
+  Platform,
   TextInput,
   View,
   type TextInputProps,
@@ -43,6 +44,8 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
     style,
     maxLength,
     value,
+    onFocus,
+    onChangeText,
     ...rest
   },
   ref,
@@ -89,17 +92,38 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           style={[
             {
               flex: 1,
+              minWidth: 0,
+              width: '100%',
+              // Prevent RN-web from scrolling the caret such that leading chars clip.
+              ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
               fontFamily: 'Barlow_400Regular',
               fontSize: 16,
               color: colors.text as string,
             },
             style,
           ]}
+          {...rest}
+          // Keep the start of long typed values visible while editing.
+          onFocus={(e) => {
+            onFocus?.(e);
+            if (Platform.OS === 'web') {
+              const node = e?.nativeEvent?.target as HTMLInputElement | undefined;
+              if (node && typeof node.scrollLeft === 'number') node.scrollLeft = 0;
+            }
+          }}
+          onChangeText={(text) => {
+            onChangeText?.(text);
+            if (Platform.OS === 'web' && typeof document !== 'undefined') {
+              requestAnimationFrame(() => {
+                const el = document.activeElement as HTMLInputElement | null;
+                if (el && typeof el.scrollLeft === 'number') el.scrollLeft = 0;
+              });
+            }
+          }}
           multiline={multiline}
           maxLength={maxLength}
           accessibilityLabel={hideLabel ? label : undefined}
           accessibilityInvalid={!!error}
-          {...rest}
         />
         {trailing}
       </View>

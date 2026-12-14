@@ -65,8 +65,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           pointerEvents="box-none"
           style={{
             position: 'absolute',
-            // Web often reports insets.top=0; keep clear of status bar / notch.
-            top: Math.max(insets.top, Platform.OS === 'web' ? 44 : 12) + 10,
+            // Match in-call banners: clear status bar / notch (web fallback 59).
+            top: Math.max(insets.top, Platform.OS === 'web' ? 59 : 12) + 8,
             left: 16,
             right: 16,
             maxWidth: 398,

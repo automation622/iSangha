@@ -11,6 +11,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { LogBox, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider } from '../lib/AppContext';
 import { ThemeProvider, useTheme } from '../lib/theme';
@@ -20,6 +21,12 @@ import { ToastProvider } from '../components/shell/Toast';
 import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
 SplashScreen.preventAutoHideAsync();
+
+/** iPhone-like insets so web / Playwright toasts clear the status bar. */
+const WEB_SAFE_AREA = {
+  frame: { x: 0, y: 0, width: 402, height: 874 },
+  insets: { top: 59, left: 0, right: 0, bottom: 34 },
+};
 
 if (Platform.OS === 'web') {
   LogBox.ignoreLogs(['transform-origin', 'Transform origin', 'You are trying to set transformOrigin']);
@@ -76,18 +83,20 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
-      <ThemeProvider>
-        <AppProvider>
-          <NavThemeBridge>
-            <WebFrame>
-              <ToastProvider>
-                <RootStack />
-              </ToastProvider>
-            </WebFrame>
-          </NavThemeBridge>
-        </AppProvider>
-      </ThemeProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider initialMetrics={WEB_SAFE_AREA}>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
+        <ThemeProvider>
+          <AppProvider>
+            <NavThemeBridge>
+              <WebFrame>
+                <ToastProvider>
+                  <RootStack />
+                </ToastProvider>
+              </WebFrame>
+            </NavThemeBridge>
+          </AppProvider>
+        </ThemeProvider>
+      </GestureHandlerRootView>
+    </SafeAreaProvider>
   );
 }

@@ -17,7 +17,8 @@ const W = 402;
 const H = 874;
 const CAP_H = 140;
 const SCALE = 2;
-const XFADE = 0.28;
+// Short dissolve — avoid fadeblack (looks like empty frames between scenes).
+const XFADE = 0.18;
 
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
@@ -193,49 +194,55 @@ await page.evaluate(() => {
 await page.reload({ waitUntil: 'networkidle' });
 await wait(1400);
 
-// Intro value cards
+// Intro value cards — snap full sentences only (no mid-scroll frames)
 {
+  await page.getByText(/small, free space to be heard/i).first().waitFor({ state: 'visible', timeout: 15_000 });
   const b = await startBeat(
     'intro',
     'iSangha is a small, free space to be heard. No feeds, no followers, no swiping.',
   );
-  await wait(900);
-  for (let i = 0; i < 2; i++) {
-    await press('Continue', { exact: true, dwell: 850 }).catch(() => {});
-  }
-  await press(/Get started/, { dwell: 1000 });
-  await wait(500);
+  await wait(1400); // full first title card
+  await press('Continue', { exact: true, dwell: 200 });
+  await page.getByText(/Matched into capped rooms/i).first().waitFor({ state: 'visible', timeout: 5000 });
+  await wait(1400); // full second title card
+  await press('Continue', { exact: true, dwell: 200 });
+  await page.getByText(/Be seen, or just be heard/i).first().waitFor({ state: 'visible', timeout: 5000 });
+  await wait(1100);
+  await press(/Get started/, { dwell: 900 });
+  await page.getByText(/Create your account/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await endBeat(b);
 }
 
 // Alias quiet-river + OTP + guidelines
 {
-  const b = await startBeat('alias', 'You join under an alias. Real names stay private.');
   await page.getByText(/Create your account/i).first().waitFor({ state: 'visible', timeout: 10_000 });
+  const b = await startBeat('alias', 'You join under an alias. Real names stay private.');
   await fillPh('First and last name', 'quiet-river');
-  await wait(1100); // hold so alias typing is visible
+  await wait(900);
   await fillPh('you@example.com', 'riya@example.com');
-  await wait(400);
+  await wait(350);
   await page.getByText(/I'll be kind/i).first().click({ force: true });
   await wait(250);
-  await press('Continue', { exact: true, dwell: 900 });
+  await press('Continue', { exact: true, dwell: 800 });
+  await page.getByRole('textbox', { name: 'Verification code' }).waitFor({ state: 'visible', timeout: 10_000 });
+  await wait(500);
   await page.getByRole('textbox', { name: 'Verification code' }).fill('123456');
   await wait(350);
-  await press('Verify', { exact: true, dwell: 1200 });
-  await wait(600);
-  await press(/I agree/, { dwell: 1100 });
-  await wait(700);
+  await press('Verify', { exact: true, dwell: 1000 });
+  await page.getByText(/I agree/i).first().waitFor({ state: 'visible', timeout: 10_000 });
+  await wait(400);
+  await press(/I agree/, { dwell: 900 });
   await endBeat(b);
 }
 
-// Core Sync / Soul Sync
+// Soul Sync (UI label — caption matches UI, not "Core Sync")
 {
+  await page.getByText(/Soul Sync|Begin/i).first().waitFor({ state: 'visible', timeout: 12_000 }).catch(() => {});
   const b = await startBeat(
     'coresync',
     'Soul Sync asks a few honest questions so we can place you with people who get it.',
   );
-  await press('Begin', { exact: true, dwell: 900 }).catch(async () => {
-    // Already on questions if intro was skipped
+  await press('Begin', { exact: true, dwell: 800 }).catch(async () => {
     await wait(200);
   });
   const picks = [
@@ -273,14 +280,15 @@ await wait(1400);
     await tapLoc(next, 750);
     await wait(280);
   }
-  await wait(700);
-  await press(/Explore rooms/, { dwell: 1200 });
-  await wait(900);
+  await wait(500);
+  await press(/Explore rooms/, { dwell: 1000 });
+  await page.getByText(/Find my room/i).first().waitFor({ state: 'visible', timeout: 15_000 });
   await endBeat(b);
 }
 
 // Rooms — caption matches live %
 {
+  await page.getByText(/Find my room/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   let matchCaption =
     "Rooms are capped at five. You're matched in — Sangha Live shows your match.";
   const pct = await page.evaluate(() => {
@@ -292,60 +300,66 @@ await wait(1400);
     matchCaption = `Rooms are capped at five. You're matched in — Sangha Live shows a ${pct}% match.`;
   }
   const b = await startBeat('rooms', matchCaption);
-  await wait(3600);
+  await wait(2800);
   await endBeat(b);
 }
 
 // Call — join, mute, camera
 {
-  const b = await startBeat(
-    'call',
-    "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
-  );
-  await press('Find my room', { exact: true, dwell: 1000 });
+  await press('Find my room', { exact: true, dwell: 900 });
   const join = page.getByRole('button', { name: /Join now/ }).first();
   await join.waitFor({ state: 'visible', timeout: 18_000 });
   for (let i = 0; i < 50; i++) {
     if (!(await join.isDisabled())) break;
     await wait(200);
   }
-  await tapLoc(join, 1600);
-  await wait(900);
-  await press('Mute', { exact: true, dwell: 550 });
-  await press('Unmute', { exact: true, dwell: 550 });
-  await press('Camera', { exact: true, dwell: 800 });
-  await press('Camera', { exact: true, dwell: 700 });
-  await wait(900);
+  await tapLoc(join, 1400);
+  await page.getByText(/Sangha Live|LIVE/i).first().waitFor({ state: 'visible', timeout: 12_000 });
+  const b = await startBeat(
+    'call',
+    "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
+  );
+  await wait(700);
+  await press('Mute', { exact: true, dwell: 500 });
+  await press('Unmute', { exact: true, dwell: 500 });
+  await press('Camera', { exact: true, dwell: 650 });
+  await press('Camera', { exact: true, dwell: 600 });
+  await wait(700);
   await endBeat(b);
 }
 
 // In-call safety on Sam: warn 1 → 2 muted → 3 removed
 {
+  await page.getByText(/Sangha Live|LIVE/i).first().waitFor({ state: 'visible', timeout: 8000 });
   const b = await startBeat(
     'safety',
     "Safety listening flags abuse. Three warnings and you're out of the room.",
   );
   await demo('warn1');
   await page.getByText(/warning 1 of 3/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2800);
+  await wait(2200);
   await demo('warn2');
   await page.getByText(/warning 2 of 3|mic is muted/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2800);
+  await wait(2200);
   await demo('warn3');
   await page.getByText(/was removed/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(3000);
+  await wait(2200);
   await endBeat(b);
 }
 
 // Reflection USP — Stay in touch with Sam
 {
+  await press('Leave', { exact: true, dwell: 500 });
+  await press(/Leave and reflect/, { dwell: 1000 });
+  await page.getByRole('button', { name: 'Felt safe', exact: true }).first().waitFor({
+    state: 'visible',
+    timeout: 15_000,
+  });
   const b = await startBeat(
     'reflection',
     "Before your next room, you reflect on everyone you met — yourself included. One tap each. That loop is iSangha's USP.",
   );
-  await press('Leave', { exact: true, dwell: 600 });
-  await press(/Leave and reflect/, { dwell: 1200 });
-  await wait(700);
+  await wait(400);
   for (let i = 0; i < 8; i++) {
     const heading = await page.evaluate(() => document.body.innerText.slice(0, 600));
     const felt = page.getByRole('button', { name: 'Felt safe', exact: true }).first();
@@ -383,14 +397,13 @@ await wait(1400);
     if (await next.isVisible().catch(() => false)) await tapLoc(next, 750);
     await wait(350);
   }
-  await wait(900);
+  await wait(500);
   // Karma celebration is a Modal — wait for it to auto-dismiss before tabs are usable.
   for (let i = 0; i < 20; i++) {
     const celebrating = await page.getByText(/\+25 karma|caring for your circle/i).isVisible().catch(() => false);
     if (!celebrating) break;
     await wait(300);
   }
-  await wait(400);
   await endBeat(b);
 }
 
@@ -413,10 +426,6 @@ async function openMeConnections() {
 
 // Me → Connections → chat with Sam
 {
-  const b = await startBeat(
-    'connections',
-    'No DMs from strangers, ever. Mutual Stay-in-touch unlocks a 1:1.',
-  );
   await openMeConnections();
   let empty = await page.getByText(/No connections yet/i).isVisible().catch(() => false);
   if (empty) {
@@ -471,85 +480,97 @@ async function openMeConnections() {
   });
   const row = page.getByText('Sam Rivera', { exact: true }).first();
   await row.waitFor({ state: 'visible', timeout: 12_000 });
-  await wait(3200);
-  await tapLoc(row, 1000);
+  const b = await startBeat(
+    'connections',
+    'No DMs from strangers, ever. Mutual Stay-in-touch unlocks a 1:1.',
+  );
+  await wait(1800);
+  await tapLoc(row, 800);
   const input = page.getByPlaceholder(/message|Write|Type|Share|mind/i).first();
   await input.waitFor({ state: 'visible', timeout: 8000 });
+  await wait(500);
+  await input.click();
+  await input.fill('');
+  // Type so leading chars stay visible (avoid fill() caret scroll clip)
+  await input.pressSequentially('Thank you for holding space today', { delay: 28 });
+  await page.evaluate(() => {
+    const el = document.activeElement;
+    if (el && 'scrollLeft' in el) el.scrollLeft = 0;
+  });
+  await wait(600);
+  await press(/Send/, { dwell: 900 });
+  await page.getByText(/Thank you for holding space today/i).first().waitFor({
+    state: 'visible',
+    timeout: 5000,
+  });
   await wait(1200);
-  await input.fill('Thank you for holding space today');
-  await wait(900);
-  await press(/Send/, { dwell: 1100 });
-  await wait(2200);
   await endBeat(b);
 }
 
-// Coach
+// Coach — real interaction only, max ~9s (no idle freeze)
 {
-  const b = await startBeat(
-    'coach',
-    'The coach remembers what you choose — and you can delete it anytime.',
-  );
-  // Prefer tab nav — avoid remount white flashes from full page.goto.
   await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
-  await wait(400);
+  await wait(300);
   const coachTab = page.getByRole('tab', { name: /^Coach$/i }).first();
   if (await coachTab.isVisible().catch(() => false)) {
     await coachTab.click({ force: true });
     await page.waitForURL(/coach/, { timeout: 10_000 }).catch(() => {});
-    await wait(1200);
   } else {
     await softGoto('/coach', { readyText: /How are you today/i });
   }
   await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(900);
-  for (let i = 0; i < 2; i++) {
-    await press(/Mood Low/, { dwell: 700 }).catch(async () => {
-      await pressText('Low', { exact: true, dwell: 700 });
-    });
-  }
-  await wait(1100);
-  await press(/What Coach remembers/, { dwell: 1500 }).catch(() => {});
+  await wait(350);
+  const b = await startBeat(
+    'coach',
+    'The coach remembers what you choose — and you can delete it anytime.',
+  );
+  await wait(400);
+  await press(/Mood Low/, { dwell: 550 }).catch(async () => {
+    await pressText('Low', { exact: true, dwell: 550 });
+  });
+  await page.getByText(/Logged|take it gently|Glad|Check-in/i).first().waitFor({
+    state: 'visible',
+    timeout: 4000,
+  }).catch(() => {});
+  await wait(700);
+  await press(/What Coach remembers/, { dwell: 700 }).catch(() => {});
+  await page.getByText(/Coach memory|Forget everything|Logged/i).first().waitFor({
+    state: 'visible',
+    timeout: 6000,
+  }).catch(() => {});
   await wait(1200);
   await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
-  await wait(800);
-  await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await press(/Meet Priya/, { dwell: 1200 }).catch(() => {});
-  await wait(1000);
+  await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+  await wait(500);
   await endBeat(b);
 }
 
-// Practitioner + dark
+// Practitioner + dark — caption starts only on practitioner screen
 {
+  await softGoto('/practitioners/pr-priya', { readyText: /Priya|Remind me|donation/i });
+  await wait(400);
   const b = await startBeat(
     'dark',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  if (!page.url().includes('practitioners')) {
-    await softGoto('/practitioners/pr-priya', { readyText: /Priya|Remind me|donation/i });
-  }
-  await wait(1400);
-  await press(/Remind me/, { dwell: 900 }).catch(() => {});
+  await wait(1100);
+  await press(/Remind me/, { dwell: 700 }).catch(() => {});
   await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
+  await wait(500);
+  await pressText('Dark', { exact: true, dwell: 1000 });
   await wait(900);
-  await pressText('Dark', { exact: true, dwell: 1400 });
-  await wait(1400);
   await endBeat(b);
 }
 
 // SOS full flow: crisis lines → Talk → countdown → Maya
 {
-  const b = await startBeat(
-    'sos',
-    'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
-  );
   await softGoto('/rooms', { readyText: /Find my room/i });
-  await wait(1600);
   await page.getByText(/Find my room/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(900);
+  await wait(500);
   await demo('sosArm');
   async function openSosSheet() {
     await page.getByLabel('SOS, get support now').first().click({ force: true });
-    await wait(1000);
+    await wait(800);
     if (!(await page.getByText(/You're not alone/i).first().isVisible().catch(() => false))) {
       await page.evaluate(() => {
         const b = [...document.querySelectorAll('button,[role=button]')].find(
@@ -557,13 +578,17 @@ async function openMeConnections() {
         );
         b?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       });
-      await wait(1000);
+      await wait(800);
     }
   }
   await openSosSheet();
   await page.getByText(/You're not alone/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByText(/Crisis lines/i).first().waitFor({ state: 'visible', timeout: 8000 });
-  await wait(3200); // hold on crisis lines
+  const b = await startBeat(
+    'sos',
+    'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
+  );
+  await wait(2200); // hold on crisis lines
   async function mouseClickRole(name) {
     const loc = page.getByRole('button', { name }).first();
     await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -571,47 +596,49 @@ async function openMeConnections() {
     const box = await loc.boundingBox();
     if (!box) throw new Error('no box for ' + name);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await wait(500);
+    await wait(400);
   }
   await mouseClickRole(/Talk to a listener now/i);
   for (let i = 0; i < 6; i++) {
     if (await page.getByText(/Connecting you to a listener/i).isVisible().catch(() => false)) break;
     await mouseClickRole(/Talk to a listener now/i).catch(() => {});
-    await wait(400);
+    await wait(350);
   }
   await page.getByText(/Connecting you to a listener/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(2800); // countdown visible
+  await wait(2000); // countdown visible
   try {
     await mouseClickRole(/listener answers now/i);
   } catch {
     await page.evaluate(() => window.__isanghaDemo?.setDemoSosForceAnswer?.(true));
-    await wait(900);
+    await wait(700);
   }
   await page.getByText(/is joining/i).first().waitFor({ state: 'visible', timeout: 12_000 });
-  await wait(4000); // Maya joining
+  await wait(2500); // Maya joining
   await mouseClickRole(/^Close$/i).catch(() => mouseClickRole(/I'm safe/i));
-  await wait(1000);
+  await wait(400);
   await endBeat(b);
 }
 
 // Support
 {
+  await softGoto('/account/support', { readyText: /Maybe later|99 cents|free/i });
+  await wait(400);
   const b = await startBeat(
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await softGoto('/account/support', { readyText: /Maybe later|99 cents|free/i });
-  await wait(2600);
-  await press(/Maybe later/, { dwell: 1000 }).catch(() => {});
-  await wait(1200);
+  await wait(1800);
+  await press(/Maybe later/, { dwell: 800 }).catch(() => {});
+  await wait(700);
   await endBeat(b);
 }
 
 // End on rooms
 {
-  const b = await startBeat('end', '');
   await softGoto('/rooms', { readyText: /Find my room/i });
-  await wait(3200);
+  await wait(300);
+  const b = await startBeat('end', '');
+  await wait(2200);
   await endBeat(b);
 }
 
@@ -627,15 +654,61 @@ execSync(`ffmpeg -y -i "${videoPath}" -c:v libx264 -pix_fmt yuv420p -an "${rawMp
   stdio: 'inherit',
 });
 
+/** Trim leading/trailing near-empty (black or white) frames from a phone clip. */
+function trimEmptyEnds(inClip, outClip) {
+  const py = path.join(WORK, `trim-${path.basename(inClip)}.py`);
+  fs.writeFileSync(
+    py,
+    `#!/usr/bin/env python3
+import subprocess, statistics, shutil, sys
+inp, outp = sys.argv[1], sys.argv[2]
+dur = float(subprocess.check_output([
+  'ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1', inp
+], text=True).strip())
+def sample(t):
+  raw = subprocess.check_output([
+    'ffmpeg','-v','error','-ss',f'{t:.2f}','-i',inp,'-frames:v','1',
+    '-vf','scale=48:64','-f','rawvideo','-pix_fmt','rgb24','pipe:1'
+  ])
+  means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
+  avg = sum(means)/len(means)
+  var = statistics.pvariance(means) if len(means)>1 else 0
+  # empty = near-black splash OR pure white flash
+  return (avg < 28 and var < 120) or (avg > 248 and var < 80)
+step = 0.05
+times = [round(i*step, 2) for i in range(0, int(dur/step))]
+if not times: times = [0.0]
+content = [t for t in times if not sample(t)]
+if not content:
+  shutil.copyfile(inp, outp); print('no content', inp); raise SystemExit(0)
+start = max(0.0, content[0])
+end = min(dur, content[-1] + step)
+length = max(0.6, end - start)
+subprocess.check_call([
+  'ffmpeg','-y','-ss',f'{start:.3f}','-i',inp,'-t',f'{length:.3f}',
+  '-c:v','libx264','-pix_fmt','yuv420p','-an', outp
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print(f'trim {inp}: {start:.2f}->{end:.2f} ({length:.2f}s)')
+`,
+  );
+  try {
+    execSync(`python3 "${py}" "${inClip}" "${outClip}"`, { stdio: 'inherit' });
+  } catch {
+    fs.copyFileSync(inClip, outClip);
+  }
+}
+
 const clipFiles = [];
 for (let i = 0; i < beats.length; i++) {
   const start = Math.max(0, beats[i].startOffset);
   const dur = Math.max(1.1, beats[i].elapsed);
+  const clipRaw = path.join(WORK, `clip-raw-${String(i + 1).padStart(2, '0')}.mp4`);
   const clip = path.join(WORK, `clip-${String(i + 1).padStart(2, '0')}.mp4`);
   execSync(
-    `ffmpeg -y -ss ${start.toFixed(3)} -i "${rawMp4}" -t ${dur.toFixed(3)} -c:v libx264 -pix_fmt yuv420p -an "${clip}"`,
+    `ffmpeg -y -ss ${start.toFixed(3)} -i "${rawMp4}" -t ${dur.toFixed(3)} -c:v libx264 -pix_fmt yuv420p -an "${clipRaw}"`,
     { stdio: 'inherit' },
   );
+  trimEmptyEnds(clipRaw, clip);
   const framed = path.join(WORK, `framed-${String(i + 1).padStart(2, '0')}.mp4`);
   const canvasH = H + CAP_H;
   let vf = `pad=${W}:${canvasH}:0:0:color=0x0A0F1E`;
@@ -664,8 +737,8 @@ if (clipFiles.length === 1) {
   for (let i = 1; i < clipFiles.length; i++) {
     offset += Math.max(0.15, durs[i - 1] - XFADE);
     const out = i === clipFiles.length - 1 ? '[vout]' : `[v${i}]`;
-    // fadeblack avoids blending through white during beat joins
-    filter += `${prev}[${i}:v]xfade=transition=fadeblack:duration=${XFADE}:offset=${offset.toFixed(3)}${out};`;
+    // Soft fade between ready scenes — no fadeblack empty frames.
+    filter += `${prev}[${i}:v]xfade=transition=fade:duration=${XFADE}:offset=${offset.toFixed(3)}${out};`;
     prev = out;
   }
   filter = filter.replace(/;$/, '');
@@ -673,104 +746,6 @@ if (clipFiles.length === 1) {
     `ffmpeg -y ${inputs} -filter_complex "${filter}" -map "[vout]" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "${OUT}"`,
     { stdio: 'inherit' },
   );
-}
-
-// Final pass: replace uniform blank-white phone regions with prior good frame.
-{
-  const scrubbedOut = path.join(WORK, 'final-scrubbed.mp4');
-  const scrubPy = path.join(WORK, 'final-scrub.py');
-  fs.writeFileSync(
-    scrubPy,
-    `#!/usr/bin/env python3
-import subprocess, statistics, tempfile, shutil
-from pathlib import Path
-inp = ${JSON.stringify(OUT)}
-outp = ${JSON.stringify(scrubbedOut)}
-phone_h = ${H * SCALE}
-w = ${W * SCALE}
-h = ${(H + CAP_H) * SCALE}
-dur = float(subprocess.check_output([
-  'ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1', inp
-], text=True).strip())
-# Sample every 0.1s to find blank ranges
-blanks = []
-t = 0.0
-while t < dur - 0.05:
-  raw = subprocess.check_output([
-    'ffmpeg','-v','error','-ss',f'{t:.2f}','-i',inp,'-frames:v','1',
-    '-vf',f'crop={w}:{phone_h}:0:0,scale=64:80','-f','rawvideo','-pix_fmt','rgb24','pipe:1'
-  ])
-  means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
-  avg = sum(means)/len(means)
-  var = statistics.pvariance(means) if len(means) > 1 else 0
-  if avg > 248 and var < 80:
-    blanks.append(round(t, 2))
-  t += 0.1
-print('blank samples', blanks)
-if not blanks:
-  shutil.copyfile(inp, outp)
-  raise SystemExit(0)
-# Expand contiguous blanks into ranges
-ranges = []
-start = blanks[0]
-prev = blanks[0]
-for b in blanks[1:]:
-  if b - prev <= 0.15:
-    prev = b
-  else:
-    ranges.append((max(0, start - 0.05), prev + 0.12))
-    start = prev = b
-ranges.append((max(0, start - 0.05), prev + 0.12))
-print('blank ranges', ranges)
-# Build filter: for each blank range, overlay a freeze of the frame just before
-work = Path(${JSON.stringify(WORK)}) / 'blank-fix'
-work.mkdir(exist_ok=True)
-# Extract freeze stills
-stills = []
-for i, (a, b) in enumerate(ranges):
-  still = work / f'still_{i}.png'
-  freeze_at = max(0, a - 0.08)
-  subprocess.check_call([
-    'ffmpeg','-y','-ss',f'{freeze_at:.2f}','-i',inp,'-frames:v','1', str(still)
-  ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-  # If freeze itself blank, use dark splash + caption from current
-  raw = subprocess.check_output([
-    'ffmpeg','-v','error','-i',str(still),'-vf',f'crop={w}:{phone_h}:0:0,scale=64:80',
-    '-f','rawvideo','-pix_fmt','rgb24','pipe:1'
-  ])
-  means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
-  avg = sum(means)/len(means); var = statistics.pvariance(means)
-  if avg > 248 and var < 80:
-    dark = work / f'dark_{i}.png'
-    subprocess.check_call([
-      'ffmpeg','-y','-f','lavfi','-i',f'color=c=0x070B16:s={w}x{phone_h}:d=0.04',
-      '-i',str(still),
-      '-filter_complex',f'[1:v]crop={w}:{h-phone_h}:0:{phone_h}[cap];[0:v][cap]vstack',
-      str(dark)
-    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    still = dark
-  stills.append((a, b, still))
-
-# Chain overlays with enable=between
-inp_args = ['-i', inp]
-fc = []
-for i, (a, b, still) in enumerate(stills):
-  inp_args += ['-loop','1','-t',f'{dur:.2f}','-i',str(still)]
-  prev = '[0:v]' if i == 0 else f'[o{i-1}]'
-  out = '[vout]' if i == len(stills) - 1 else f'[o{i}]'
-  fc.append(f"{prev}[{i+1}:v]overlay=0:0:enable='between(t,{a:.2f},{b:.2f})'{out}")
-cmd = ['ffmpeg','-y', *inp_args, '-filter_complex', ';'.join(fc), '-map','[vout]',
-       '-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart', outp]
-subprocess.check_call(cmd)
-print('wrote scrubbed', outp)
-`,
-  );
-  try {
-    execSync(`python3 "${scrubPy}"`, { stdio: 'inherit' });
-    fs.copyFileSync(scrubbedOut, OUT);
-  } catch (e) {
-    log('final scrub skipped', String(e).slice(0, 160));
-  }
 }
 
 const finalDur = execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${OUT}"`)

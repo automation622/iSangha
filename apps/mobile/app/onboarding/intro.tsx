@@ -54,7 +54,8 @@ export default function IntroScreen() {
   const onPrimary = () => {
     if (index < slides.length - 1) {
       const next = index + 1;
-      scrollRef.current?.scrollTo({ x: next * width, animated: true });
+      // Snap without mid-scroll frames so titles never clip mid-sentence on video.
+      scrollRef.current?.scrollTo({ x: next * width, animated: false });
       setIndex(next);
     } else {
       router.push('/onboarding/signup');
