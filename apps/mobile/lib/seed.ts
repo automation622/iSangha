@@ -97,6 +97,8 @@ export const soulSyncQuestions = [
   { id: 'q3', text: 'When are you usually free?', type: 'chips' },
   { id: 'q4', text: 'How important is same-gender matching?', type: 'scale' },
   { id: 'q5', text: 'Which topics feel comfortable to share?', type: 'chips' },
+  { id: 'language', text: 'Preferred language', type: 'chips' },
+  { id: 'ageGroup', text: 'Your age group', type: 'chips' },
 ];
 
 export const emptyKarma = (): Record<KarmaDimension, number> => ({

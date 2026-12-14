@@ -1,7 +1,17 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { GlassCard, IconButton, ListGroup, ListRow, SectionHeader, SkeletonCard, Text } from '@isangha/ui';
+import {
+  GlassCard,
+  IconButton,
+  ListGroup,
+  ListRow,
+  PrimaryButton,
+  SectionHeader,
+  SkeletonCard,
+  Text,
+} from '@isangha/ui';
+import { pickBestRoom } from '@isangha/shared';
 import { Screen } from '../../components/Screen';
 import { GateBanner } from '../../components/home/GateBanner';
 import { RoomCard } from '../../components/rooms/RoomCard';
@@ -10,20 +20,47 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/shell/Toast';
 import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
+import { roomToMatchable } from '../../lib/matching';
 
 export default function RoomsHome() {
   const router = useRouter();
   const toast = useToast();
   const [filter, setFilter] = useState<RoomFilterId>('All');
-  const { rooms, loading, getUser, roomReminders, toggleRoomReminder } = useApp();
+  const {
+    rooms,
+    loading,
+    getUser,
+    roomReminders,
+    toggleRoomReminder,
+    matchForRoom,
+    coreSyncAnswers,
+    soulSyncBlocked,
+    pendingFeedbackSession,
+  } = useApp();
+
+  const matchById = useMemo(() => {
+    const map = new Map<string, { percent: number; why: string }>();
+    for (const room of rooms) {
+      const match = matchForRoom(room.id);
+      if (match) map.set(room.id, { percent: match.percent, why: match.why });
+    }
+    return map;
+  }, [rooms, matchForRoom]);
 
   const filtered = useMemo(() => {
-    const list = rooms.filter((r) => matchesRoomFilter(r, filter));
+    const list = rooms.filter((r) => {
+      const livePercent = matchById.get(r.id)?.percent ?? r.matchPercent;
+      return matchesRoomFilter({ ...r, matchPercent: livePercent }, filter);
+    });
     if (filter === 'for-you') {
-      return [...list].sort((a, b) => (b.matchPercent ?? 0) - (a.matchPercent ?? 0));
+      return [...list].sort((a, b) => {
+        const pa = matchById.get(a.id)?.percent ?? a.matchPercent ?? 0;
+        const pb = matchById.get(b.id)?.percent ?? b.matchPercent ?? 0;
+        return pb - pa;
+      });
     }
     return list;
-  }, [rooms, filter]);
+  }, [rooms, filter, matchById]);
 
   const live = filtered.filter((r) => r.isLive);
   const upcoming = filtered.filter((r) => !r.isLive);
@@ -33,6 +70,35 @@ export default function RoomsHome() {
   ).length;
 
   const topicLabel = filter !== 'All' && filter !== 'for-you' ? filter : 'live';
+
+  const findMyRoom = () => {
+    if (soulSyncBlocked) {
+      router.push('/soul-sync');
+      return;
+    }
+    if (pendingFeedbackSession) {
+      router.push('/karma/feedback');
+      return;
+    }
+    const best = pickBestRoom(
+      coreSyncAnswers,
+      rooms.map(roomToMatchable),
+    );
+    if (!best) {
+      toast.show({ title: 'No matching room right now', tone: 'neutral' });
+      return;
+    }
+    const room = rooms.find((r) => r.id === best.room.id);
+    if (!room) {
+      toast.show({ title: 'No matching room right now', tone: 'neutral' });
+      return;
+    }
+    if (room.isLive) {
+      router.push(`/rooms/waiting?roomId=${room.id}`);
+    } else {
+      router.push(`/rooms/${room.id}`);
+    }
+  };
 
   return (
     <Screen
@@ -74,6 +140,15 @@ export default function RoomsHome() {
         ))}
       </View>
 
+      <PrimaryButton
+        title="Find my room"
+        icon="sparkles-outline"
+        size="lg"
+        fullWidth
+        onPress={findMyRoom}
+        style={{ marginTop: 8 }}
+      />
+
       <RoomFilters value={filter} onChange={setFilter} />
 
       <SectionHeader title="Live now" count={live.length} />
@@ -93,15 +168,20 @@ export default function RoomsHome() {
         />
       ) : (
         <View style={{ gap: 12 }}>
-          {live.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              variant="live"
-              getUser={getUser}
-              onPress={() => router.push(`/rooms/${room.id}`)}
-            />
-          ))}
+          {live.map((room) => {
+            const match = matchById.get(room.id);
+            return (
+              <RoomCard
+                key={room.id}
+                room={room}
+                variant="live"
+                getUser={getUser}
+                matchPercent={match?.percent}
+                matchWhy={match?.why}
+                onPress={() => router.push(`/rooms/${room.id}`)}
+              />
+            );
+          })}
         </View>
       )}
 
@@ -119,23 +199,28 @@ export default function RoomsHome() {
         />
       ) : (
         <View style={{ gap: 12 }}>
-          {upcoming.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              variant="upcoming"
-              getUser={getUser}
-              reminderOn={roomReminders.has(room.id)}
-              onToggleReminder={() => {
-                const on = toggleRoomReminder(room.id);
-                toast.show({
-                  title: on ? "We'll remind you before it starts" : 'Reminder removed',
-                  tone: 'neutral',
-                });
-              }}
-              onPress={() => router.push(`/rooms/${room.id}`)}
-            />
-          ))}
+          {upcoming.map((room) => {
+            const match = matchById.get(room.id);
+            return (
+              <RoomCard
+                key={room.id}
+                room={room}
+                variant="upcoming"
+                getUser={getUser}
+                matchPercent={match?.percent}
+                matchWhy={match?.why}
+                reminderOn={roomReminders.has(room.id)}
+                onToggleReminder={() => {
+                  const on = toggleRoomReminder(room.id);
+                  toast.show({
+                    title: on ? "We'll remind you before it starts" : 'Reminder removed',
+                    tone: 'neutral',
+                  });
+                }}
+                onPress={() => router.push(`/rooms/${room.id}`)}
+              />
+            );
+          })}
         </View>
       )}
 

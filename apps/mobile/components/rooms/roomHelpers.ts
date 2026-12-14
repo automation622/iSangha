@@ -64,8 +64,10 @@ export function scheduledWithDuration(room: Room): string {
   return `${when} · ${durationLabel(room)}`;
 }
 
-export function matchLabel(room: Room): string {
-  return `${room.matchPercent ?? 70}% match`;
+export function matchLabel(room: Room, percentOverride?: number, matchWhy?: string): string {
+  if (matchWhy) return matchWhy;
+  const percent = percentOverride ?? room.matchPercent ?? 70;
+  return `${percent}% match`;
 }
 
 export function recurrenceLabel(room: Room): string | null {

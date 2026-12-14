@@ -2,7 +2,7 @@ import type { IconName } from '@isangha/ui';
 
 export type SoulSyncOption = { label: string; description?: string; icon?: IconName };
 export type SoulSyncQuestionConfig = {
-  id: 'q1' | 'q2' | 'q3' | 'q4' | 'q5';
+  id: 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'language' | 'ageGroup';
   title: string;
   helper: string;
   display: 'chips' | 'cards' | 'scale';
@@ -66,6 +66,24 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
     multi: true,
     required: false,
     options: ['Relationships', 'Work', 'Health', 'Family', 'Spirituality'].map((label) => ({ label })),
+  },
+  {
+    id: 'language',
+    title: 'Preferred language',
+    helper: 'Rooms will match this language when possible.',
+    display: 'chips',
+    multi: false,
+    required: true,
+    options: ['English', 'Hindi', 'Spanish'].map((label) => ({ label })),
+  },
+  {
+    id: 'ageGroup',
+    title: 'Your age group',
+    helper: 'Helps us suggest circles that feel peer-aligned.',
+    display: 'chips',
+    multi: false,
+    required: true,
+    options: ['18–24', '25–34', '35–44', '45–54', '55+'].map((label) => ({ label })),
   },
 ];
 

@@ -24,6 +24,8 @@ export const DEMO_SOUL_SYNC_ANSWERS: Record<string, string> = {
   q3: 'Evenings',
   q4: 'Important',
   q5: 'Spirituality',
+  language: 'English',
+  ageGroup: '25–34',
 };
 
 function daysAgo(n: number) {

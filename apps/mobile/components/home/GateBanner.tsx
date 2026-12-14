@@ -20,7 +20,7 @@ export function GateBanner() {
     return (
       <Banner
         tone="info"
-        title="Finish Soul Sync to join rooms"
+        title="Finish Core Sync to join rooms"
         message="A few answers help us match you safely."
         actionLabel="Continue"
         onAction={() => router.push('/soul-sync')}

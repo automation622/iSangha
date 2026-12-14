@@ -41,6 +41,8 @@ export interface RoomCardProps {
   hostLabel?: string;
   action?: React.ReactNode;
   getUser: (id: string) => { id: string; name: string };
+  matchPercent?: number;
+  matchWhy?: string;
 }
 
 export function RoomCard({
@@ -52,6 +54,8 @@ export function RoomCard({
   hostLabel,
   action,
   getUser,
+  matchPercent,
+  matchWhy,
 }: RoomCardProps) {
   const { colors, categoryCover, radius } = useTheme();
   const cover = room.coverVariant ?? categoryCoverVariant(room.category, categoryCover);
@@ -78,6 +82,7 @@ export function RoomCard({
 
   if (variant === 'upcoming') {
     const recur = recurrenceLabel(room);
+    const upcomingBadge = matchLabel(room, matchPercent);
     return (
       <GlassCard padding={16}>
         <Pressable
@@ -97,7 +102,17 @@ export function RoomCard({
                 {scheduledWithDuration(room)}
               </Text>
             </View>
-            {recur ? <Badge label={recur} size="sm" icon="repeat" tone="accent" /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              {recur ? <Badge label={recur} size="sm" icon="repeat" tone="accent" /> : null}
+              {(matchPercent != null || room.matchPercent != null) ? (
+                <Badge tone="accent" size="sm" icon="sparkles-outline" label={upcomingBadge} />
+              ) : null}
+            </View>
+            {matchWhy ? (
+              <Text variant="caption" tone="tertiary" numberOfLines={2}>
+                {matchWhy}
+              </Text>
+            ) : null}
           </View>
         </Pressable>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 8 }}>
@@ -134,7 +149,9 @@ export function RoomCard({
   const tags = room.tags ?? [];
   const shown = tags.slice(0, 3);
   const extra = tags.length - shown.length;
-  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats taken. ${room.matchPercent ?? 70} percent match.`;
+  const resolvedPercent = matchPercent ?? room.matchPercent ?? 70;
+  const badgeLabel = matchLabel(room, matchPercent);
+  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats taken. ${resolvedPercent} percent match.`;
 
   return (
     <GlassCard
@@ -150,7 +167,14 @@ export function RoomCard({
           {formatStartedAgo(room)}
         </Text>
         <View style={{ flex: 1 }} />
-        <Badge tone="accent" size="sm" icon="sparkles-outline" label={matchLabel(room)} />
+        <View style={{ alignItems: 'flex-end', maxWidth: '55%' }}>
+          <Badge tone="accent" size="sm" icon="sparkles-outline" label={badgeLabel} />
+          {matchWhy ? (
+            <Text variant="caption" tone="tertiary" numberOfLines={2} style={{ marginTop: 4, textAlign: 'right' }}>
+              {matchWhy}
+            </Text>
+          ) : null}
+        </View>
       </View>
       <Text variant="title3" numberOfLines={2}>
         {room.title}

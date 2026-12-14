@@ -3,19 +3,22 @@ import {
   achievementScoreFromPeerRatings,
   canJoinRoom,
   compareSelfVsOthers,
+  coreSyncFromLegacyAnswers,
   evaluateAchievements,
+  isCoreSyncComplete,
   isKarmaFeedbackComplete,
   isSameRatingBlocked,
-  isSoulSyncBlocker,
   KARMA_POINT_VALUES,
   ledgerBalance,
   periodToMs,
   soulSyncCompletionPercent,
   type AchievementId,
+  type CoreSyncAnswers,
   type KarmaLedgerEntry,
   type KarmaPointReason,
   type KarmaRating,
   type KarmaScores,
+  type RoomMatch,
 } from '@isangha/shared';
 import { karmaDimensionLabels, karmaDimensions, type KarmaDimension } from '@isangha/design-tokens';
 import { seedCourses, seedPracticePrograms, type Course, type PracticeProgram } from './content';
@@ -39,6 +42,7 @@ import {
   DEMO_COMPLETED_PRACTICE_DAYS,
   DEMO_PRACTICE_STREAK,
 } from './demoSeed';
+import { matchRooms } from './matching';
 import { clearMockSession, loadMockSession, saveMockSession } from './mockSession';
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
@@ -77,6 +81,9 @@ export type AppContextValue = {
   answerSoulSync: (q: string, v: string) => void;
   soulSyncPercent: number;
   soulSyncBlocked: boolean;
+  coreSyncAnswers: CoreSyncAnswers;
+  roomMatches: Array<{ room: Room; match: RoomMatch }>;
+  matchForRoom: (roomId: string) => RoomMatch | undefined;
   joinRoom: (roomId: string) => { ok: boolean; reason?: string };
   startMockCall: (roomId: string, asHost: boolean) => void;
   endCall: () => void;
@@ -249,7 +256,19 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     Object.keys(soulSyncAnswers).length,
     soulSyncQuestions.length,
   );
-  const soulSyncBlocked = isSoulSyncBlocker(Object.keys(soulSyncAnswers).length, 3);
+  const coreSyncAnswers = useMemo(
+    () => coreSyncFromLegacyAnswers(soulSyncAnswers),
+    [soulSyncAnswers],
+  );
+  const soulSyncBlocked = !isCoreSyncComplete(coreSyncAnswers);
+  const roomMatches = useMemo(
+    () => matchRooms(coreSyncAnswers, rooms),
+    [coreSyncAnswers, rooms],
+  );
+  const matchForRoom = useCallback(
+    (roomId: string) => roomMatches.find((x) => x.room.id === roomId)?.match,
+    [roomMatches],
+  );
 
   const award = (reason: KarmaPointReason, referenceId?: string) => {
     setKarmaLedger((prev) => [...prev, makeLedger('u1', reason, referenceId)]);
@@ -368,6 +387,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSoulSyncAnswers((prev) => ({ ...prev, [questionId]: val })),
       soulSyncPercent,
       soulSyncBlocked,
+      coreSyncAnswers,
+      roomMatches,
+      matchForRoom,
       joinRoom: (roomId) => {
         if (soulSyncBlocked) return { ok: false, reason: 'soul_sync' };
         if (pendingFeedbackSession) {
@@ -696,6 +718,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       soulSyncAnswers,
       soulSyncPercent,
       soulSyncBlocked,
+      coreSyncAnswers,
+      roomMatches,
+      matchForRoom,
       rooms,
       feeds,
       loading,
