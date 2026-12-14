@@ -12,7 +12,7 @@ export function seatsTaken(room: Room): number {
 }
 
 export function seatsLeft(room: Room): number {
-  const cap = room.capacity ?? 6;
+  const cap = room.capacity ?? 5;
   return Math.max(0, cap - seatsTaken(room));
 }
 
@@ -36,7 +36,7 @@ export function formatStartedAgo(room: Room): string {
 
 export function liveMeta(room: Room): string {
   const taken = seatsTaken(room);
-  const cap = room.capacity ?? 6;
+  const cap = room.capacity ?? 5;
   return `Live now · ${taken} of ${cap}`;
 }
 

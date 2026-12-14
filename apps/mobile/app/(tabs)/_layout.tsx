@@ -15,10 +15,11 @@ export default function TabsLayout() {
         sceneStyle: { backgroundColor: colors.bg as string },
       }}
     >
-      <Tabs.Screen name="home" options={{ title: 'Home' }} />
       <Tabs.Screen name="rooms" options={{ title: 'Rooms' }} />
-      <Tabs.Screen name="feeds" options={{ title: 'Feeds' }} />
-      <Tabs.Screen name="account" options={{ title: 'Account' }} />
+      <Tabs.Screen name="coach" options={{ title: 'Coach' }} />
+      <Tabs.Screen name="account" options={{ title: 'Me' }} />
+      <Tabs.Screen name="home" options={{ href: null, title: 'Home' }} />
+      <Tabs.Screen name="feeds" options={{ href: null, title: 'Feeds' }} />
       <Tabs.Screen name="karma" options={{ href: null }} />
     </Tabs>
   );

@@ -142,7 +142,7 @@ export default function RoomDetail() {
   const isHost = room.hostId === CURRENT_USER_ID;
   const recur = recurrenceLabel(room);
   const taken = seatsTaken(room);
-  const cap = room.capacity ?? 6;
+  const cap = room.capacity ?? 5;
 
   const hero = (
     <View style={{ gap: 16, marginBottom: 4 }}>

@@ -45,6 +45,14 @@ export type FeedPost = {
 };
 export type FeedComment = { id: string; postId: string; authorId: string; body: string; createdAt: string };
 
+export type RoomHighlight = { id: string; roomId: string; body: string; topic: string };
+
+export const seedRoomHighlights: RoomHighlight[] = [
+  { id: 'h1', roomId: 'r1', body: 'Naming the worry out loud made it smaller.', topic: 'Anxiety' },
+  { id: 'h2', roomId: 'r2', body: 'Three slow breaths before speaking helped the circle settle.', topic: 'Stress' },
+  { id: 'h3', roomId: 'r4', body: 'Someone else feeling lonely made the night less heavy.', topic: 'Loneliness' },
+];
+
 export const seedUsers: User[] = [
   { id: 'u1', name: 'Robert Fox' },
   { id: 'u2', name: 'Wade Warren', verified: true },
@@ -57,12 +65,12 @@ export const seedUsers: User[] = [
 ];
 
 export const seedRooms: Room[] = [
-  { id: 'r1', title: 'Sangha Live: Anxiety Circle', category: 'Anxiety', isLive: true, isLocked: false, hostId: 'u2', description: 'A gentle space to name what\'s weighing on you and breathe through it together.', tags: ['Anxiety', 'Breathwork', 'Beginners'], languages: ['English', 'Hindi'], durationMinutes: 60, capacity: 6, participantIds: ['u3', 'u5', 'u4'], startedMinutesAgo: 12, matchPercent: 86 },
-  { id: 'r2', title: 'Morning Breath Room', category: 'Stress', isLive: false, isLocked: false, hostId: 'u5', scheduledAt: 'Tomorrow, 8:00 AM', description: 'Start the day with ten minutes of guided breathing and a short check-in.', tags: ['Stress', 'Breathwork'], languages: ['English'], durationMinutes: 30, capacity: 8, participantIds: ['u4', 'u6', 'u7'], recurrence: 'weekdays', matchPercent: 74 },
-  { id: 'r3', title: 'Grief Sharing Circle', category: 'Grief', isLive: true, isLocked: true, hostId: 'u3', description: 'For anyone carrying loss. Share as much or as little as you like.', tags: ['Grief', 'Loss'], languages: ['English'], durationMinutes: 60, capacity: 6, participantIds: ['u6', 'u7', 'u8', 'u4'], startedMinutesAgo: 25, matchPercent: 68 },
-  { id: 'r4', title: 'Loneliness Evening Check-in', category: 'Loneliness', isLive: false, isLocked: false, hostId: 'u6', scheduledAt: 'Today, 8:30 PM', description: 'A warm hello at the end of the day. Come as you are.', tags: ['Loneliness', 'Connection'], languages: ['English', 'Spanish'], durationMinutes: 45, capacity: 6, participantIds: ['u8'], recurrence: 'weekly', matchPercent: 81 },
-  { id: 'r5', title: 'Burnout Recovery for Founders', category: 'Burnout', isLive: true, isLocked: false, hostId: 'u7', description: 'Honest talk about pressure, rest and finding your pace again.', tags: ['Burnout', 'Work stress', 'Founders'], languages: ['English'], durationMinutes: 60, capacity: 6, participantIds: ['u2', 'u3', 'u4', 'u5', 'u8'], startedMinutesAgo: 5, matchPercent: 72 },
-  { id: 'r6', title: 'After-Work Calm Circle', category: 'Stress', isLive: false, isLocked: false, hostId: 'u1', scheduledAt: 'Today, 6:00 PM', description: 'A slow end to the workday: a short sit, then an open circle.', tags: ['Stress', 'Rest'], languages: ['English'], durationMinutes: 45, capacity: 6, participantIds: ['u5'], recurrence: 'weekly', matchPercent: 90 },
+  { id: 'r1', title: 'Sangha Live: Anxiety Circle', category: 'Anxiety', isLive: true, isLocked: false, hostId: 'u2', description: 'A gentle space to name what\'s weighing on you and breathe through it together.', tags: ['Anxiety', 'Breathwork', 'Beginners'], languages: ['English', 'Hindi'], durationMinutes: 60, capacity: 5, participantIds: ['u3', 'u5', 'u4'], startedMinutesAgo: 12, matchPercent: 86 },
+  { id: 'r2', title: 'Morning Breath Room', category: 'Stress', isLive: false, isLocked: false, hostId: 'u5', scheduledAt: 'Tomorrow, 8:00 AM', description: 'Start the day with ten minutes of guided breathing and a short check-in.', tags: ['Stress', 'Breathwork'], languages: ['English'], durationMinutes: 30, capacity: 5, participantIds: ['u4', 'u6', 'u7'], recurrence: 'weekdays', matchPercent: 74 },
+  { id: 'r3', title: 'Grief Sharing Circle', category: 'Grief', isLive: true, isLocked: true, hostId: 'u3', description: 'For anyone carrying loss. Share as much or as little as you like.', tags: ['Grief', 'Loss'], languages: ['English'], durationMinutes: 60, capacity: 5, participantIds: ['u6', 'u7', 'u8', 'u4'], startedMinutesAgo: 25, matchPercent: 68 },
+  { id: 'r4', title: 'Loneliness Evening Check-in', category: 'Loneliness', isLive: false, isLocked: false, hostId: 'u6', scheduledAt: 'Today, 8:30 PM', description: 'A warm hello at the end of the day. Come as you are.', tags: ['Loneliness', 'Connection'], languages: ['English', 'Spanish'], durationMinutes: 45, capacity: 5, participantIds: ['u8'], recurrence: 'weekly', matchPercent: 81 },
+  { id: 'r5', title: 'Burnout Recovery for Founders', category: 'Burnout', isLive: true, isLocked: false, hostId: 'u7', description: 'Honest talk about pressure, rest and finding your pace again.', tags: ['Burnout', 'Work stress', 'Founders'], languages: ['English'], durationMinutes: 60, capacity: 5, participantIds: ['u2', 'u3', 'u4', 'u5'], startedMinutesAgo: 5, matchPercent: 72 },
+  { id: 'r6', title: 'After-Work Calm Circle', category: 'Stress', isLive: false, isLocked: false, hostId: 'u1', scheduledAt: 'Today, 6:00 PM', description: 'A slow end to the workday: a short sit, then an open circle.', tags: ['Stress', 'Rest'], languages: ['English'], durationMinutes: 45, capacity: 5, participantIds: ['u5'], recurrence: 'weekly', matchPercent: 90 },
 ];
 
 export const seedFeeds: FeedPost[] = [

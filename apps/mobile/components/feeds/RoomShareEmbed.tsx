@@ -24,7 +24,7 @@ export function RoomShareEmbed({ roomId }: { roomId: string }) {
     );
   }
   const going = room.participantIds?.length ?? 0;
-  const cap = room.capacity ?? 6;
+  const cap = room.capacity ?? 5;
   const cover = coverFor('room', room.id);
   const schedule = formatScheduled(room);
   return (

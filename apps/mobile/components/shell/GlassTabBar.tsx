@@ -9,10 +9,9 @@ import { useApp } from '../../lib/AppContext';
 import { TAB_BAR_HEIGHT } from './layout';
 
 export const TAB_ITEMS = [
-  { name: 'home' as const, label: 'Home', icon: 'home-outline' as IconName, iconActive: 'home' as IconName },
   { name: 'rooms' as const, label: 'Rooms', icon: 'people-outline' as IconName, iconActive: 'people' as IconName },
-  { name: 'feeds' as const, label: 'Feeds', icon: 'chatbubbles-outline' as IconName, iconActive: 'chatbubbles' as IconName },
-  { name: 'account' as const, label: 'Account', icon: 'person-circle-outline' as IconName, iconActive: 'person-circle' as IconName },
+  { name: 'coach' as const, label: 'Coach', icon: 'sparkles-outline' as IconName, iconActive: 'sparkles' as IconName },
+  { name: 'account' as const, label: 'Me', icon: 'person-circle-outline' as IconName, iconActive: 'person-circle' as IconName },
 ];
 
 export function GlassTabBar(props: BottomTabBarProps) {

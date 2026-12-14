@@ -42,7 +42,7 @@ export default function AccountTab() {
   return (
     <>
       <Screen
-        title="Account"
+        title="Me"
         showTabs
         headerRight={
           <IconButton

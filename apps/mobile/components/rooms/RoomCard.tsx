@@ -130,7 +130,7 @@ export function RoomCard({
 
   const left = seatsLeft(room);
   const taken = seatsTaken(room);
-  const cap = room.capacity ?? 6;
+  const cap = room.capacity ?? 5;
   const tags = room.tags ?? [];
   const shown = tags.slice(0, 3);
   const extra = tags.length - shown.length;

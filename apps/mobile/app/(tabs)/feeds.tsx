@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { IconButton, SegmentedControl, SkeletonCard } from '@isangha/ui';
@@ -9,6 +9,7 @@ import { PostCard } from '../../components/feeds/PostCard';
 import { sortPostsNewest } from '../../components/feeds/feedMeta';
 import { useApp } from '../../lib/AppContext';
 import { CURRENT_USER_ID } from '../../lib/seed';
+import { defaultFeatureFlags, isFeatureEnabled } from '../../lib/featureFlags';
 
 const FILTERS = [
   { value: 'for_you' as const, label: 'For you' },
@@ -18,6 +19,7 @@ const FILTERS = [
 
 export default function FeedsTab() {
   const router = useRouter();
+  const feedsEnabled = isFeatureEnabled(defaultFeatureFlags, 'feeds');
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['value']>('for_you');
   const {
     feeds,
@@ -31,6 +33,12 @@ export default function FeedsTab() {
     hydrated,
   } = useApp();
 
+  useEffect(() => {
+    if (!feedsEnabled) {
+      router.replace('/(tabs)/rooms');
+    }
+  }, [feedsEnabled, router]);
+
   const sorted = useMemo(() => sortPostsNewest(feeds), [feeds]);
 
   const visible = useMemo(() => {
@@ -42,6 +50,20 @@ export default function FeedsTab() {
   }, [filter, savedPosts, sorted]);
 
   const showLoading = !hydrated || loading;
+
+  if (!feedsEnabled) {
+    return (
+      <Screen title="Feeds" showTabs>
+        <EmptyState
+          illustration="feed"
+          title="Feeds is paused"
+          body="This tab is off for now. Rooms are still open when you need a circle."
+          actionLabel="Go to Rooms"
+          onAction={() => router.replace('/(tabs)/rooms')}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen

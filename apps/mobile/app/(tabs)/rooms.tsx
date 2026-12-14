@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconButton, ListGroup, ListRow, SectionHeader, SkeletonCard } from '@isangha/ui';
+import { GlassCard, IconButton, ListGroup, ListRow, SectionHeader, SkeletonCard, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { GateBanner } from '../../components/home/GateBanner';
 import { RoomCard } from '../../components/rooms/RoomCard';
 import { RoomFilters, matchesRoomFilter, type RoomFilterId } from '../../components/rooms/RoomFilters';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/shell/Toast';
-import { CURRENT_USER_ID } from '../../lib/seed';
+import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 
 export default function RoomsHome() {
@@ -59,9 +59,24 @@ export default function RoomsHome() {
       }
     >
       <GateBanner />
+
+      <SectionHeader title="Room highlights" first />
+      <View style={{ gap: 8 }}>
+        {seedRoomHighlights.map((highlight) => (
+          <GlassCard key={highlight.id} compact>
+            <View style={{ gap: 4 }}>
+              <Text variant="caption" tone="accent">
+                {highlight.topic}
+              </Text>
+              <Text variant="callout">{highlight.body}</Text>
+            </View>
+          </GlassCard>
+        ))}
+      </View>
+
       <RoomFilters value={filter} onChange={setFilter} />
 
-      <SectionHeader title="Live now" count={live.length} first />
+      <SectionHeader title="Live now" count={live.length} />
       {loading ? (
         <>
           <SkeletonCard height={196} />
