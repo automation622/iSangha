@@ -179,6 +179,10 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
             Please stay with us. This is peer support — not emergency care.
           </Text>
           <GhostButton
+            title="Demo: listener answers now"
+            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceAnswer: true }))}
+          />
+          <GhostButton
             title="Demo: no listener"
             onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceTimeout: true }))}
           />

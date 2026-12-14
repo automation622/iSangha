@@ -29,7 +29,7 @@ export function ConfirmSheet({
   const { colors, radius } = useTheme();
   const tc = toneColors(colors, tone);
   return (
-    <BottomSheet visible={visible} onClose={onCancel} title={title} subtitle={message}>
+    <BottomSheet visible={visible} onClose={onCancel} title={title}>
       {icon ? (
         <View style={{ alignItems: 'center', marginBottom: 12 }}>
           <View

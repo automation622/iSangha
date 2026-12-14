@@ -1,15 +1,19 @@
 import { LayoutChangeEvent, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '@isangha/ui';
+import { useTabBarClearance } from './layout';
 
 export interface ActionBarProps {
   children: React.ReactNode;
   variant?: 'glass' | 'immersive' | 'plain';
   onLayoutHeight?: (h: number) => void;
+  /** Lift above the floating tab bar (Coach composer, etc.) */
+  aboveTabs?: boolean;
 }
 
-export function ActionBar({ children, onLayoutHeight }: ActionBarProps) {
+export function ActionBar({ children, onLayoutHeight, aboveTabs }: ActionBarProps) {
   const insets = useSafeAreaInsets();
+  const tabClearance = useTabBarClearance();
   const onLayout = (e: LayoutChangeEvent) => onLayoutHeight?.(e.nativeEvent.layout.height);
   return (
     <View
@@ -19,7 +23,7 @@ export function ActionBar({ children, onLayoutHeight }: ActionBarProps) {
         position: 'absolute',
         left: 0,
         right: 0,
-        bottom: 0,
+        bottom: aboveTabs ? tabClearance : 0,
         zIndex: 6,
       }}
     >
@@ -30,7 +34,7 @@ export function ActionBar({ children, onLayoutHeight }: ActionBarProps) {
             gap: 12,
             paddingTop: 16,
             paddingHorizontal: 20,
-            paddingBottom: Math.max(insets.bottom, 16) + 12,
+            paddingBottom: aboveTabs ? 12 : Math.max(insets.bottom, 16) + 12,
           }}
         >
           {children}

@@ -68,14 +68,18 @@ export function scriptedCoachReply(args: {
   const lowCount = countMoodInWindow(args.checkIns, 'low', WEEK_MS, now);
   const text = args.userText.trim().toLowerCase();
 
-  if (lowCount >= 3 || /anxious|anxiety|heavy|low mood|down/.test(text)) {
+  if (lowCount >= 3) {
     return {
-      body:
-        lowCount >= 3
-          ? "You've logged low mood 3 times this week. Would a gentle breathwork session help? Priya runs a donation-based one on Thursday."
-          : 'That sounds heavy. A short breathwork circle can help — Priya hosts a donation-based session this week.',
+      body: "You've logged low mood 3 times this week. Would a gentle breathwork session help? Priya runs a donation-based one on Thursday.",
       practitionerId: 'pr-priya',
-      memoryFact: lowCount >= 3 ? 'Logged low mood 3+ times this week' : undefined,
+      memoryFact: 'Logged low mood 3+ times this week',
+    };
+  }
+
+  if (/anxious|anxiety|heavy|low mood|down/.test(text)) {
+    return {
+      body: 'That sounds heavy. A short breathwork circle can help — Priya hosts a donation-based session this week.',
+      practitionerId: 'pr-priya',
     };
   }
 

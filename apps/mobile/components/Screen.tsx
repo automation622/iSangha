@@ -89,7 +89,11 @@ export function Screen({
 
   const tabClearance = useTabBarClearance();
   const actionClearance = useActionBarClearance(actionH);
-  const padBottom = showTabs ? tabClearance : footer ? actionClearance : 32;
+  const padBottom = showTabs
+    ? tabClearance + (footer ? (actionH || 72) + 12 : 0)
+    : footer
+      ? actionClearance
+      : 32;
 
   const onPull = useCallback(async () => {
     setRefreshing(true);
@@ -178,7 +182,11 @@ export function Screen({
           compactTitleOpacity={headerMode === 'large' ? 0 : 1}
         />
       ) : null}
-      {footer ? <ActionBar onLayoutHeight={setActionH}>{footer}</ActionBar> : null}
+      {footer ? (
+        <ActionBar onLayoutHeight={setActionH} aboveTabs={!!showTabs}>
+          {footer}
+        </ActionBar>
+      ) : null}
     </View>
   );
 

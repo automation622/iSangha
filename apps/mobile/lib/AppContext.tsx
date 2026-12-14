@@ -837,15 +837,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       };
       setCoachMessages((prev) => [...prev, userMsg, coachMsg]);
       if (reply.memoryFact) {
-        setCoachMemory((prev) => [
-          ...prev,
-          {
-            id: newId('mem'),
-            text: reply.memoryFact!,
-            source: 'chat',
-            createdAt: new Date().toISOString(),
-          },
-        ]);
+        setCoachMemory((prev) => {
+          if (prev.some((m) => m.text === reply.memoryFact)) return prev;
+          return [
+            ...prev,
+            {
+              id: newId('mem'),
+              text: reply.memoryFact!,
+              source: 'chat',
+              createdAt: new Date().toISOString(),
+            },
+          ];
+        });
       }
       return { crisis: Boolean(reply.crisis) };
     },
