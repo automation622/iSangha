@@ -149,15 +149,15 @@ export function SoulSyncQuestion({
       ) : (
         <View style={{ marginBottom: 16 }}>
           <SegmentedProgress
-            total={5}
+            total={soulSyncQuestionConfig.length}
             completed={answeredCount}
             current={stepIndex}
-            label={`Soul Sync progress, question ${stepIndex + 1} of 5`}
+            label={`Soul Sync progress, question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}
           />
         </View>
       )}
 
-      <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of 5`}</Text>
+      <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}</Text>
       <Text variant="title1">{config.title}</Text>
       <Text variant="callout" tone="secondary">
         {config.helper}
