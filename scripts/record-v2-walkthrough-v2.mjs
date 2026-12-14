@@ -86,46 +86,54 @@ async function clearTapBlockers() {
   await page.evaluate(() => document.getElementById('error-toast')?.remove()).catch(() => {});
 }
 
-/** Dark cover during remounts; lift once the tree has real text. */
-async function softGoto(urlPath, { readyText = null, timeout = 30_000 } = {}) {
-  const target = urlPath.startsWith('http') ? urlPath : `${BASE}${urlPath}`;
-  await page.evaluate(() => {
-    let el = document.getElementById('v2b-nav-cover');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'v2b-nav-cover';
-      document.documentElement.appendChild(el);
-    }
-    el.classList.remove('v2b-hide');
-  }).catch(() => {});
-  await page.goto(target, { waitUntil: 'domcontentloaded', timeout });
-  await page.evaluate(() => {
-    let el = document.getElementById('v2b-nav-cover');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'v2b-nav-cover';
-      document.documentElement.appendChild(el);
-    }
-    el.classList.remove('v2b-hide');
-  }).catch(() => {});
+/** Remove nav cover and wait until body text is real (no empty splash). */
+async function waitUntilPainted(readyText = null, timeout = 20_000) {
   if (readyText) {
     await page.getByText(readyText).first().waitFor({ state: 'visible', timeout }).catch(() => {});
   } else {
     await page
-      .waitForFunction(() => (document.body?.innerText || '').trim().length > 40, null, {
-        timeout: 20_000,
+      .waitForFunction(() => (document.body?.innerText || '').trim().length > 60, null, {
+        timeout,
       })
       .catch(() => {});
   }
-  await wait(350);
   await page.evaluate(() => {
     const el = document.getElementById('v2b-nav-cover');
-    if (el) {
-      el.classList.add('v2b-hide');
-      setTimeout(() => el.remove(), 250);
-    }
+    if (el) el.remove();
   }).catch(() => {});
-  await wait(200);
+  // Ensure cover is gone and content isn't a blank dark shell.
+  for (let i = 0; i < 30; i++) {
+    const ok = await page.evaluate(() => {
+      if (document.getElementById('v2b-nav-cover')) return false;
+      const t = (document.body?.innerText || '').trim();
+      return t.length > 60;
+    });
+    if (ok) break;
+    await wait(100);
+  }
+  await wait(280);
+}
+
+/**
+ * Full remount navigation. Prefer calling BETWEEN beats so the dark cover
+ * never appears under a caption. `cover:false` skips the splash when already
+ * inside a beat (still waits for paint).
+ */
+async function softGoto(urlPath, { readyText = null, timeout = 30_000, cover = true } = {}) {
+  const target = urlPath.startsWith('http') ? urlPath : `${BASE}${urlPath}`;
+  if (cover) {
+    await page.evaluate(() => {
+      let el = document.getElementById('v2b-nav-cover');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'v2b-nav-cover';
+        document.documentElement.appendChild(el);
+      }
+      el.classList.remove('v2b-hide');
+    }).catch(() => {});
+  }
+  await page.goto(target, { waitUntil: 'domcontentloaded', timeout });
+  await waitUntilPainted(readyText, timeout);
 }
 
 async function tapLoc(loc, dwell = 500) {
@@ -220,13 +228,13 @@ await wait(1400);
     'intro',
     'iSangha is a small, free space to be heard. No feeds, no followers, no swiping.',
   );
-  await wait(1400); // full first title card
+  await wait(1800); // full first title card
   await press('Continue', { exact: true, dwell: 200 });
   await page.getByText(/Matched into capped rooms/i).first().waitFor({ state: 'visible', timeout: 5000 });
-  await wait(1400); // full second title card
+  await wait(1800); // full second title card
   await press('Continue', { exact: true, dwell: 200 });
   await page.getByText(/Be seen, or just be heard/i).first().waitFor({ state: 'visible', timeout: 5000 });
-  await wait(1100);
+  await wait(1500);
   await press(/Get started/, { dwell: 900 });
   await page.getByText(/Create your account/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await endBeat(b);
@@ -319,7 +327,7 @@ await wait(1400);
     matchCaption = `Rooms are capped at five. You're matched in — Sangha Live shows a ${pct}% match.`;
   }
   const b = await startBeat('rooms', matchCaption);
-  await wait(2800);
+  await wait(4200);
   await endBeat(b);
 }
 
@@ -334,12 +342,12 @@ await wait(1400);
     'call',
     "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
   );
-  await wait(700);
-  await press('Mute', { exact: true, dwell: 500 });
-  await press('Unmute', { exact: true, dwell: 500 });
-  await press('Camera', { exact: true, dwell: 650 });
-  await press('Camera', { exact: true, dwell: 600 });
-  await wait(700);
+  await wait(1000);
+  await press('Mute', { exact: true, dwell: 600 });
+  await press('Unmute', { exact: true, dwell: 600 });
+  await press('Camera', { exact: true, dwell: 750 });
+  await press('Camera', { exact: true, dwell: 700 });
+  await wait(1100);
   await endBeat(b);
 }
 
@@ -352,13 +360,13 @@ await wait(1400);
   );
   await demo('warn1');
   await page.getByText(/warning 1 of 3/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2200);
+  await wait(2800);
   await demo('warn2');
   await page.getByText(/warning 2 of 3|mic is muted/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2200);
+  await wait(2800);
   await demo('warn3');
   await page.getByText(/was removed/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2200);
+  await wait(2800);
   await endBeat(b);
 }
 
@@ -520,30 +528,30 @@ async function openMeConnections() {
     'connections',
     'No DMs from strangers, ever. Mutual Stay-in-touch unlocks a 1:1.',
   );
-  await wait(1800);
+  await wait(2400);
   await tapLoc(row, 800);
   const input = page.getByPlaceholder(/message|Write|Type|Share|mind/i).first();
   await input.waitFor({ state: 'visible', timeout: 8000 });
-  await wait(500);
+  await wait(700);
   await input.click();
   await input.fill('');
   // Type so leading chars stay visible (avoid fill() caret scroll clip)
-  await input.pressSequentially('Thank you for holding space today', { delay: 28 });
+  await input.pressSequentially('Thank you for holding space today', { delay: 32 });
   await page.evaluate(() => {
     const el = document.activeElement;
     if (el && 'scrollLeft' in el) el.scrollLeft = 0;
   });
-  await wait(600);
+  await wait(800);
   await press(/Send/, { dwell: 900 });
   await page.getByText(/Thank you for holding space today/i).first().waitFor({
     state: 'visible',
     timeout: 5000,
   });
-  await wait(1200);
+  await wait(1800);
   await endBeat(b);
 }
 
-// Coach — real interaction only, max ~9s (no idle freeze)
+// Coach — stay on Coach tab only (no memory route = no dark underlay flash). ~8-9s.
 {
   await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
   await wait(300);
@@ -555,54 +563,62 @@ async function openMeConnections() {
     await softGoto('/coach', { readyText: /How are you today/i });
   }
   await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(350);
+  await waitUntilPainted(/How are you today/i);
   const b = await startBeat(
     'coach',
     'The coach remembers what you choose — and you can delete it anytime.',
   );
-  await wait(400);
-  await press(/Mood Low/, { dwell: 550 }).catch(async () => {
-    await pressText('Low', { exact: true, dwell: 550 });
+  await wait(600);
+  await press(/Mood Low/, { dwell: 650 }).catch(async () => {
+    await pressText('Low', { exact: true, dwell: 650 });
   });
   await page.getByText(/Logged|take it gently|Glad|Check-in/i).first().waitFor({
     state: 'visible',
     timeout: 4000,
   }).catch(() => {});
-  await wait(700);
-  await press(/What Coach remembers/, { dwell: 700 }).catch(() => {});
-  await page.getByText(/Coach memory|Forget everything|Logged/i).first().waitFor({
-    state: 'visible',
-    timeout: 6000,
-  }).catch(() => {});
-  await wait(1200);
-  await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
-  await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
-  await wait(500);
+  await wait(1600); // toast + check-in visible
+  await press(/Mood Okay/, { dwell: 550 }).catch(async () => {
+    await pressText('Okay', { exact: true, dwell: 550 });
+  });
+  await wait(1400);
+  // Open memory via in-tab link but wait for paint; if it flashes, still short
+  await press(/What Coach remembers/, { dwell: 400 }).catch(() => {});
+  const onMemory = await page.getByText(/Coach memory|Forget everything/i).first().isVisible().catch(() => false);
+  if (onMemory) {
+    await waitUntilPainted(/Coach memory|Forget everything/i);
+    await wait(1800);
+    await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
+    await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+    await wait(500);
+  } else {
+    await wait(1200);
+  }
   await endBeat(b);
 }
 
-// Practitioner + dark — caption starts only on practitioner screen
+// Practitioner — navigate BETWEEN beats so cover never sits under a caption
 {
   await softGoto('/practitioners/pr-priya', { readyText: /Priya|Remind me|donation/i });
-  await wait(400);
   const b = await startBeat(
     'dark',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  await wait(1100);
-  await press(/Remind me/, { dwell: 700 }).catch(() => {});
-  await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
-  await wait(500);
-  await pressText('Dark', { exact: true, dwell: 1000 });
-  await wait(900);
+  await wait(2200);
+  await press(/Remind me/, { dwell: 900 }).catch(() => {});
+  await wait(1600);
   await endBeat(b);
+}
+// Settings / dark theme (uncaptioned nav between beats — trimmed from final)
+{
+  await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
+  await pressText('Dark', { exact: true, dwell: 900 });
+  await wait(600);
 }
 
 // SOS full flow: crisis lines → Talk → countdown → Maya
 {
   await softGoto('/rooms', { readyText: /Find my room/i });
   await page.getByText(/Find my room/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(500);
   await demo('sosArm');
   async function openSosSheet() {
     await page.getByLabel('SOS, get support now').first().click({ force: true });
@@ -620,11 +636,12 @@ async function openMeConnections() {
   await openSosSheet();
   await page.getByText(/You're not alone/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByText(/Crisis lines/i).first().waitFor({ state: 'visible', timeout: 8000 });
+  await waitUntilPainted(/Crisis lines/i);
   const b = await startBeat(
     'sos',
     'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
   );
-  await wait(2200); // hold on crisis lines
+  await wait(3000); // hold on crisis lines
   async function mouseClickRole(name) {
     const loc = page.getByRole('button', { name }).first();
     await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -641,7 +658,7 @@ async function openMeConnections() {
     await wait(350);
   }
   await page.getByText(/Connecting you to a listener/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(2000); // countdown visible
+  await wait(2600); // countdown visible
   try {
     await mouseClickRole(/listener answers now/i);
   } catch {
@@ -649,32 +666,30 @@ async function openMeConnections() {
     await wait(700);
   }
   await page.getByText(/is joining/i).first().waitFor({ state: 'visible', timeout: 12_000 });
-  await wait(2500); // Maya joining
+  await wait(3200); // Maya joining
   await mouseClickRole(/^Close$/i).catch(() => mouseClickRole(/I'm safe/i));
-  await wait(400);
+  await wait(500);
   await endBeat(b);
 }
 
 // Support
 {
   await softGoto('/account/support', { readyText: /Maybe later|99 cents|free/i });
-  await wait(400);
   const b = await startBeat(
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await wait(1800);
-  await press(/Maybe later/, { dwell: 800 }).catch(() => {});
-  await wait(700);
+  await wait(2600);
+  await press(/Maybe later/, { dwell: 900 }).catch(() => {});
+  await wait(1000);
   await endBeat(b);
 }
 
 // End on rooms
 {
   await softGoto('/rooms', { readyText: /Find my room/i });
-  await wait(300);
   const b = await startBeat('end', '');
-  await wait(2200);
+  await wait(3200);
   await endBeat(b);
 }
 
@@ -709,8 +724,8 @@ def sample(t):
   means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
   avg = sum(means)/len(means)
   var = statistics.pvariance(means) if len(means)>1 else 0
-  # empty = near-black splash OR pure white flash
-  return (avg < 28 and var < 120) or (avg > 248 and var < 80)
+  # empty = near-black splash / cover OR pure white flash
+  return (avg < 42 and var < 200) or (avg > 248 and var < 80)
 step = 0.05
 times = [round(i*step, 2) for i in range(0, int(dur/step))]
 if not times: times = [0.0]
