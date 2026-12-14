@@ -1,8 +1,18 @@
+/**
+ * Feature flags for Phase 1 scope (section 5 / task 1.4).
+ * Dropped surfaces stay in the repo but gated off — do not delete.
+ */
 export const defaultFeatureFlags = {
+  /** Legacy Feeds tab content (posts / community feed) */
+  feeds: false,
   practices: false,
   courses: false,
   achievements: false,
   sos: false,
+  /** Legacy multi-axis feedback sheet (kept for reference; one-tap is default) */
+  legacyDetailedFeedback: false,
+  /** Discover / explore rooms browsing without match */
+  discoverBrowse: false,
 } as const;
 
 export type FeatureFlagKey = keyof typeof defaultFeatureFlags;
@@ -10,8 +20,15 @@ export type FeatureFlagKey = keyof typeof defaultFeatureFlags;
 export type FeatureFlags = Record<FeatureFlagKey, boolean>;
 
 export function isFeatureEnabled(
-  flags: FeatureFlags,
+  flags: FeatureFlags | Partial<FeatureFlags> | undefined,
   key: FeatureFlagKey,
 ): boolean {
-  return flags[key] === true;
+  if (!flags) return defaultFeatureFlags[key];
+  return (flags[key] ?? defaultFeatureFlags[key]) === true;
+}
+
+export function resolveFeatureFlags(
+  overrides?: Partial<FeatureFlags> | null,
+): FeatureFlags {
+  return { ...defaultFeatureFlags, ...overrides };
 }
