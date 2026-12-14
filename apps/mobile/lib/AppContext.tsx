@@ -1091,7 +1091,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (value === true) setIsSupporter(true);
       },
       getRoom: (roomId) => (roomId ? rooms.find((r) => r.id === roomId) : undefined),
-      getUser: (userId) => seedUsers.find((u) => u.id === userId) ?? { id: userId, name: 'Member' },
+      getUser: (userId) => {
+        if (userId === CURRENT_USER_ID) {
+          const seed = seedUsers.find((u) => u.id === userId);
+          return { id: userId, name: displayName || seed?.name || 'Member', verified: seed?.verified };
+        }
+        return seedUsers.find((u) => u.id === userId) ?? { id: userId, name: 'Member' };
+      },
       checkJoinGate: (roomId) => {
         const room = rooms.find((r) => r.id === roomId);
         if (!room) return { ok: false, reason: 'not_found' as const };
