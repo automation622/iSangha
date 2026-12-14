@@ -162,6 +162,25 @@ async function demo(fn) {
   await wait(350);
 }
 
+/** In-call dock (avoids hidden marketing copy that also contains "Live"). */
+async function waitForInCall(timeout = 15_000) {
+  await page
+    .getByRole('button', { name: /^(Mute|Unmute|Camera)$/ })
+    .locator('visible=true')
+    .first()
+    .waitFor({ state: 'visible', timeout });
+}
+
+async function waitForJoinNowEnabled(timeout = 20_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const join = page.getByRole('button', { name: 'Join now', exact: true }).locator('visible=true').first();
+    if ((await join.isVisible().catch(() => false)) && !(await join.isDisabled())) return join;
+    await wait(200);
+  }
+  throw new Error('Join now never became enabled');
+}
+
 const beats = [];
 let beatIx = 0;
 
@@ -307,14 +326,10 @@ await wait(1400);
 // Call — join, mute, camera
 {
   await press('Find my room', { exact: true, dwell: 900 });
-  const join = page.getByRole('button', { name: /Join now/ }).first();
-  await join.waitFor({ state: 'visible', timeout: 18_000 });
-  for (let i = 0; i < 50; i++) {
-    if (!(await join.isDisabled())) break;
-    await wait(200);
-  }
+  const join = await waitForJoinNowEnabled(20_000);
   await tapLoc(join, 1400);
-  await page.getByText(/Sangha Live|LIVE/i).first().waitFor({ state: 'visible', timeout: 12_000 });
+  await page.waitForURL(/\/rooms\/call/, { timeout: 18_000 }).catch(() => {});
+  await waitForInCall(15_000);
   const b = await startBeat(
     'call',
     "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
@@ -330,7 +345,7 @@ await wait(1400);
 
 // In-call safety on Sam: warn 1 → 2 muted → 3 removed
 {
-  await page.getByText(/Sangha Live|LIVE/i).first().waitFor({ state: 'visible', timeout: 8000 });
+  await waitForInCall(10_000);
   const b = await startBeat(
     'safety',
     "Safety listening flags abuse. Three warnings and you're out of the room.",
