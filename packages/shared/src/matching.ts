@@ -157,10 +157,11 @@ export function coreSyncFromLegacyAnswers(raw: Record<string, string>): CoreSync
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  // Do not invent language/age defaults — that falsely marks Core Sync complete mid-onboarding.
   return {
     topics: topics.length ? topics : [],
-    language: raw.language ?? raw.q6 ?? 'English',
-    ageGroup: raw.ageGroup ?? raw.q7 ?? '25–34',
+    language: raw.language ?? raw.q6 ?? '',
+    ageGroup: raw.ageGroup ?? raw.q7 ?? '',
     participation: raw.q2 ?? raw.participation,
     timePref: raw.q3 ?? raw.timePref,
     mood: raw.mood,

@@ -19,9 +19,6 @@ import { NavThemeBridge } from '../components/shell/NavThemeBridge';
 import { ToastProvider } from '../components/shell/Toast';
 import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
-import { LogoMark } from '../components/brand/LogoMark';
-import { AppBackground } from '@isangha/ui';
-
 SplashScreen.preventAutoHideAsync();
 
 if (Platform.OS === 'web') {
@@ -29,12 +26,14 @@ if (Platform.OS === 'web') {
 }
 
 function RootStack() {
-  const { colors, resolved } = useTheme();
+  const { resolved } = useTheme();
   const rootScreenOptions = {
     headerShown: false,
     animation: 'slide_from_right' as const,
     gestureEnabled: true,
-    contentStyle: { backgroundColor: colors.bg as string },
+    // Always dark underlay so route swaps never flash light/white before the
+    // next screen paints (Screen still fills with theme bg once mounted).
+    contentStyle: { backgroundColor: '#070B16' },
   };
   return (
     <>
@@ -72,12 +71,8 @@ export default function RootLayout() {
   }, [loaded]);
 
   if (!loaded) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#070B16', alignItems: 'center', justifyContent: 'center' }}>
-        <AppBackground variant="immersive" />
-        <LogoMark size={64} variant="onDark" />
-      </View>
-    );
+    // Solid splash only — ThemeProvider is not mounted yet.
+    return <View style={{ flex: 1, backgroundColor: '#070B16' }} />;
   }
 
   return (

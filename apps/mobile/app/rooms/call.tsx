@@ -36,6 +36,7 @@ export default function LiveCallScreen() {
     getUser,
     displayName,
     sessionParticipants,
+    liveCallParticipantIds,
     activeCallSessionId,
     activeCallRoom,
     endCall,
@@ -83,7 +84,7 @@ export default function LiveCallScreen() {
   const tiles = useMemo(() => {
     if (!room) return [];
     const host = getUser(room.hostId);
-    const others = sessionParticipants
+    const others = liveCallParticipantIds
       .filter((id) => id !== room.hostId && id !== CURRENT_USER_ID)
       .map((id) => getUser(id));
     const list: Array<{ id: string; name: string; isHost: boolean; isYou: boolean }> = [
@@ -104,7 +105,7 @@ export default function LiveCallScreen() {
       });
     }
     return list.slice(0, tileCap);
-  }, [room, sessionParticipants, getUser, displayName, tileCap]);
+  }, [room, liveCallParticipantIds, getUser, displayName, tileCap]);
 
   useEffect(() => {
     if (reduceMotion || tiles.length < 2) return undefined;

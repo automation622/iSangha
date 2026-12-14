@@ -122,4 +122,11 @@ describe('coreSyncFromLegacyAnswers', () => {
     expect(mapped.language).toBe('English');
     expect(isCoreSyncComplete(mapped)).toBe(true);
   });
+
+  it('does not invent language/age before those questions are answered', () => {
+    const mapped = coreSyncFromLegacyAnswers({ q1: 'Anxiety', q2: 'Listen more' });
+    expect(mapped.language).toBe('');
+    expect(mapped.ageGroup).toBe('');
+    expect(isCoreSyncComplete(mapped)).toBe(false);
+  });
 });

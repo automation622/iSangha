@@ -1,8 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { FeedComment, FeedPost, Room } from './seed';
-import type { KarmaLedgerEntry, KarmaRating } from '@isangha/shared';
+import type { ChatMessage, Connection, KarmaLedgerEntry, KarmaRating } from '@isangha/shared';
 
 const KEY = 'isangha-mock-session-v1';
+
+export type StayInTouchOptSnapshot = {
+  sessionId: string;
+  fromUserId: string;
+  toUserId: string;
+};
 
 export type MockSessionSnapshot = {
   onboardingDone: boolean;
@@ -33,6 +39,10 @@ export type MockSessionSnapshot = {
   ratings?: KarmaRating[];
   roomsCompleted?: number;
   feedbackSessionsCompleted?: number;
+  /** Mutual Stay-in-touch unlocks — persist so Connections survives remounts. */
+  connections?: Connection[];
+  stayInTouchOpts?: StayInTouchOptSnapshot[];
+  chatMessages?: ChatMessage[];
 };
 
 const defaultSnapshot: MockSessionSnapshot = {

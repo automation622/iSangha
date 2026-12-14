@@ -142,6 +142,8 @@ export type AppContextValue = {
   loading: boolean;
   lastSessionId: string | null;
   sessionParticipants: string[];
+  /** Live call tiles (excludes people removed mid-call). Reflection still uses sessionParticipants. */
+  liveCallParticipantIds: string[];
   pendingFeedbackSession: string | null;
   activeCallSessionId: string | null;
   ratings: KarmaRating[];
@@ -357,6 +359,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [feeds, setFeeds] = useState<FeedPost[]>(seedFeeds);
   const [lastSessionId, setLastSessionId] = useState<string | null>(null);
   const [sessionParticipants, setSessionParticipants] = useState<string[]>(['u2', 'u3', 'u5', 'u4']);
+  /** Removals during a live call — tiles hide these; reflection still includes them. */
+  const [removedDuringCallIds, setRemovedDuringCallIds] = useState<string[]>([]);
   const [pendingFeedbackSession, setPendingFeedbackSession] = useState<string | null>(null);
   const [pendingFeedbackRoomId, setPendingFeedbackRoomId] = useState<string | null>(null);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
@@ -440,14 +444,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (session.displayName) setDisplayName(session.displayName);
       if (session.useDemoDataset) applyDemoDataset();
       setUseDemoDataset(session.useDemoDataset);
+      if (session.connections?.length) setConnections(session.connections);
+      if (session.stayInTouchOpts?.length) setStayInTouchOpts(session.stayInTouchOpts);
+      if (session.chatMessages?.length) setChatMessages(session.chatMessages);
       setHydrated(true);
     });
   }, [applyDemoDataset]);
 
   useEffect(() => {
     if (!hydrated) return;
-    void saveMockSession({ onboardingDone, soulSyncAnswers, useDemoDataset, displayName });
-  }, [hydrated, onboardingDone, soulSyncAnswers, useDemoDataset, displayName]);
+    void saveMockSession({
+      onboardingDone,
+      soulSyncAnswers,
+      useDemoDataset,
+      displayName,
+      connections,
+      stayInTouchOpts,
+      chatMessages,
+    });
+  }, [
+    hydrated,
+    onboardingDone,
+    soulSyncAnswers,
+    useDemoDataset,
+    displayName,
+    connections,
+    stayInTouchOpts,
+    chatMessages,
+  ]);
 
   const soulSyncPercent = soulSyncCompletionPercent(
     Object.keys(soulSyncAnswers).length,
@@ -494,6 +518,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         ).slice(0, 4)
       : ['u2', 'u3', 'u5', 'u4'];
     setSessionParticipants(others);
+    setRemovedDuringCallIds([]);
     setCurrentCallRoom(roomId);
     setActiveCallSessionId(`session-${roomId}`);
     void asHost;
@@ -581,6 +606,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCurrentCallRoom(null);
     setLastSessionId(null);
     setSessionParticipants([]);
+    setRemovedDuringCallIds([]);
     setStrikes([]);
     setReports([]);
     setReviewSignals([]);
@@ -600,6 +626,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     loadRiyaDemo();
     const participants = [...RIYA_POST_CALL_PARTICIPANTS];
     setSessionParticipants(participants);
+    setRemovedDuringCallIds([]);
     setPendingFeedbackSession(RIYA_POST_CALL_SESSION_ID);
     setPendingFeedbackRoomId(RIYA_POST_CALL_ROOM_ID);
     setLastSessionId(RIYA_POST_CALL_SESSION_ID);
@@ -668,7 +695,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const removeParticipant = useCallback(
     (userId: string) => {
-      setSessionParticipants((prev) => prev.filter((id) => id !== userId));
+      // Keep sessionParticipants intact so reflection (incl. Stay in touch) still lists them.
+      setRemovedDuringCallIds((prev) => (prev.includes(userId) ? prev : [...prev, userId]));
       const roomKey = currentCallRoom;
       if (!roomKey) return;
       setRemovedFromSessions((prev) => ({
@@ -684,6 +712,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
     },
     [currentCallRoom],
+  );
+
+  const liveCallParticipantIds = useMemo(
+    () => sessionParticipants.filter((id) => !removedDuringCallIds.includes(id)),
+    [sessionParticipants, removedDuringCallIds],
   );
 
   const addStrike = useCallback(
@@ -1042,6 +1075,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loading,
       lastSessionId,
       sessionParticipants,
+      liveCallParticipantIds,
       pendingFeedbackSession,
       activeCallSessionId,
       ratings,
@@ -1239,6 +1273,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPendingFeedbackRoomId(currentCallRoom);
         setActiveCallSessionId(sessionId);
         setCurrentCallRoom(null);
+        setRemovedDuringCallIds([]);
         setRoomsCompleted((n) => n + 1);
         award('room_attended', sessionId);
       },
@@ -1648,6 +1683,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       loading,
       lastSessionId,
       sessionParticipants,
+      liveCallParticipantIds,
       pendingFeedbackSession,
       pendingFeedbackRoomId,
       activeCallSessionId,

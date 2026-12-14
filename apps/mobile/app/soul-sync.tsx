@@ -23,9 +23,9 @@ export default function SoulSyncScreen() {
   const { soulSyncAnswers, answerSoulSync, soulSyncBlocked, displayName, onboardingDone } = useApp();
 
   const answeredCount = useMemo(() => countAnswered(soulSyncAnswers), [soulSyncAnswers]);
-  // Once onboarding is done, Soul Sync is always an edit flow (never splash/login).
-  const editMode = onboardingDone;
-
+  // Freeze at mount: live `!soulSyncBlocked` would flip to edit mode on the last answer
+  // and call leaveEdit() instead of showing the done screen.
+  const [editMode] = useState(() => onboardingDone && !soulSyncBlocked);
   const [step, setStep] = useState<Step>(() => (editMode ? 'question' : 'intro'));
   const [questionIndex, setQuestionIndex] = useState(0);
 

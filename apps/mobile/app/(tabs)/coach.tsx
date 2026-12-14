@@ -154,23 +154,8 @@ export default function CoachTab() {
         </View>
 
         {!hydrated ? (
-          <View style={{ gap: 10, paddingVertical: 8 }}>
-            <View
-              style={{
-                height: 72,
-                borderRadius: radius.lg,
-                backgroundColor: colors.glassFillStrong as string,
-              }}
-            />
-            <View
-              style={{
-                height: 56,
-                borderRadius: radius.lg,
-                backgroundColor: colors.glassFillStrong as string,
-                width: '70%',
-              }}
-            />
-          </View>
+          // Keep layout calm during hydrate — no empty skeleton bars.
+          <View style={{ minHeight: 120 }} accessibilityLabel="Loading coach" />
         ) : sortedMessages.length === 0 ? (
           <EmptyState
             illustration="coach"
