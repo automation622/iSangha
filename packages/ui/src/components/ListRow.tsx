@@ -114,13 +114,17 @@ export function ListRow({
       ) : null}
     </View>
   );
-  if (onPress) {
+  if (onPress || switchValue != null) {
     return (
       <PressableScale
         testID={testID}
         disabled={disabled}
-        onPress={onPress}
+        onPress={() => {
+          if (switchValue != null && onSwitchChange) onSwitchChange(!switchValue);
+          else onPress?.();
+        }}
         accessibilityRole={switchValue != null ? 'switch' : 'button'}
+        accessibilityState={switchValue != null ? { checked: switchValue } : undefined}
         accessibilityHint={accessibilityHint}
         style={{ minHeight: 44 }}
       >

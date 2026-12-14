@@ -23,10 +23,17 @@ export default function SoulSyncScreen() {
   const { soulSyncAnswers, answerSoulSync, soulSyncBlocked, displayName, onboardingDone } = useApp();
 
   const answeredCount = useMemo(() => countAnswered(soulSyncAnswers), [soulSyncAnswers]);
-  const editMode = onboardingDone && !soulSyncBlocked;
+  // Once onboarding is done, Soul Sync is always an edit flow (never splash/login).
+  const editMode = onboardingDone;
 
   const [step, setStep] = useState<Step>(() => (editMode ? 'question' : 'intro'));
   const [questionIndex, setQuestionIndex] = useState(0);
+
+  const leaveEdit = () => {
+    toast.show({ title: 'Preferences saved' });
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/account');
+  };
 
   if (step === 'intro') {
     return <SoulSyncIntro onBegin={() => setStep('question')} />;
@@ -63,8 +70,7 @@ export default function SoulSyncScreen() {
       return;
     }
     if (editMode) {
-      toast.show({ title: 'Preferences saved' });
-      router.back();
+      leaveEdit();
       return;
     }
     setStep('done');
@@ -73,10 +79,8 @@ export default function SoulSyncScreen() {
   const onSkip = !config.required
     ? () => {
         if (questionIndex < soulSyncQuestionConfig.length - 1) setQuestionIndex(questionIndex + 1);
-        else if (editMode) {
-          toast.show({ title: 'Preferences saved' });
-          router.back();
-        } else setStep('done');
+        else if (editMode) leaveEdit();
+        else setStep('done');
       }
     : undefined;
 

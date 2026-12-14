@@ -34,7 +34,10 @@ function fillForLevel(
     case 'subtle':
       return colors.glassFillSubtle as string;
     case 'chrome':
-      return colors.glassChrome as string;
+      // Solid chrome on web avoids a rectangular BlurView/backdrop slab behind the pill tab bar.
+      return Platform.OS === 'web'
+        ? (colors.glassChromeSolid as string)
+        : (colors.glassChrome as string);
     case 'sheet':
       return colors.glassSheet as string;
     case 'immersive':

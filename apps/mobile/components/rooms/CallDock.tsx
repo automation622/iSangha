@@ -34,7 +34,7 @@ export function CallDock({ micOn, cameraOn, handRaised, onMic, onCamera, onHand,
       }}
       accessibilityRole="toolbar"
     >
-      <GlassSurface level="immersive" blur="immersive" radius="pill" padding={0}>
+      <GlassSurface level="chrome" blur={false} radius="pill" padding={0} highlight>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 20, paddingVertical: 12, paddingHorizontal: 20 }}>
           <IconButton
             icon={micOn ? 'mic' : 'mic-off'}

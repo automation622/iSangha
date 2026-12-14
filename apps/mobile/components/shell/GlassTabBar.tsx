@@ -43,7 +43,7 @@ export function GlassTabBar(props: BottomTabBarProps) {
       <GlassSurface
         testID="glass-tab-bar"
         level="chrome"
-        blur="chrome"
+        blur={false}
         radius="pill"
         elevation="e2"
         highlight

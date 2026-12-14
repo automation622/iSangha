@@ -9,20 +9,20 @@ import { IntroArt } from '../../components/onboarding/IntroArt';
 
 const slides = [
   {
-    title: 'A calm place for hard days',
-    body: 'iSangha is a caring community for emotional support and everyday meditation.',
+    title: 'A small, free space to be heard',
+    body: 'No feeds, no followers, no swiping — just calm circles when you need them.',
     primary: 'Continue',
     slide: 0 as const,
   },
   {
-    title: 'Small circles, real connection',
-    body: 'Join live rooms with a few people who understand. Gentle feedback after each room keeps every circle safe.',
+    title: 'Matched into capped rooms',
+    body: 'Join live rooms of up to five people who get it. Reflect after each circle so everyone stays accountable.',
     primary: 'Continue',
     slide: 1 as const,
   },
   {
-    title: 'Matched with care',
-    body: 'Soul Sync learns what you need, so we can suggest rooms that fit your energy and your schedule.',
+    title: 'Be seen, or just be heard',
+    body: 'Video and audio when you want them. Camera stays off until you choose otherwise.',
     primary: 'Get started',
     slide: 2 as const,
   },

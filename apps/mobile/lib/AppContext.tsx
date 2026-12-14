@@ -775,39 +775,56 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       mood,
       createdAt,
     };
-    const fact: CoachMemoryFact = {
-      id: newId('mem'),
-      text: memoryFromCheckIn(mood, createdAt),
-      source: 'checkin',
-      createdAt,
-    };
+    const factText = memoryFromCheckIn(mood, createdAt);
     setMoodCheckIns((prev) => {
       const next = [...prev, checkIn];
       const suggestPriya = mood === 'low' && countMoodInWindow(next, 'low', COACH_WEEK_MS) >= 3;
       if (suggestPriya) {
-        setCoachMessages((msgs) => [
-          ...msgs,
-          {
-            id: newId('coach'),
-            role: 'coach',
-            body: PRIYA_LOW_MOOD_MESSAGE,
-            createdAt: new Date().toISOString(),
-            practitionerId: 'pr-priya',
-          },
-        ]);
+        setCoachMessages((msgs) => {
+          if (msgs.some((m) => m.body === PRIYA_LOW_MOOD_MESSAGE)) return msgs;
+          return [
+            ...msgs,
+            {
+              id: newId('coach'),
+              role: 'coach',
+              body: PRIYA_LOW_MOOD_MESSAGE,
+              createdAt: new Date().toISOString(),
+              practitionerId: 'pr-priya',
+            },
+          ];
+        });
       }
       setCoachMemory((mem) => {
-        const withFact = [...mem, fact];
+        let withFact = mem;
+        // One memory line per mood per calendar day — avoid duplicate Low spam.
+        const day = createdAt.slice(0, 10);
+        const alreadyToday = mem.some(
+          (m) => m.source === 'checkin' && m.text === factText && m.createdAt.slice(0, 10) === day,
+        );
+        if (!alreadyToday) {
+          withFact = [
+            ...mem,
+            {
+              id: newId('mem'),
+              text: factText,
+              source: 'checkin' as const,
+              createdAt,
+            },
+          ];
+        }
         if (
           suggestPriya &&
           !withFact.some((m) => m.text === 'Logged low mood 3+ times this week')
         ) {
-          withFact.push({
-            id: newId('mem'),
-            text: 'Logged low mood 3+ times this week',
-            source: 'checkin',
-            createdAt: new Date().toISOString(),
-          });
+          withFact = [
+            ...withFact,
+            {
+              id: newId('mem'),
+              text: 'Logged low mood 3+ times this week',
+              source: 'checkin' as const,
+              createdAt: new Date().toISOString(),
+            },
+          ];
         }
         return withFact;
       });
