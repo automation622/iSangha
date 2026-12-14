@@ -11,7 +11,8 @@
     "dev:mobile": "pnpm --filter @isangha/mobile dev",
     "dev:server": "pnpm --filter @isangha/server dev",
     "db:migrate": "pnpm --filter @isangha/server db:migrate",
-    "db:seed": "pnpm --filter @isangha/server db:seed"
+    "db:seed": "pnpm --filter @isangha/server db:seed",
+    "contrast": "node scripts/check-contrast.mjs"
   },
   "devDependencies": {
     "playwright": "1.52.0",

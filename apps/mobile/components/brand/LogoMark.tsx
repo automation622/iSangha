@@ -1,4 +1,5 @@
-import { Image, View, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { Image, Pressable, View, type ViewStyle } from 'react-native';
 import { GlassSurface } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
@@ -7,6 +8,8 @@ export interface LogoMarkProps {
   variant?: 'plain' | 'glass' | 'onDark';
   accessibilityLabel?: string;
   style?: ViewStyle;
+  /** Long-press opens the Phase 1.10 demo menu when provided. */
+  onLongPress?: () => void;
 }
 
 export function LogoMark({
@@ -14,6 +17,7 @@ export function LogoMark({
   variant = 'plain',
   accessibilityLabel = 'iSangha',
   style,
+  onLongPress,
 }: LogoMarkProps) {
   const { colors } = useTheme();
   const image = (
@@ -23,15 +27,16 @@ export function LogoMark({
       accessibilityLabel={accessibilityLabel}
     />
   );
+
+  let mark: ReactNode;
   if (variant === 'glass') {
-    return (
+    mark = (
       <GlassSurface level="strong" radius="pill" padding={2} style={style}>
         <View style={{ padding: 8 }}>{image}</View>
       </GlassSurface>
     );
-  }
-  if (variant === 'onDark') {
-    return (
+  } else if (variant === 'onDark') {
+    mark = (
       <View
         style={[
           {
@@ -48,10 +53,25 @@ export function LogoMark({
         {image}
       </View>
     );
+  } else {
+    mark = (
+      <View style={[{ width: size, height: size }, style]}>
+        {image}
+      </View>
+    );
   }
+
+  if (!onLongPress) return mark;
+
   return (
-    <View style={[{ width: size, height: size }, style]}>
-      {image}
-    </View>
+    <Pressable
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${accessibilityLabel}, long press for demo menu`}
+      accessibilityHint="Opens the demo menu"
+      delayLongPress={450}
+    >
+      {mark}
+    </Pressable>
   );
 }

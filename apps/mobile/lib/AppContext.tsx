@@ -63,6 +63,14 @@ import {
   DEMO_COMPLETED_PRACTICE_DAYS,
   DEMO_PRACTICE_STREAK,
 } from './demoSeed';
+import {
+  buildRiyaCoachCheckIns,
+  RIYA_DISPLAY_NAME,
+  RIYA_POST_CALL_PARTICIPANTS,
+  RIYA_POST_CALL_ROOM_ID,
+  RIYA_POST_CALL_SESSION_ID,
+  RIYA_SOUL_SYNC_ANSWERS,
+} from './demoRiya';
 import { matchRooms } from './matching';
 import { clearMockSession, loadMockSession, saveMockSession } from './mockSession';
 
@@ -278,6 +286,13 @@ export type AppContextValue = {
   sendCoachMessage: (text: string) => { crisis: boolean };
   deleteCoachMemory: (id: string) => void;
   forgetAllCoachMemory: () => void;
+  /** Phase 1.10 — Riya walkthrough / demo menu */
+  demoSosForceAnswer: boolean;
+  setDemoSosForceAnswer: (value: boolean) => void;
+  loadRiyaDemo: () => void;
+  jumpToPostCallDemo: () => void;
+  /** Clears target strikes then applies N simulated AI strikes (exact warning level). */
+  fireDemoWarning: (level: 1 | 2 | 3, userId?: string) => void;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -389,6 +404,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [moodCheckIns, setMoodCheckIns] = useState<MoodCheckIn[]>([]);
   const [coachMessages, setCoachMessages] = useState<CoachMessage[]>([]);
   const [coachMemory, setCoachMemory] = useState<CoachMemoryFact[]>(() => seedCoachMemory());
+  const [demoSosForceAnswer, setDemoSosForceAnswer] = useState(false);
 
   const applyDemoDataset = useCallback(() => {
     setUseDemoDataset(true);
@@ -531,8 +547,44 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCoachMemory(seedCoachMemory());
     setPractitionerReminders(new Set());
     setIsSupporter(false);
+    setDemoSosForceAnswer(false);
+    setDisplayName(seedUsers[0].name);
     await clearMockSession();
   }, []);
+
+  const loadRiyaDemo = useCallback(() => {
+    setDisplayName(RIYA_DISPLAY_NAME);
+    setOnboardingDone(true);
+    setSoulSyncAnswers({ ...RIYA_SOUL_SYNC_ANSWERS });
+    setPendingFeedbackSession(null);
+    setPendingFeedbackRoomId(null);
+    setActiveCallSessionId(null);
+    setCurrentCallRoom(null);
+    setLastSessionId(null);
+    setSessionParticipants([]);
+    setStrikes([]);
+    setReports([]);
+    setReviewSignals([]);
+    setActiveWarning(null);
+    setRoomBanUntil(null);
+    setRemovedMemberNotice(null);
+    setDemoSosForceAnswer(false);
+    setReflections([]);
+    setMoodCheckIns(buildRiyaCoachCheckIns());
+    setCoachMessages([]);
+    setCoachMemory(seedCoachMemory());
+  }, []);
+
+  const jumpToPostCallDemo = useCallback(() => {
+    loadRiyaDemo();
+    const participants = [...RIYA_POST_CALL_PARTICIPANTS];
+    setSessionParticipants(participants);
+    setPendingFeedbackSession(RIYA_POST_CALL_SESSION_ID);
+    setPendingFeedbackRoomId(RIYA_POST_CALL_ROOM_ID);
+    setLastSessionId(RIYA_POST_CALL_SESSION_ID);
+    setActiveCallSessionId(null);
+    setCurrentCallRoom(null);
+  }, [loadRiyaDemo]);
 
   const logout = useCallback(async () => {
     await resetJourney();
@@ -763,6 +815,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pendingFeedbackSession,
       sessionParticipants,
     ],
+  );
+
+  const fireDemoWarning = useCallback(
+    (level: 1 | 2 | 3, userId?: string) => {
+      const target = userId ?? CURRENT_USER_ID;
+      const sessionId =
+        activeCallSessionId ?? pendingFeedbackSession ?? RIYA_POST_CALL_SESSION_ID;
+      const base = Date.now();
+      const entries: StrikeEntry[] = Array.from({ length: level }, (_, i) => ({
+        id: newId('stk'),
+        userId: target,
+        reason: 'simulated_ai' as const,
+        sessionId,
+        note: 'AI moderator demo',
+        createdAt: new Date(base + i).toISOString(),
+      }));
+      setStrikes((prev) => [...prev.filter((s) => s.userId !== target), ...entries]);
+      const effect = evaluateStrikes(entries, target);
+      if (target === CURRENT_USER_ID) {
+        if (effect.kind === 'warning') {
+          setActiveWarning({
+            userId: target,
+            level: effect.level,
+            reason: 'AI moderator demo',
+            muteUntil: effect.muteMinutes
+              ? Date.now() + effect.muteMinutes * 60 * 1000
+              : undefined,
+          });
+          setRoomBanUntil(null);
+          setRemovedMemberNotice(null);
+        } else if (effect.kind === 'removed') {
+          setActiveWarning({
+            userId: target,
+            level: 3,
+            reason: 'AI moderator demo',
+          });
+          setRoomBanUntil(Date.now() + REMOVAL_BAN_HOURS * 60 * 60 * 1000);
+        }
+      }
+      if (effect.kind === 'removed') {
+        removeParticipant(target);
+        const name =
+          target === CURRENT_USER_ID
+            ? displayName
+            : (seedUsers.find((u) => u.id === target)?.name ?? 'A member');
+        setRemovedMemberNotice(`${name} was removed from the room`);
+      }
+    },
+    [activeCallSessionId, displayName, pendingFeedbackSession, removeParticipant],
   );
 
   const clearActiveWarning = useCallback(() => setActiveWarning(null), []);
@@ -1472,6 +1573,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       sendCoachMessage,
       deleteCoachMemory,
       forgetAllCoachMemory,
+      demoSosForceAnswer,
+      setDemoSosForceAnswer,
+      loadRiyaDemo,
+      jumpToPostCallDemo,
+      fireDemoWarning,
     }),
     [
       hydrated,
@@ -1552,6 +1658,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       sendCoachMessage,
       deleteCoachMemory,
       forgetAllCoachMemory,
+      demoSosForceAnswer,
+      loadRiyaDemo,
+      jumpToPostCallDemo,
+      fireDemoWarning,
     ],
   );
 

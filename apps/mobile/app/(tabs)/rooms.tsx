@@ -13,10 +13,12 @@ import {
 } from '@isangha/ui';
 import { pickBestRoom } from '@isangha/shared';
 import { Screen } from '../../components/Screen';
+import { LogoMark } from '../../components/brand/LogoMark';
 import { GateBanner } from '../../components/home/GateBanner';
 import { RoomCard } from '../../components/rooms/RoomCard';
 import { RoomFilters, matchesRoomFilter, type RoomFilterId } from '../../components/rooms/RoomFilters';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { DemoMenuSheet } from '../../components/shell/DemoMenuSheet';
 import { useToast } from '../../components/shell/Toast';
 import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
@@ -26,6 +28,7 @@ export default function RoomsHome() {
   const router = useRouter();
   const toast = useToast();
   const [filter, setFilter] = useState<RoomFilterId>('All');
+  const [demoOpen, setDemoOpen] = useState(false);
   const {
     rooms,
     loading,
@@ -101,12 +104,16 @@ export default function RoomsHome() {
   };
 
   return (
+    <>
     <Screen
       title="Rooms"
       subtitle="Small circles, live and upcoming"
       header="large"
       showTabs
       refreshable
+      headerLeft={
+        <LogoMark variant="glass" size={32} onLongPress={() => setDemoOpen(true)} />
+      }
       headerRight={
         <View style={{ flexDirection: 'row', gap: 4 }}>
           <IconButton
@@ -240,5 +247,7 @@ export default function RoomsHome() {
         />
       </ListGroup>
     </Screen>
+    <DemoMenuSheet visible={demoOpen} onClose={() => setDemoOpen(false)} />
+    </>
   );
 }

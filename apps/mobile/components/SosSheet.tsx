@@ -81,7 +81,7 @@ function HelplineList() {
 }
 
 export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Props) {
-  const { recordSos } = useApp();
+  const { recordSos, demoSosForceAnswer, setDemoSosForceAnswer } = useApp();
   const { show: showToast } = useToast();
   const [flow, setFlow] = useState<SosFlowState>(() => initialSosFlow());
   const [breathOpen, setBreathOpen] = useState(false);
@@ -107,6 +107,13 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
     }, 1000);
     return () => clearInterval(id);
   }, [visible, flow.phase]);
+
+  /** Phase 1.10 — DemoMenu sets demoSosForceAnswer; advance when in countdown. */
+  useEffect(() => {
+    if (!demoSosForceAnswer || !visible || flow.phase !== 'countdown') return;
+    setFlow((prev) => advanceSosListenerFlow(prev, { forceAnswer: true }));
+    setDemoSosForceAnswer(false);
+  }, [demoSosForceAnswer, visible, flow.phase, setDemoSosForceAnswer]);
 
   useEffect(() => {
     if (!running) return;

@@ -12,8 +12,10 @@ import {
 } from '@isangha/ui';
 import type { MoodValue } from '@isangha/shared';
 import { Screen } from '../../components/Screen';
+import { LogoMark } from '../../components/brand/LogoMark';
 import { SosSheet } from '../../components/SosSheet';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { DemoMenuSheet } from '../../components/shell/DemoMenuSheet';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
@@ -32,6 +34,7 @@ export default function CoachTab() {
 
   const [draft, setDraft] = useState('');
   const [sosOpen, setSosOpen] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const todayMood = useMemo(() => {
@@ -75,6 +78,9 @@ export default function CoachTab() {
         subtitle="A quiet companion for your day"
         showTabs
         keyboardAware
+        headerLeft={
+          <LogoMark variant="glass" size={32} onLongPress={() => setDemoOpen(true)} />
+        }
         footer={
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', flex: 1 }}>
             <View style={{ flex: 1 }}>
@@ -194,6 +200,7 @@ export default function CoachTab() {
       </Screen>
 
       <SosSheet visible={sosOpen} onClose={() => setSosOpen(false)} />
+      <DemoMenuSheet visible={demoOpen} onClose={() => setDemoOpen(false)} />
     </>
   );
 }
