@@ -6,3 +6,5 @@ export * from './matching';
 export * from './rooms';
 export * from './reflection';
 export * from './connections';
+export * from './safety';
+export * from './coach';

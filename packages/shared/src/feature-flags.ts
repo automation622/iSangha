@@ -13,6 +13,8 @@ export const defaultFeatureFlags = {
   legacyDetailedFeedback: false,
   /** Discover / explore rooms browsing without match */
   discoverBrowse: false,
+  /** Simulated AI listening for strikes (demo menu only) */
+  aiListening: false,
 } as const;
 
 export type FeatureFlagKey = keyof typeof defaultFeatureFlags;
