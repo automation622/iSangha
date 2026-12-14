@@ -20,7 +20,7 @@ export default function SignupScreen() {
 
   const afterSocial = () => {
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/home');
+    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
   };
 
   return (

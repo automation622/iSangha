@@ -84,7 +84,7 @@ export function Screen({
       ? back
       : () => {
           if (router.canGoBack()) router.back();
-          else router.replace('/(tabs)/home');
+          else router.replace('/(tabs)/rooms');
         };
 
   const tabClearance = useTabBarClearance();

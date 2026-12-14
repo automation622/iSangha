@@ -42,7 +42,7 @@ export default function VerifyScreen() {
       setDisplayName('Robert Fox');
     }
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/home');
+    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
   }, [completeOnboarding, displayName, mode, router, setDisplayName, soulSyncBlocked]);
 
   const onVerify = () => {

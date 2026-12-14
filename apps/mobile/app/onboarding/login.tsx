@@ -17,7 +17,7 @@ export default function LoginScreen() {
 
   const afterAuth = () => {
     completeOnboarding();
-    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/home');
+    router.replace(soulSyncBlocked ? '/soul-sync' : '/(tabs)/rooms');
   };
 
   return (

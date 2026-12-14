@@ -11,7 +11,7 @@ export default function NotFound() {
         title="We couldn't find that page"
         body="The link may be old, or the page has moved."
         actionLabel="Go to Home"
-        onAction={() => router.replace('/(tabs)/home')}
+        onAction={() => router.replace('/(tabs)/rooms')}
       />
     </Screen>
   );

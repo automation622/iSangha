@@ -45,7 +45,7 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
             title="Go to Home"
             size="md"
             fullWidth
-            onPress={() => router.replace('/(tabs)/home')}
+            onPress={() => router.replace('/(tabs)/rooms')}
           />
         </View>
       </View>

@@ -416,6 +416,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setFeedbackSessionsCompleted(fresh.feedbackSessionsCompleted);
     setPendingFeedbackSession(null);
     setPendingFeedbackRoomId(null);
+    setLastSessionId(null);
+    setActiveCallSessionId(null);
+    setCurrentCallRoom(null);
+    setSessionParticipants([]);
+    setRemovedFromSessions({});
+    setCelebration({ visible: false, title: '' });
     setLikedPosts(new Set());
     setSavedPosts(new Set());
     setRooms(seedRooms);
@@ -839,7 +845,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       },
       finishFeedbackIfComplete: () => {
         if (!pendingFeedbackSession) return;
-        completeFeedbackSession(pendingFeedbackSession);
+        const sessionId = pendingFeedbackSession;
+        const reflectionDone = isReflectionComplete({
+          sessionId,
+          raterId: CURRENT_USER_ID,
+          participantIds: sessionParticipants,
+          reflections,
+        });
+        const karmaDone = isKarmaFeedbackComplete(
+          sessionParticipants,
+          ratings,
+          CURRENT_USER_ID,
+          sessionId,
+        );
+        if (!reflectionDone && !karmaDone) return;
+        completeFeedbackSession(sessionId);
       },
       finishReflectionIfComplete: () => {
         if (!pendingFeedbackSession) return;
@@ -856,8 +876,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           CURRENT_USER_ID,
           sessionId,
         );
-        // Prefer reflection gate; karma completeness covers the same session when
-        // submitQuickReflection wrote both (or when finish is called right after submit).
         if (!reflectionDone && !karmaDone) return;
         completeFeedbackSession(sessionId);
       },
@@ -936,6 +954,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           aOptedIn,
           bOptedIn,
           aBlockedB: blockedUserIds.includes(userId),
+          bBlockedA: blockedUserIds.includes(CURRENT_USER_ID),
           unmatched: unmatchedPairs.includes(pairKey(CURRENT_USER_ID, userId)),
         }).ok;
       },

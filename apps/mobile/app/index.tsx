@@ -32,5 +32,5 @@ export default function Index() {
 
   if (!onboardingDone) return <Redirect href="/onboarding/splash" />;
   if (soulSyncBlocked) return <Redirect href="/soul-sync" />;
-  return <Redirect href="/(tabs)/home" />;
+  return <Redirect href="/(tabs)/rooms" />;
 }

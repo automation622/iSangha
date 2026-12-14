@@ -17,3 +17,9 @@ Checked 15 Dec 2026 against the live repo.
 | Reflection | 5-slider form per person | One-tap + optional detail (D12); still blocks next join. |
 
 **Nav target (1.4):** Rooms / Coach / Me (drop Home + Feeds as tabs; Home content folds into Rooms home; Feeds flagged off).
+
+### Implementation notes (run 1)
+- Matching/capacity/reflection/connections live as flat modules under `packages/shared/src/` (not nested folders) — same exports via package index.
+- Call route remains `apps/mobile/app/rooms/call.tsx` (not `app/call/[sessionId]`).
+- Me tab keeps route id `account`; user-facing label is Me.
+- Demo OTP: any 6-digit except `000000`; docs use `123456`.
