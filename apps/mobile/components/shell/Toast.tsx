@@ -6,10 +6,11 @@ import { GlassSurface, GhostButton, Text, haptic, toneColors, type IconName } fr
 import type { Tone } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
-/** Clear nav chrome + large title so toasts sit under the header, like in-call banners. */
+/** Clear nav chrome + large title + subtitle so toasts sit under the header. */
 function toastTop(insetsTop: number, navBarHeight: number): number {
-  const underHeader = insetsTop + navBarHeight + 56;
-  return Math.max(underHeader, Platform.OS === 'web' ? 148 : underHeader);
+  // nav + content pad + largeTitle (38) + subtitle (~22) + gap
+  const underHeader = insetsTop + navBarHeight + 16 + 38 + 22 + 12;
+  return Math.max(underHeader, Platform.OS === 'web' ? 200 : underHeader);
 }
 
 export type ToastOptions = {

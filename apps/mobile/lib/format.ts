@@ -92,7 +92,8 @@ export function maskContact(contact: string): string {
     const [user, domainRaw] = t.split('@');
     const domain = (domainRaw ?? '').replace(/[,;:\s.]+$/g, '');
     const vis = user.slice(0, 2);
-    out = `${vis}${'\u2022'.repeat(3)}@${domain}`;
+    // ASCII asterisks — clearer in screen recordings than U+2022 bullets
+    out = `${vis}***@${domain}`;
   } else {
     const digits = t.replace(/\D/g, '');
     if (digits.length >= 8) {

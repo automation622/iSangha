@@ -641,16 +641,23 @@ async function openMeConnections() {
   await wait(500);
   await endBeat(b);
 }
-// Dark mode toggle in Settings (~3s) — real beat between Practitioner and SOS
+// Dark mode toggle in Settings (~3s) — tap Dark BEFORE the beat so the whole
+// captioned clip shows the switch + dark appearance (not a late tap mid-beat).
 {
   await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
   await waitUntilPainted(/Appearance|Dark/i);
-  await wait(350);
+  await wait(300);
+  // SegmentedControl option
+  const darkOpt = page.getByRole('button', { name: /^Dark$/i }).locator('visible=true').first();
+  if (await darkOpt.isVisible().catch(() => false)) {
+    await darkOpt.click({ force: true });
+  } else {
+    await pressText('Dark', { exact: true, dwell: 500 });
+  }
+  await page.getByText(/Using dark appearance/i).first().waitFor({ state: 'visible', timeout: 6000 });
+  await wait(400);
   const b = await startBeat('dark', 'Flip to dark mode anytime in Settings.');
-  await wait(700);
-  await pressText('Dark', { exact: true, dwell: 700 });
-  await page.getByText(/Using dark appearance/i).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-  await wait(1800);
+  await wait(2600);
   await endBeat(b);
 }
 

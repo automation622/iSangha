@@ -84,7 +84,7 @@ export default function VerifyScreen() {
     >
       {masked ? (
         <Text variant="callout" tone="secondary">
-          Sent to {masked}
+          {`Sent to ${masked}`}
         </Text>
       ) : null}
       <OTPInput value={code} onChange={onCodeChange} error={error} autoFocus />
