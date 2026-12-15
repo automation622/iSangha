@@ -95,7 +95,12 @@ export function scriptedCoachReply(args: {
 }
 
 export function memoryFromCheckIn(mood: MoodValue, createdAt: string): string {
-  if (mood === 'low') return `Checked in feeling low on ${createdAt.slice(0, 10)}`;
-  if (mood === 'good') return `Checked in feeling good on ${createdAt.slice(0, 10)}`;
-  return `Checked in feeling okay on ${createdAt.slice(0, 10)}`;
+  // Keep sample check-in days on 2026 when a host clock drifts into a future year.
+  const raw = createdAt.slice(0, 10);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const day =
+    m && Number(m[1]) > 2026 ? `2026-${m[2]}-${m[3]}` : raw;
+  if (mood === 'low') return `Checked in feeling low on ${day}`;
+  if (mood === 'good') return `Checked in feeling good on ${day}`;
+  return `Checked in feeling okay on ${day}`;
 }

@@ -62,6 +62,7 @@ export default function CoachTab() {
     toast.show({
       title: mood === 'low' ? 'Logged — take it gently' : mood === 'good' ? "Glad you're here" : 'Check-in saved',
       tone: 'success',
+      duration: 1600,
     });
   };
 

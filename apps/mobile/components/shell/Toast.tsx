@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       if (o.tone === 'success') haptic('success');
       if (o.tone === 'warning') haptic('warning');
       void AccessibilityInfo.announceForAccessibility(o.title);
-      timer.current = setTimeout(hide, o.duration ?? 3200);
+      timer.current = setTimeout(hide, o.duration ?? 2000);
     },
     [hide],
   );

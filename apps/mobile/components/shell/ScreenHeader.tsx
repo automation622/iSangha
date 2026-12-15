@@ -1,6 +1,6 @@
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSurface, IconButton, Text, type IconName } from '@isangha/ui';
+import { GlassSurface, IconButton, Text } from '@isangha/ui';
 import { SosButton } from '../SosButton';
 import { NAV_BAR_HEIGHT } from './layout';
 
@@ -26,6 +26,9 @@ export function ScreenHeader({
   chromeOpacity?: number;
 }) {
   const insets = useSafeAreaInsets();
+  // Keep SOS fully inside the safe area (and phone-frame radius), not clipped at the corner.
+  const padTop = insets.top + (Platform.OS === 'web' ? 4 : 0);
+  const padX = 12 + Math.max(insets.left, insets.right, Platform.OS === 'web' ? 8 : 0);
   return (
     <View
       testID="nav-bar"
@@ -34,7 +37,7 @@ export function ScreenHeader({
         top: 0,
         left: 0,
         right: 0,
-        height: insets.top + NAV_BAR_HEIGHT,
+        height: padTop + NAV_BAR_HEIGHT,
         zIndex: 5,
       }}
       pointerEvents="box-none"
@@ -50,10 +53,11 @@ export function ScreenHeader({
         <View
           style={{
             flex: 1,
-            paddingTop: insets.top,
+            paddingTop: padTop,
             flexDirection: 'row',
             alignItems: 'center',
-            paddingHorizontal: 12,
+            paddingLeft: padX,
+            paddingRight: padX,
             gap: 8,
           }}
         >
@@ -69,7 +73,7 @@ export function ScreenHeader({
               </Text>
             ) : null}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
             {headerRight}
             {showSos ? <SosButton sessionId={sessionId} testID="sos-button" /> : null}
           </View>

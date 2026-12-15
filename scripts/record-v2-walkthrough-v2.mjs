@@ -358,12 +358,12 @@ await wait(1400);
     'call',
     "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
   );
-  await wait(1200);
-  await press('Mute', { exact: true, dwell: 600 });
-  await press('Unmute', { exact: true, dwell: 600 });
-  await press('Camera', { exact: true, dwell: 750 });
-  await press('Camera', { exact: true, dwell: 700 });
-  await wait(1320);
+  await wait(350);
+  await press('Mute', { exact: true, dwell: 450 });
+  await press('Unmute', { exact: true, dwell: 450 });
+  await press('Camera', { exact: true, dwell: 500 });
+  await press('Camera', { exact: true, dwell: 450 });
+  await wait(400);
   await endBeat(b);
 }
 
@@ -607,18 +607,19 @@ async function openMeConnections() {
   await press(/Mood Okay/, { dwell: 550 }).catch(async () => {
     await pressText('Okay', { exact: true, dwell: 550 });
   });
-  await wait(1680);
-  // Open memory via in-tab link but wait for paint; if it flashes, still short
+  await wait(900);
+  // Let check-in toast clear before opening memory (avoids toast-over-modal)
+  await wait(900);
   await press(/What Coach remembers/, { dwell: 400 }).catch(() => {});
   const onMemory = await page.getByText(/Coach memory|Forget everything/i).first().isVisible().catch(() => false);
   if (onMemory) {
     await waitUntilPainted(/Coach memory|Forget everything/i);
-    await wait(2160);
+    await wait(1600);
     await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
     await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
-    await wait(500);
+    await wait(400);
   } else {
-    await wait(1200);
+    await wait(800);
   }
   await endBeat(b);
 }
@@ -632,22 +633,31 @@ async function openMeConnections() {
     'practitioner',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  await wait(900);
-  await microScroll(160);
   await wait(700);
-  await press(/Remind me/, { dwell: 800 }).catch(() => {});
-  await wait(900);
-  await microScroll(80);
+  await microScroll(160);
   await wait(500);
+  await press(/Remind me/, { dwell: 500 }).catch(() => {});
+  // Short toast — don't hold under the reminder banner
+  await wait(700);
+  await microScroll(80);
+  await wait(400);
   await endBeat(b);
 }
-// Dark mode toggle in Settings (~3s) — tap Dark BEFORE the beat so the whole
-// captioned clip shows the switch + dark appearance (not a late tap mid-beat).
+// Dark mode: start LIGHT inside the beat, then flip to Dark so the UI change is visible.
 {
   await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
   await waitUntilPainted(/Appearance|Dark/i);
-  await wait(300);
-  // SegmentedControl option
+  await wait(250);
+  const lightOpt = page.getByRole('button', { name: /^Light$/i }).locator('visible=true').first();
+  if (await lightOpt.isVisible().catch(() => false)) {
+    await lightOpt.click({ force: true });
+  } else {
+    await pressText('Light', { exact: true, dwell: 400 });
+  }
+  await page.getByText(/Using light appearance/i).first().waitFor({ state: 'visible', timeout: 6000 });
+  await wait(350);
+  const b = await startBeat('dark', 'Flip to dark mode anytime in Settings.');
+  await wait(700); // light UI visible under caption
   const darkOpt = page.getByRole('button', { name: /^Dark$/i }).locator('visible=true').first();
   if (await darkOpt.isVisible().catch(() => false)) {
     await darkOpt.click({ force: true });
@@ -655,9 +665,7 @@ async function openMeConnections() {
     await pressText('Dark', { exact: true, dwell: 500 });
   }
   await page.getByText(/Using dark appearance/i).first().waitFor({ state: 'visible', timeout: 6000 });
-  await wait(400);
-  const b = await startBeat('dark', 'Flip to dark mode anytime in Settings.');
-  await wait(2600);
+  await wait(1600); // dark UI after flip
   await endBeat(b);
 }
 
@@ -683,14 +691,14 @@ async function openMeConnections() {
   await page.getByText(/You're not alone/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByText(/Crisis lines/i).first().waitFor({ state: 'visible', timeout: 8000 });
   await waitUntilPainted(/Crisis lines/i);
-  await wait(350);
+  await wait(250);
   const b = await startBeat(
     'sos',
     'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
   );
-  await wait(1800); // crisis lines
+  await wait(700); // crisis lines — keep readable, not a long freeze
   await microScroll(90);
-  await wait(900);
+  await wait(450);
   async function mouseClickRole(name) {
     const loc = page.getByRole('button', { name }).first();
     await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -734,11 +742,11 @@ async function openMeConnections() {
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await wait(800);
-  await microScroll(140);
-  await wait(700);
-  await press(/Maybe later/, { dwell: 700 }).catch(() => {});
-  await wait(800);
+  await wait(500);
+  await microScroll(120);
+  await wait(450);
+  await press(/Maybe later/, { dwell: 500 }).catch(() => {});
+  await wait(450);
   await endBeat(b);
 }
 

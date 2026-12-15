@@ -44,6 +44,7 @@ export default function PractitionerDetail() {
     toast.show({
       title: next ? "We'll remind you before their next session" : 'Reminder removed',
       tone: 'neutral',
+      duration: 1600,
     });
   };
 

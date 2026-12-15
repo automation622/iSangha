@@ -49,8 +49,16 @@ export default function SupportISanghaScreen() {
         }
       >
         <GlassCard>
-          <Text variant="title3" style={{ textTransform: 'none' }}>
-            iSangha is free
+          {/* Split leading "i" so display fonts / first-letter styling cannot show "ISangha". */}
+          <Text
+            variant="title3"
+            accessibilityLabel="iSangha is free"
+            style={{ textTransform: 'none' }}
+          >
+            <Text variant="title3" style={{ textTransform: 'lowercase' }}>
+              i
+            </Text>
+            Sangha is free
           </Text>
           <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
             If it helps you, $0.99/month keeps it running.
