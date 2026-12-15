@@ -19,6 +19,10 @@ const CAP_H = 140;
 const SCALE = 2;
 // Short dissolve — avoid fadeblack (looks like empty frames between scenes).
 const XFADE = 0.18;
+// Playwright's video drifts 1–3s behind the wall clock, so beats are cut from a
+// sync strip painted into the page (bottom rows), not from Date.now() offsets.
+const SYNC_PX = 4;
+const CROP_BOTTOM = SYNC_PX + 2;
 
 fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
@@ -52,7 +56,7 @@ const context = await browser.newContext({
   recordVideo: { dir: path.join(WORK, 'raw'), size: { width: W, height: H } },
 });
 
-await context.addInitScript(() => {
+await context.addInitScript((syncPx) => {
   const kill = () => document.getElementById('error-toast')?.remove();
   const boot = () => {
     kill();
@@ -68,15 +72,26 @@ await context.addInitScript(() => {
           pointer-events:none;opacity:1;transition:opacity .2s ease
         }
         #v2b-nav-cover.v2b-hide{opacity:0}
+        /* Beat sync strip: white while a beat is live. Cropped out of every clip. */
+        #v2b-sync{
+          position:fixed;left:0;right:0;bottom:0;height:${syncPx}px;z-index:2147483647;
+          pointer-events:none;background:#000
+        }
+        #v2b-sync.on{background:#fff}
       `;
       document.head.appendChild(s);
+    }
+    if (!document.getElementById('v2b-sync')) {
+      const m = document.createElement('div');
+      m.id = 'v2b-sync';
+      document.documentElement.appendChild(m);
     }
   };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
   setInterval(kill, 200);
   new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true });
-});
+}, SYNC_PX);
 
 const page = await context.newPage();
 const videoOrigin = Date.now();
@@ -195,9 +210,9 @@ async function startBeat(id, caption) {
   beatIx += 1;
   const dir = path.join(WORK, `beat-${String(beatIx).padStart(2, '0')}-${id}`);
   fs.mkdirSync(dir, { recursive: true });
-  // Encoder lag vs wall clock can pull prior softGoto cover into the cut —
-  // wait so startOffset lands on painted UI, then stamp.
+  // Let the destination settle before the beat goes live.
   await wait(650);
+  await page.evaluate(() => document.getElementById('v2b-sync')?.classList.add('on')).catch(() => {});
   const startOffset = (Date.now() - videoOrigin) / 1000;
   log(`beat ${beatIx}`, id, `@${startOffset.toFixed(1)}s —`, caption.slice(0, 56));
   return { id, caption, dir, startOffset, t0: Date.now() };
@@ -214,6 +229,7 @@ async function microScroll(dy = 120) {
 async function endBeat(meta) {
   const still = path.join(meta.dir, 'still.png');
   await page.screenshot({ path: still, animations: 'disabled' }).catch(() => {});
+  await page.evaluate(() => document.getElementById('v2b-sync')?.classList.remove('on')).catch(() => {});
   const endOffset = (Date.now() - videoOrigin) / 1000;
   const elapsed = endOffset - meta.startOffset;
   beats.push({ ...meta, endOffset, elapsed });
@@ -774,6 +790,49 @@ execSync(`ffmpeg -y -i "${videoPath}" -c:v libx264 -pix_fmt yuv420p -an "${rawMp
   stdio: 'inherit',
 });
 
+/** Video-time [start, end] of each beat, read from the white sync strip. */
+function detectSyncWindows(mp4) {
+  const py = path.join(WORK, 'sync-detect.py');
+  fs.writeFileSync(
+    py,
+    `#!/usr/bin/env python3
+import json, subprocess, sys
+inp, w, h, rows = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+num, den = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
+  '-show_entries','stream=r_frame_rate','-of','csv=p=0', inp], text=True).strip().split('/')
+fps = float(num) / float(den)
+raw = subprocess.check_output(['ffmpeg','-v','error','-i',inp,'-vf',
+  f'crop={w}:{rows}:0:{h-rows},format=gray','-f','rawvideo','-'])
+size = w * rows
+on = [sum(raw[i:i+size]) / size > 128 for i in range(0, len(raw) - size + 1, size)]
+runs, s = [], None
+for i, v in enumerate(on):
+  if v and s is None: s = i
+  if not v and s is not None: runs.append([s / fps, i / fps]); s = None
+if s is not None: runs.append([s / fps, len(on) / fps])
+print(json.dumps([r for r in runs if r[1] - r[0] >= 0.3]))
+`,
+  );
+  try {
+    return JSON.parse(execSync(`python3 "${py}" "${mp4}" ${W} ${H} ${SYNC_PX - 1}`).toString());
+  } catch (e) {
+    log('sync detect failed', e.message);
+    return [];
+  }
+}
+
+const syncWindows = detectSyncWindows(rawMp4);
+const useSync = syncWindows.length === beats.length;
+log(
+  useSync
+    ? `sync strip: ${syncWindows.length} beat windows`
+    : `sync strip found ${syncWindows.length} windows for ${beats.length} beats — falling back to wall clock`,
+);
+beats.forEach((b, i) => {
+  if (useSync) [b.videoStart, b.videoEnd] = syncWindows[i];
+});
+fs.writeFileSync(path.join(WORK, 'timeline.json'), JSON.stringify(beats, null, 2));
+
 /** Trim leading/trailing near-empty (black or white) frames from a phone clip.
  *  Requires a sustained content run so a brief prior-screen bleed + softGoto
  *  flash (content→white→black→UI) does not keep the empty mid-start frames.
@@ -796,8 +855,9 @@ def empty(t):
   means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
   avg = sum(means)/len(means)
   var = statistics.pvariance(means) if len(means)>1 else 0
-  # Uniform empty covers only — not dark themed UI (SOS/rooms have detail/var).
-  return (avg < 18 and var < 80) or (avg > 246 and var < 100)
+  # Flat nav covers only (#070B16 / white flash) — dark-theme screens like
+  # Settings average ~36 and must never be trimmed as "empty".
+  return (avg < 14 and var < 25) or (avg > 250 and var < 25)
 step = 0.05
 need = 6
 times = [round(i*step, 2) for i in range(0, max(1, int(dur/step)))]
@@ -852,8 +912,8 @@ print(f'trim {inp}: {start:.2f}->{end:.2f} ({length:.2f}s)')
 
 const clipFiles = [];
 for (let i = 0; i < beats.length; i++) {
-  const start = Math.max(0, beats[i].startOffset);
-  const dur = Math.max(1.1, beats[i].elapsed);
+  const start = Math.max(0, useSync ? beats[i].videoStart : beats[i].startOffset);
+  const dur = Math.max(1.1, useSync ? beats[i].videoEnd - beats[i].videoStart : beats[i].elapsed);
   const clipRaw = path.join(WORK, `clip-raw-${String(i + 1).padStart(2, '0')}.mp4`);
   const clip = path.join(WORK, `clip-${String(i + 1).padStart(2, '0')}.mp4`);
   // Accurate seek: -ss after -i (input -ss keyframe-seeks early and desyncs captions).
@@ -864,7 +924,8 @@ for (let i = 0; i < beats.length; i++) {
   trimEmptyEnds(clipRaw, clip);
   const framed = path.join(WORK, `framed-${String(i + 1).padStart(2, '0')}.mp4`);
   const canvasH = H + CAP_H;
-  let vf = `pad=${W}:${canvasH}:0:0:color=0x0A0F1E`;
+  // Drop the sync strip rows; the caption band colour fills them.
+  let vf = `crop=${W}:${H - CROP_BOTTOM}:0:0,pad=${W}:${canvasH}:0:0:color=0x0A0F1E`;
   if (beats[i].caption) {
     const capFile = path.join(WORK, `cap-${String(i + 1).padStart(2, '0')}.txt`);
     fs.writeFileSync(capFile, wrapCaption(beats[i].caption));

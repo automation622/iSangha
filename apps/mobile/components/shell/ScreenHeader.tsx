@@ -27,7 +27,7 @@ export function ScreenHeader({
 }) {
   const insets = useSafeAreaInsets();
   // Keep SOS fully inside the safe area (and phone-frame radius), not clipped at the corner.
-  const padTop = insets.top + (Platform.OS === 'web' ? 4 : 0);
+  const padTop = insets.top;
   const padX = 12 + Math.max(insets.left, insets.right, Platform.OS === 'web' ? 8 : 0);
   return (
     <View

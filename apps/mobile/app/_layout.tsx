@@ -8,10 +8,14 @@ import {
   Barlow_700Bold,
 } from '@expo-google-fonts/barlow';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { LogBox, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider } from '../lib/AppContext';
 import { ThemeProvider, useTheme } from '../lib/theme';
@@ -30,6 +34,22 @@ const WEB_SAFE_AREA = {
 
 if (Platform.OS === 'web') {
   LogBox.ignoreLogs(['transform-origin', 'Transform origin', 'You are trying to set transformOrigin']);
+}
+
+/**
+ * Browsers report a 0 top inset (initialMetrics are replaced after mount), which
+ * pins header chrome such as SOS to the very top edge. Keep a floor on web.
+ */
+const WEB_MIN_TOP_INSET = 24;
+
+function WebInsetFloor({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const value = useMemo(
+    () =>
+      Platform.OS === 'web' ? { ...insets, top: Math.max(insets.top, WEB_MIN_TOP_INSET) } : insets,
+    [insets],
+  );
+  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
 }
 
 function RootStack() {
@@ -84,19 +104,21 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider initialMetrics={WEB_SAFE_AREA}>
-      <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
-        <ThemeProvider>
-          <AppProvider>
-            <NavThemeBridge>
-              <WebFrame>
-                <ToastProvider>
-                  <RootStack />
-                </ToastProvider>
-              </WebFrame>
-            </NavThemeBridge>
-          </AppProvider>
-        </ThemeProvider>
-      </GestureHandlerRootView>
+      <WebInsetFloor>
+        <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
+          <ThemeProvider>
+            <AppProvider>
+              <NavThemeBridge>
+                <WebFrame>
+                  <ToastProvider>
+                    <RootStack />
+                  </ToastProvider>
+                </WebFrame>
+              </NavThemeBridge>
+            </AppProvider>
+          </ThemeProvider>
+        </GestureHandlerRootView>
+      </WebInsetFloor>
     </SafeAreaProvider>
   );
 }
