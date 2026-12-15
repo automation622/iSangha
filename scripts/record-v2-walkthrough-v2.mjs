@@ -86,7 +86,11 @@ async function clearTapBlockers() {
   await page.evaluate(() => document.getElementById('error-toast')?.remove()).catch(() => {});
 }
 
-/** Remove nav cover and wait until body text is real (no empty splash). */
+/**
+ * Keep the dark cover up until the destination UI is really painted, then
+ * lift it. Playwright can see DOM text under an opaque cover — so we also
+ * wait for network idle + a settle delay before removing the cover.
+ */
 async function waitUntilPainted(readyText = null, timeout = 20_000) {
   if (readyText) {
     await page.getByText(readyText).first().waitFor({ state: 'visible', timeout }).catch(() => {});
@@ -97,21 +101,16 @@ async function waitUntilPainted(readyText = null, timeout = 20_000) {
       })
       .catch(() => {});
   }
+  await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
+  await wait(550);
   await page.evaluate(() => {
     const el = document.getElementById('v2b-nav-cover');
-    if (el) el.remove();
+    if (el) {
+      el.classList.add('v2b-hide');
+      el.remove();
+    }
   }).catch(() => {});
-  // Ensure cover is gone and content isn't a blank dark shell.
-  for (let i = 0; i < 30; i++) {
-    const ok = await page.evaluate(() => {
-      if (document.getElementById('v2b-nav-cover')) return false;
-      const t = (document.body?.innerText || '').trim();
-      return t.length > 60;
-    });
-    if (ok) break;
-    await wait(100);
-  }
-  await wait(280);
+  await wait(450);
 }
 
 /**
@@ -724,8 +723,8 @@ def sample(t):
   means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
   avg = sum(means)/len(means)
   var = statistics.pvariance(means) if len(means)>1 else 0
-  # empty = near-black splash / cover OR pure white flash
-  return (avg < 42 and var < 200) or (avg > 248 and var < 80)
+  # Only uniform empty covers — not dark themed UI (SOS/rooms have detail/var).
+  return (avg < 16 and var < 60) or (avg > 248 and var < 80)
 step = 0.05
 times = [round(i*step, 2) for i in range(0, int(dur/step))]
 if not times: times = [0.0]
