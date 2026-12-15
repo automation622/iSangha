@@ -228,13 +228,13 @@ await wait(1400);
     'intro',
     'iSangha is a small, free space to be heard. No feeds, no followers, no swiping.',
   );
-  await wait(1800); // full first title card
+  await wait(2160); // full first title card
   await press('Continue', { exact: true, dwell: 200 });
   await page.getByText(/Matched into capped rooms/i).first().waitFor({ state: 'visible', timeout: 5000 });
-  await wait(1800); // full second title card
+  await wait(2160); // full second title card
   await press('Continue', { exact: true, dwell: 200 });
   await page.getByText(/Be seen, or just be heard/i).first().waitFor({ state: 'visible', timeout: 5000 });
-  await wait(1500);
+  await wait(1800);
   await press(/Get started/, { dwell: 900 });
   await page.getByText(/Create your account/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await endBeat(b);
@@ -327,7 +327,7 @@ await wait(1400);
     matchCaption = `Rooms are capped at five. You're matched in — Sangha Live shows a ${pct}% match.`;
   }
   const b = await startBeat('rooms', matchCaption);
-  await wait(4200);
+  await wait(5040);
   await endBeat(b);
 }
 
@@ -342,12 +342,12 @@ await wait(1400);
     'call',
     "Your camera's off unless you choose to turn it on. Be seen, or just be heard.",
   );
-  await wait(1000);
+  await wait(1200);
   await press('Mute', { exact: true, dwell: 600 });
   await press('Unmute', { exact: true, dwell: 600 });
   await press('Camera', { exact: true, dwell: 750 });
   await press('Camera', { exact: true, dwell: 700 });
-  await wait(1100);
+  await wait(1320);
   await endBeat(b);
 }
 
@@ -360,13 +360,13 @@ await wait(1400);
   );
   await demo('warn1');
   await page.getByText(/warning 1 of 3/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2800);
+  await wait(3360);
   await demo('warn2');
   await page.getByText(/warning 2 of 3|mic is muted/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2800);
+  await wait(3360);
   await demo('warn3');
   await page.getByText(/was removed/i).first().waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
-  await wait(2800);
+  await wait(3360);
   await endBeat(b);
 }
 
@@ -528,7 +528,7 @@ async function openMeConnections() {
     'connections',
     'No DMs from strangers, ever. Mutual Stay-in-touch unlocks a 1:1.',
   );
-  await wait(2400);
+  await wait(2880);
   await tapLoc(row, 800);
   const input = page.getByPlaceholder(/message|Write|Type|Share|mind/i).first();
   await input.waitFor({ state: 'visible', timeout: 8000 });
@@ -547,7 +547,7 @@ async function openMeConnections() {
     state: 'visible',
     timeout: 5000,
   });
-  await wait(1800);
+  await wait(2160);
   await endBeat(b);
 }
 
@@ -576,17 +576,17 @@ async function openMeConnections() {
     state: 'visible',
     timeout: 4000,
   }).catch(() => {});
-  await wait(1600); // toast + check-in visible
+  await wait(1920); // toast + check-in visible
   await press(/Mood Okay/, { dwell: 550 }).catch(async () => {
     await pressText('Okay', { exact: true, dwell: 550 });
   });
-  await wait(1400);
+  await wait(1680);
   // Open memory via in-tab link but wait for paint; if it flashes, still short
   await press(/What Coach remembers/, { dwell: 400 }).catch(() => {});
   const onMemory = await page.getByText(/Coach memory|Forget everything/i).first().isVisible().catch(() => false);
   if (onMemory) {
     await waitUntilPainted(/Coach memory|Forget everything/i);
-    await wait(1800);
+    await wait(2160);
     await page.getByRole('button', { name: /Back/i }).first().click({ force: true }).catch(() => {});
     await page.getByText(/How are you today/i).first().waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
     await wait(500);
@@ -603,9 +603,9 @@ async function openMeConnections() {
     'dark',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  await wait(2200);
+  await wait(2640);
   await press(/Remind me/, { dwell: 900 }).catch(() => {});
-  await wait(1600);
+  await wait(1920);
   await endBeat(b);
 }
 // Settings / dark theme (uncaptioned nav between beats — trimmed from final)
@@ -641,7 +641,7 @@ async function openMeConnections() {
     'sos',
     'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
   );
-  await wait(3000); // hold on crisis lines
+  await wait(3600); // hold on crisis lines
   async function mouseClickRole(name) {
     const loc = page.getByRole('button', { name }).first();
     await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -658,7 +658,7 @@ async function openMeConnections() {
     await wait(350);
   }
   await page.getByText(/Connecting you to a listener/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(2600); // countdown visible
+  await wait(3120); // countdown visible
   try {
     await mouseClickRole(/listener answers now/i);
   } catch {
@@ -666,7 +666,7 @@ async function openMeConnections() {
     await wait(700);
   }
   await page.getByText(/is joining/i).first().waitFor({ state: 'visible', timeout: 12_000 });
-  await wait(3200); // Maya joining
+  await wait(3840); // Maya joining
   await mouseClickRole(/^Close$/i).catch(() => mouseClickRole(/I'm safe/i));
   await wait(500);
   await endBeat(b);
@@ -679,9 +679,9 @@ async function openMeConnections() {
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await wait(2600);
+  await wait(3120);
   await press(/Maybe later/, { dwell: 900 }).catch(() => {});
-  await wait(1000);
+  await wait(1200);
   await endBeat(b);
 }
 
@@ -689,7 +689,7 @@ async function openMeConnections() {
 {
   await softGoto('/rooms', { readyText: /Find my room/i });
   const b = await startBeat('end', '');
-  await wait(3200);
+  await wait(3840);
   await endBeat(b);
 }
 
