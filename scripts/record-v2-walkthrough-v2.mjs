@@ -72,21 +72,26 @@ await context.addInitScript((syncPx) => {
           pointer-events:none;opacity:1;transition:opacity .2s ease
         }
         #v2b-nav-cover.v2b-hide{opacity:0}
-        /* Beat sync strip: white while a beat is live. Cropped out of every clip. */
-        #v2b-sync{
-          position:fixed;left:0;right:0;bottom:0;height:${syncPx}px;z-index:2147483647;
-          pointer-events:none;background:#000
-        }
-        #v2b-sync.on{background:#fff}
       `;
       document.head.appendChild(s);
     }
-    if (!document.getElementById('v2b-sync')) {
-      const m = document.createElement('div');
-      m.id = 'v2b-sync';
-      document.documentElement.appendChild(m);
-    }
+    ensureSync();
   };
+  // Beat sync strip: white while a beat is live, cropped out of every clip.
+  // Hard navigations inside a beat load a fresh document, so the state lives in
+  // sessionStorage and is painted inline before any stylesheet loads.
+  const ensureSync = () => {
+    if (document.getElementById('v2b-sync')) return;
+    let live = false;
+    try {
+      live = sessionStorage.getItem('v2b-sync') === 'on';
+    } catch {}
+    const m = document.createElement('div');
+    m.id = 'v2b-sync';
+    m.style.cssText = `position:fixed;left:0;right:0;bottom:0;height:${syncPx}px;z-index:2147483647;pointer-events:none;background:${live ? '#fff' : '#000'}`;
+    document.documentElement.appendChild(m);
+  };
+  if (document.documentElement) ensureSync();
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
   setInterval(kill, 200);
@@ -212,7 +217,13 @@ async function startBeat(id, caption) {
   fs.mkdirSync(dir, { recursive: true });
   // Let the destination settle before the beat goes live.
   await wait(650);
-  await page.evaluate(() => document.getElementById('v2b-sync')?.classList.add('on')).catch(() => {});
+  await page
+    .evaluate(() => {
+      sessionStorage.setItem('v2b-sync', 'on');
+      const m = document.getElementById('v2b-sync');
+      if (m) m.style.background = '#fff';
+    })
+    .catch(() => {});
   const startOffset = (Date.now() - videoOrigin) / 1000;
   log(`beat ${beatIx}`, id, `@${startOffset.toFixed(1)}s —`, caption.slice(0, 56));
   return { id, caption, dir, startOffset, t0: Date.now() };
@@ -229,7 +240,13 @@ async function microScroll(dy = 120) {
 async function endBeat(meta) {
   const still = path.join(meta.dir, 'still.png');
   await page.screenshot({ path: still, animations: 'disabled' }).catch(() => {});
-  await page.evaluate(() => document.getElementById('v2b-sync')?.classList.remove('on')).catch(() => {});
+  await page
+    .evaluate(() => {
+      sessionStorage.setItem('v2b-sync', 'off');
+      const m = document.getElementById('v2b-sync');
+      if (m) m.style.background = '#000';
+    })
+    .catch(() => {});
   const endOffset = (Date.now() - videoOrigin) / 1000;
   const elapsed = endOffset - meta.startOffset;
   beats.push({ ...meta, endOffset, elapsed });
@@ -801,8 +818,10 @@ inp, w, h, rows = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[
 num, den = subprocess.check_output(['ffprobe','-v','error','-select_streams','v:0',
   '-show_entries','stream=r_frame_rate','-of','csv=p=0', inp], text=True).strip().split('/')
 fps = float(num) / float(den)
+# Convert before cropping: on yuv420p ffmpeg rounds an odd crop height down,
+# which silently changes the bytes per frame.
 raw = subprocess.check_output(['ffmpeg','-v','error','-i',inp,'-vf',
-  f'crop={w}:{rows}:0:{h-rows},format=gray','-f','rawvideo','-'])
+  f'format=gray,crop={w}:{rows}:0:{h-rows}','-f','rawvideo','-'])
 size = w * rows
 on = [sum(raw[i:i+size]) / size > 128 for i in range(0, len(raw) - size + 1, size)]
 runs, s = [], None
@@ -810,7 +829,8 @@ for i, v in enumerate(on):
   if v and s is None: s = i
   if not v and s is not None: runs.append([s / fps, i / fps]); s = None
 if s is not None: runs.append([s / fps, len(on) / fps])
-print(json.dumps([r for r in runs if r[1] - r[0] >= 0.3]))
+# Blank documents flash white for <0.5s on hard navigations; beats run >2s.
+print(json.dumps([r for r in runs if r[1] - r[0] >= 1.0]))
 `,
   );
   try {

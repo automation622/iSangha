@@ -39,7 +39,7 @@ def trailing_still(p: Path, dur: float) -> float:
     w, h = 100, 252
     raw = subprocess.check_output(
         ['ffmpeg', '-v', 'error', '-sseof', f'-{min(dur, 6.0):.2f}', '-i', str(p),
-         '-vf', f'scale={w}:{h},format=gray', '-f', 'rawvideo', '-'])
+         '-vf', f'format=gray,scale={w}:{h}', '-f', 'rawvideo', '-'])
     n = len(raw) // (w * h)
     if n < 2:
         return 0.0
