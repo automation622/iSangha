@@ -31,8 +31,12 @@ export default function VerifyScreen() {
     return () => clearInterval(t);
   }, [countdown]);
 
-  const subtitle = contactStr
-    ? `Enter the 6-digit code we sent to ${maskContact(contactStr)}.`
+  const masked = maskContact(Array.isArray(contact) ? contact[0] ?? '' : contactStr).replace(
+    /[,;.\s]+$/g,
+    '',
+  );
+  const subtitle = masked
+    ? `Enter the 6-digit code we sent to ${masked}.`
     : 'Enter the 6-digit code we sent you.';
 
   const finish = useCallback(() => {

@@ -6,6 +6,12 @@ import { GlassSurface, GhostButton, Text, haptic, toneColors, type IconName } fr
 import type { Tone } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
+/** Clear nav chrome + large title so toasts sit under the header, like in-call banners. */
+function toastTop(insetsTop: number, navBarHeight: number): number {
+  const underHeader = insetsTop + navBarHeight + 56;
+  return Math.max(underHeader, Platform.OS === 'web' ? 148 : underHeader);
+}
+
 export type ToastOptions = {
   title: string;
   message?: string;
@@ -24,7 +30,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastOptions | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
+  const { colors, layout } = useTheme();
 
   const hide = useCallback(() => {
     setToast(null);
@@ -65,8 +71,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           pointerEvents="box-none"
           style={{
             position: 'absolute',
-            // Match in-call safety banners (~88): clear status bar / notch.
-            top: Math.max(insets.top + 8, Platform.OS === 'web' ? 88 : 20),
+            // Below safe area + nav + large title (not over "Coach" / screen titles).
+            top: toastTop(insets.top, layout.navBarHeight),
             left: 16,
             right: 16,
             maxWidth: 398,

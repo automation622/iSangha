@@ -49,7 +49,9 @@ export default function SupportISanghaScreen() {
         }
       >
         <GlassCard>
-          <Text variant="title3">iSangha is free</Text>
+          <Text variant="title3" style={{ textTransform: 'none' }}>
+            {'iSangha'} is free
+          </Text>
           <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
             If it helps you, $0.99/month keeps it running.
           </Text>

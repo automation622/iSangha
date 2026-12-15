@@ -337,11 +337,13 @@ await wait(1400);
     matchCaption = `Rooms are capped at five. You're matched in — Sangha Live shows a ${pct}% match.`;
   }
   const b = await startBeat('rooms', matchCaption);
-  await wait(1600);
+  await wait(900);
   await microScroll(130);
-  await wait(1400);
+  await wait(700);
+  await page.getByText(/Sangha Live|95%|match/i).first().tap({ force: true }).catch(() => {});
+  await wait(600);
   await microScroll(90);
-  await wait(1200);
+  await wait(800);
   await endBeat(b);
 }
 
@@ -542,26 +544,37 @@ async function openMeConnections() {
     'connections',
     'No DMs from strangers, ever. Mutual Stay-in-touch unlocks a 1:1.',
   );
-  await wait(2880);
+  await wait(900);
+  await microScroll(80);
+  await wait(700);
   await tapLoc(row, 800);
   const input = page.getByPlaceholder(/message|Write|Type|Share|mind/i).first();
   await input.waitFor({ state: 'visible', timeout: 8000 });
-  await wait(700);
+  await wait(500);
   await input.click();
-  await input.fill('');
-  // Type so leading chars stay visible (avoid fill() caret scroll clip)
-  await input.pressSequentially('Thank you for holding space today', { delay: 32 });
+  const msg = 'Thank you for holding space today';
+  // fill() updates React controlled state (pressSequentially often leaves Send disabled)
+  await input.fill(msg);
   await page.evaluate(() => {
     const el = document.activeElement;
     if (el && 'scrollLeft' in el) el.scrollLeft = 0;
   });
-  await wait(800);
-  await press(/Send/, { dwell: 900 });
-  await page.getByText(/Thank you for holding space today/i).first().waitFor({
-    state: 'visible',
-    timeout: 5000,
-  });
-  await wait(2160);
+  await wait(600);
+  const sendBtn = page.getByRole('button', { name: /^Send$/i }).locator('visible=true').first();
+  await sendBtn.waitFor({ state: 'visible', timeout: 5000 });
+  for (let i = 0; i < 20; i++) {
+    if (!(await sendBtn.isDisabled().catch(() => true))) break;
+    await wait(100);
+  }
+  await sendBtn.click({ force: true });
+  await wait(400);
+  // Message must land in the thread (input clears after send)
+  await page
+    .locator('div,span,p')
+    .filter({ hasText: /^Thank you for holding space today$/ })
+    .first()
+    .waitFor({ state: 'visible', timeout: 8000 });
+  await wait(2200);
   await endBeat(b);
 }
 
@@ -616,23 +629,29 @@ async function openMeConnections() {
   await waitUntilPainted(/Priya|Remind me/i);
   await wait(400);
   const b = await startBeat(
-    'dark',
+    'practitioner',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  await wait(1400);
-  await microScroll(160);
   await wait(900);
-  await press(/Remind me/, { dwell: 900 }).catch(() => {});
-  await wait(1600);
-  await microScroll(80);
+  await microScroll(160);
   await wait(700);
+  await press(/Remind me/, { dwell: 800 }).catch(() => {});
+  await wait(900);
+  await microScroll(80);
+  await wait(500);
   await endBeat(b);
 }
-// Settings / dark theme (uncaptioned nav between beats — trimmed from final)
+// Dark mode toggle in Settings (~3s) — real beat between Practitioner and SOS
 {
   await softGoto('/settings', { readyText: /Dark|Appearance|Theme/i });
-  await pressText('Dark', { exact: true, dwell: 900 });
-  await wait(600);
+  await waitUntilPainted(/Appearance|Dark/i);
+  await wait(350);
+  const b = await startBeat('dark', 'Flip to dark mode anytime in Settings.');
+  await wait(700);
+  await pressText('Dark', { exact: true, dwell: 700 });
+  await page.getByText(/Using dark appearance/i).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await wait(1800);
+  await endBeat(b);
 }
 
 // SOS full flow: crisis lines → Talk → countdown → Maya
@@ -708,25 +727,23 @@ async function openMeConnections() {
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await wait(1600);
+  await wait(800);
   await microScroll(140);
-  await wait(1100);
-  await press(/Maybe later/, { dwell: 900 }).catch(() => {});
-  await wait(1400);
+  await wait(700);
+  await press(/Maybe later/, { dwell: 700 }).catch(() => {});
+  await wait(800);
   await endBeat(b);
 }
 
-// End on rooms
+// End on rooms — keep short (~3s) with a light scroll
 {
   await softGoto('/rooms', { readyText: /Find my room/i });
   await waitUntilPainted(/Find my room/i);
   await wait(400);
   const b = await startBeat('end', '');
-  await wait(1600);
-  await microScroll(150);
-  await wait(1200);
-  await microScroll(80);
-  await wait(1000);
+  await wait(900);
+  await microScroll(120);
+  await wait(1100);
   await endBeat(b);
 }
 

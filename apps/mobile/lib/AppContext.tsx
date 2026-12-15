@@ -931,8 +931,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       if (effect.kind === 'removed') {
         removeParticipant(target);
-        setRemovedMemberNotice(`${peerName} was removed from the room`);
-        if (target !== CURRENT_USER_ID) {
+        if (target === CURRENT_USER_ID) {
+          setRemovedMemberNotice(`${peerName} was removed from the room`);
+        } else {
+          // Peer banner (level 3) is the single removal UI — no second toast/notice.
+          setRemovedMemberNotice(null);
           setPeerSafetyNotice({
             userId: target,
             name: peerName,

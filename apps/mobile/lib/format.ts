@@ -86,19 +86,23 @@ export function formatPercent(value01: number): string {
 
 export function maskContact(contact: string): string {
   // Strip trailing punctuation so verify copy never shows "ri•••@example.com,"
-  const t = contact.trim().replace(/[,;:\s]+$/g, '');
+  const t = contact.trim().replace(/^[,;:\s]+|[,;:\s.]+$/g, '');
+  let out: string;
   if (t.includes('@')) {
     const [user, domainRaw] = t.split('@');
-    const domain = (domainRaw ?? '').replace(/[,;:\s]+$/g, '');
+    const domain = (domainRaw ?? '').replace(/[,;:\s.]+$/g, '');
     const vis = user.slice(0, 2);
-    return `${vis}${'\u2022'.repeat(3)}@${domain}`;
+    out = `${vis}${'\u2022'.repeat(3)}@${domain}`;
+  } else {
+    const digits = t.replace(/\D/g, '');
+    if (digits.length >= 8) {
+      const tail = digits.slice(-5);
+      out = `+${digits.length > 10 ? digits.slice(0, 2) : ''} ${'\u2022'.repeat(5)} ${tail}`.trim();
+    } else {
+      out = t;
+    }
   }
-  const digits = t.replace(/\D/g, '');
-  if (digits.length >= 8) {
-    const tail = digits.slice(-5);
-    return `+${digits.length > 10 ? digits.slice(0, 2) : ''} ${'\u2022'.repeat(5)} ${tail}`.trim();
-  }
-  return t;
+  return out.replace(/[,;]+$/g, '');
 }
 
 export function joinNames(names: string[], max = 2): string {
