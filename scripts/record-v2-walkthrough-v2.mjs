@@ -195,9 +195,20 @@ async function startBeat(id, caption) {
   beatIx += 1;
   const dir = path.join(WORK, `beat-${String(beatIx).padStart(2, '0')}-${id}`);
   fs.mkdirSync(dir, { recursive: true });
+  // Encoder lag vs wall clock can pull prior softGoto cover into the cut —
+  // wait so startOffset lands on painted UI, then stamp.
+  await wait(650);
   const startOffset = (Date.now() - videoOrigin) / 1000;
   log(`beat ${beatIx}`, id, `@${startOffset.toFixed(1)}s —`, caption.slice(0, 56));
   return { id, caption, dir, startOffset, t0: Date.now() };
+}
+
+/** Tiny scroll so static screens never sit frozen >3s. */
+async function microScroll(dy = 120) {
+  await page.mouse.wheel(0, dy).catch(() => {});
+  await wait(280);
+  await page.mouse.wheel(0, -Math.round(dy * 0.7)).catch(() => {});
+  await wait(220);
 }
 
 async function endBeat(meta) {
@@ -326,7 +337,11 @@ await wait(1400);
     matchCaption = `Rooms are capped at five. You're matched in — Sangha Live shows a ${pct}% match.`;
   }
   const b = await startBeat('rooms', matchCaption);
-  await wait(5040);
+  await wait(1600);
+  await microScroll(130);
+  await wait(1400);
+  await microScroll(90);
+  await wait(1200);
   await endBeat(b);
 }
 
@@ -598,13 +613,19 @@ async function openMeConnections() {
 // Practitioner — navigate BETWEEN beats so cover never sits under a caption
 {
   await softGoto('/practitioners/pr-priya', { readyText: /Priya|Remind me|donation/i });
+  await waitUntilPainted(/Priya|Remind me/i);
+  await wait(400);
   const b = await startBeat(
     'dark',
     'Practitioners run donation-based sessions. iSangha takes nothing.',
   );
-  await wait(2640);
+  await wait(1400);
+  await microScroll(160);
+  await wait(900);
   await press(/Remind me/, { dwell: 900 }).catch(() => {});
-  await wait(1920);
+  await wait(1600);
+  await microScroll(80);
+  await wait(700);
   await endBeat(b);
 }
 // Settings / dark theme (uncaptioned nav between beats — trimmed from final)
@@ -636,11 +657,14 @@ async function openMeConnections() {
   await page.getByText(/You're not alone/i).first().waitFor({ state: 'visible', timeout: 10_000 });
   await page.getByText(/Crisis lines/i).first().waitFor({ state: 'visible', timeout: 8000 });
   await waitUntilPainted(/Crisis lines/i);
+  await wait(350);
   const b = await startBeat(
     'sos',
     'SOS always shows crisis lines first, then asks a community listener to join within five minutes.',
   );
-  await wait(3600); // hold on crisis lines
+  await wait(1800); // crisis lines
+  await microScroll(90);
+  await wait(900);
   async function mouseClickRole(name) {
     const loc = page.getByRole('button', { name }).first();
     await loc.waitFor({ state: 'visible', timeout: 10_000 });
@@ -657,7 +681,9 @@ async function openMeConnections() {
     await wait(350);
   }
   await page.getByText(/Connecting you to a listener/i).first().waitFor({ state: 'visible', timeout: 10_000 });
-  await wait(3120); // countdown visible
+  await wait(1600); // countdown visible
+  await microScroll(40);
+  await wait(900);
   try {
     await mouseClickRole(/listener answers now/i);
   } catch {
@@ -665,7 +691,9 @@ async function openMeConnections() {
     await wait(700);
   }
   await page.getByText(/is joining/i).first().waitFor({ state: 'visible', timeout: 12_000 });
-  await wait(3840); // Maya joining
+  await wait(2200); // Maya joining
+  await microScroll(50);
+  await wait(1400);
   await mouseClickRole(/^Close$/i).catch(() => mouseClickRole(/I'm safe/i));
   await wait(500);
   await endBeat(b);
@@ -673,22 +701,32 @@ async function openMeConnections() {
 
 // Support
 {
-  await softGoto('/account/support', { readyText: /Maybe later|99 cents|free/i });
+  await softGoto('/account/support', { readyText: /Support iSangha|Maybe later|\$0\.99/i });
+  await waitUntilPainted(/Support iSangha|Maybe later/i);
+  await wait(400);
   const b = await startBeat(
     'support',
     "It's free. If it helps, 99 cents a month keeps it running.",
   );
-  await wait(3120);
+  await wait(1600);
+  await microScroll(140);
+  await wait(1100);
   await press(/Maybe later/, { dwell: 900 }).catch(() => {});
-  await wait(1200);
+  await wait(1400);
   await endBeat(b);
 }
 
 // End on rooms
 {
   await softGoto('/rooms', { readyText: /Find my room/i });
+  await waitUntilPainted(/Find my room/i);
+  await wait(400);
   const b = await startBeat('end', '');
-  await wait(3840);
+  await wait(1600);
+  await microScroll(150);
+  await wait(1200);
+  await microScroll(80);
+  await wait(1000);
   await endBeat(b);
 }
 
@@ -704,7 +742,10 @@ execSync(`ffmpeg -y -i "${videoPath}" -c:v libx264 -pix_fmt yuv420p -an "${rawMp
   stdio: 'inherit',
 });
 
-/** Trim leading/trailing near-empty (black or white) frames from a phone clip. */
+/** Trim leading/trailing near-empty (black or white) frames from a phone clip.
+ *  Requires a sustained content run so a brief prior-screen bleed + softGoto
+ *  flash (content→white→black→UI) does not keep the empty mid-start frames.
+ */
 function trimEmptyEnds(inClip, outClip) {
   const py = path.join(WORK, `trim-${path.basename(inClip)}.py`);
   fs.writeFileSync(
@@ -715,7 +756,7 @@ inp, outp = sys.argv[1], sys.argv[2]
 dur = float(subprocess.check_output([
   'ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1', inp
 ], text=True).strip())
-def sample(t):
+def empty(t):
   raw = subprocess.check_output([
     'ffmpeg','-v','error','-ss',f'{t:.2f}','-i',inp,'-frames:v','1',
     '-vf','scale=48:64','-f','rawvideo','-pix_fmt','rgb24','pipe:1'
@@ -723,19 +764,48 @@ def sample(t):
   means = [(raw[i]+raw[i+1]+raw[i+2])/3 for i in range(0,len(raw),3)]
   avg = sum(means)/len(means)
   var = statistics.pvariance(means) if len(means)>1 else 0
-  # Only uniform empty covers — not dark themed UI (SOS/rooms have detail/var).
-  return (avg < 16 and var < 60) or (avg > 248 and var < 80)
+  # Uniform empty covers only — not dark themed UI (SOS/rooms have detail/var).
+  return (avg < 18 and var < 80) or (avg > 246 and var < 100)
 step = 0.05
-times = [round(i*step, 2) for i in range(0, int(dur/step))]
-if not times: times = [0.0]
-content = [t for t in times if not sample(t)]
-if not content:
-  shutil.copyfile(inp, outp); print('no content', inp); raise SystemExit(0)
-start = max(0.0, content[0])
-end = min(dur, content[-1] + step)
-length = max(0.6, end - start)
+need = 6
+times = [round(i*step, 2) for i in range(0, max(1, int(dur/step)))]
+# True = empty
+flags = [empty(t) for t in times]
+# Prior-screen bleed + softGoto flash often sits in the first ~2s as
+# content→white→black→UI. Cut after the last empty sample in that window.
+early_end = None
+for i, t in enumerate(times):
+  if t > 2.0: break
+  if flags[i]:
+    early_end = i
+start_from = (early_end + 1) if early_end is not None else 0
+start_i = None
+run = 0
+for i in range(start_from, len(flags)):
+  if not flags[i]:
+    run += 1
+    if run >= need:
+      start_i = i - need + 1
+      break
+  else:
+    run = 0
+if start_i is None:
+  shutil.copyfile(inp, outp); print('no sustained content', inp); raise SystemExit(0)
+end_i = start_i
+run = 0
+for i in range(len(flags)-1, start_i-1, -1):
+  if not flags[i]:
+    run += 1
+    if run >= 4:
+      end_i = i
+      break
+  else:
+    run = 0
+start = max(0.0, times[start_i])
+end = min(dur, times[end_i] + step)
+length = max(0.8, end - start)
 subprocess.check_call([
-  'ffmpeg','-y','-ss',f'{start:.3f}','-i',inp,'-t',f'{length:.3f}',
+  'ffmpeg','-y','-i',inp,'-ss',f'{start:.3f}','-t',f'{length:.3f}',
   '-c:v','libx264','-pix_fmt','yuv420p','-an', outp
 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 print(f'trim {inp}: {start:.2f}->{end:.2f} ({length:.2f}s)')
@@ -754,8 +824,9 @@ for (let i = 0; i < beats.length; i++) {
   const dur = Math.max(1.1, beats[i].elapsed);
   const clipRaw = path.join(WORK, `clip-raw-${String(i + 1).padStart(2, '0')}.mp4`);
   const clip = path.join(WORK, `clip-${String(i + 1).padStart(2, '0')}.mp4`);
+  // Accurate seek: -ss after -i (input -ss keyframe-seeks early and desyncs captions).
   execSync(
-    `ffmpeg -y -ss ${start.toFixed(3)} -i "${rawMp4}" -t ${dur.toFixed(3)} -c:v libx264 -pix_fmt yuv420p -an "${clipRaw}"`,
+    `ffmpeg -y -i "${rawMp4}" -ss ${start.toFixed(3)} -t ${dur.toFixed(3)} -c:v libx264 -pix_fmt yuv420p -an "${clipRaw}"`,
     { stdio: 'inherit' },
   );
   trimEmptyEnds(clipRaw, clip);
