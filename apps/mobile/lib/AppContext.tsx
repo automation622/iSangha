@@ -762,7 +762,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           userId === CURRENT_USER_ID
             ? displayName
             : (seedUsers.find((u) => u.id === userId)?.name ?? 'A member');
-        setRemovedMemberNotice(`${name} was removed from the room`);
+        // Peers use peerSafetyNotice only — never stack a second removal banner.
+        if (userId === CURRENT_USER_ID) {
+          setRemovedMemberNotice(`${name} was removed from the room`);
+        } else {
+          setRemovedMemberNotice(null);
+          setPeerSafetyNotice({
+            userId,
+            name,
+            level: 3,
+            muted: true,
+          });
+        }
       }
     },
     [displayName, removeParticipant],

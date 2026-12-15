@@ -31,13 +31,9 @@ export default function VerifyScreen() {
     return () => clearInterval(t);
   }, [countdown]);
 
-  const masked = maskContact(Array.isArray(contact) ? contact[0] ?? '' : contactStr).replace(
-    /[,;.\s]+$/g,
-    '',
-  );
-  const subtitle = masked
-    ? `Enter the 6-digit code we sent to ${masked}.`
-    : 'Enter the 6-digit code we sent you.';
+  const rawContact = Array.isArray(contact) ? String(contact[0] ?? '') : contactStr;
+  const masked = maskContact(rawContact).replace(/[^a-zA-Z0-9@._+\-]+$/g, '');
+  const subtitle = 'Enter the 6-digit code we sent you.';
 
   const finish = useCallback(() => {
     if (mode === 'signup') {
@@ -86,6 +82,11 @@ export default function VerifyScreen() {
         />
       }
     >
+      {masked ? (
+        <Text variant="callout" tone="secondary">
+          Sent to {masked}
+        </Text>
+      ) : null}
       <OTPInput value={code} onChange={onCodeChange} error={error} autoFocus />
       {error ? (
         <Text variant="footnote" tone="danger">

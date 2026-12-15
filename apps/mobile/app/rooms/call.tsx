@@ -224,8 +224,8 @@ export default function LiveCallScreen() {
           />
         </View>
       ) : null}
-      {/* Peer level-3 banner already says they were removed — never stack a second notice. */}
-      {removedMemberNotice && !(peerSafetyNotice && peerSafetyNotice.level >= 3) ? (
+      {/* Never stack on the peer safety banner (warn/remove). */}
+      {removedMemberNotice && !peerSafetyNotice ? (
         <View
           pointerEvents="box-none"
           style={{
