@@ -75,7 +75,12 @@ export {
   type SkeletonCardProps,
 } from './components/Skeleton';
 export { Banner, type BannerProps } from './components/Banner';
-export { BottomSheet, type BottomSheetProps } from './components/BottomSheet';
+export {
+  BottomSheet,
+  AnimatedFilterChips,
+  type BottomSheetProps,
+  type AnimatedFilterChipsProps,
+} from './components/BottomSheet';
 export { RatingScale, type RatingScaleProps } from './components/RatingScale';
 export { GlowOrb, type GlowOrbProps } from './components/GlowOrb';
 export { useBreathCycle, type BreathPhase, type BreathPattern } from './components/useBreathCycle';

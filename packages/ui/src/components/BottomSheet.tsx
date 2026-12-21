@@ -1,10 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  FadeIn,
+  LinearTransition,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './Glass';
+import { Chip } from './Chip';
 import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
 import { useTheme } from '../theme';
+
+const SHEET_SPRING = { damping: 30, stiffness: 260, mass: 1 };
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -19,6 +34,11 @@ export interface BottomSheetProps {
   maxHeightRatio?: number;
   accessibilityLabel?: string;
   testID?: string;
+  /** Enables pan-to-dismiss and snap detents (fractions of frame height, largest first). */
+  draggable?: boolean;
+  snapPoints?: number[];
+  /** Animated live result count (e.g. filter matches). */
+  resultCount?: number;
 }
 
 export function BottomSheet({
@@ -34,11 +54,37 @@ export function BottomSheet({
   maxHeightRatio = 0.9,
   accessibilityLabel,
   testID,
+  draggable = false,
+  snapPoints = [0.85, 0.5],
+  resultCount,
 }: BottomSheetProps) {
-  const { colors, immersive, motion, radius } = useTheme();
+  const { colors, immersive, motion, radius, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const frame = useFrame();
   const [mounted, setMounted] = useState(visible);
+  const [sheetHeight, setSheetHeight] = useState(0);
+
+  const maxHeight = frame.height * maxHeightRatio;
+  const bottom = frame.offsetBottom + (frame.mode === 'floating' ? 12 : 0);
+  const scrim = variant === 'immersive' ? immersive.scrim : colors.scrim;
+  const sheetWidth = frame.width;
+
+  const sortedSnaps = useMemo(
+    () =>
+      [...snapPoints]
+        .filter((p) => p > 0 && p <= 1)
+        .sort((a, b) => b - a)
+        .map((p) => p * frame.height),
+    [frame.height, snapPoints],
+  );
+
+  const translateY = useSharedValue(frame.height);
+  const dragY = useSharedValue(0);
+  const scrimOpacity = useSharedValue(0);
+
+  const closeSheet = useCallback(() => {
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (visible) setMounted(true);
@@ -51,26 +97,87 @@ export function BottomSheet({
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dismissible) onClose();
+      if (e.key === 'Escape' && dismissible) closeSheet();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dismissible, onClose, visible]);
+  }, [closeSheet, dismissible, visible]);
+
+  useEffect(() => {
+    if (!visible) {
+      translateY.value = reduceMotion
+        ? frame.height
+        : withTiming(frame.height, { duration: motion.duration.fast });
+      scrimOpacity.value = withTiming(0, { duration: motion.duration.fast });
+      return;
+    }
+    translateY.value = reduceMotion ? 0 : withSpring(0, SHEET_SPRING);
+    scrimOpacity.value = withTiming(1, { duration: motion.duration.base });
+    dragY.value = 0;
+  }, [dragY, frame.height, motion.duration.base, motion.duration.fast, reduceMotion, scrimOpacity, translateY, visible]);
+
+  const pan = Gesture.Pan()
+    .enabled(draggable && dismissible)
+    .onUpdate((e) => {
+      dragY.value = Math.max(0, e.translationY);
+    })
+    .onEnd((e) => {
+      if (reduceMotion) {
+        if (e.translationY > 80) runOnJS(closeSheet)();
+        else dragY.value = withTiming(0, { duration: motion.duration.fast });
+        return;
+      }
+      if (e.translationY > 120 || e.velocityY > 900) {
+        runOnJS(closeSheet)();
+        return;
+      }
+      translateY.value = translateY.value + dragY.value;
+      dragY.value = 0;
+      if (sortedSnaps.length > 1) {
+        const lifted = translateY.value;
+        const snapOffsets = sortedSnaps.map((snap) => Math.max(0, (sheetHeight || snap) - snap));
+        let best = 0;
+        let bestDist = Infinity;
+        for (const offset of snapOffsets) {
+          const dist = Math.abs(offset - lifted);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = offset;
+          }
+        }
+        translateY.value = withSpring(best, SHEET_SPRING);
+      } else {
+        translateY.value = withSpring(0, SHEET_SPRING);
+      }
+    });
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value + dragY.value }],
+  }));
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: scrimOpacity.value,
+  }));
+
+  const onSheetLayout = (e: LayoutChangeEvent) => {
+    const h = Math.min(e.nativeEvent.layout.height, maxHeight);
+    if (Math.abs(h - sheetHeight) > 2) setSheetHeight(h);
+  };
 
   if (!mounted) return null;
 
-  const scrim = variant === 'immersive' ? immersive.scrim : colors.scrim;
-  const sheetWidth = frame.width;
-  const maxHeight = frame.height * maxHeightRatio;
-  const bottom = frame.offsetBottom + (frame.mode === 'floating' ? 12 : 0);
+  const chipLayout = reduceMotion
+    ? undefined
+    : LinearTransition.springify().damping(SHEET_SPRING.damping).stiffness(SHEET_SPRING.stiffness);
 
   return (
     <Modal
       visible={visible}
       transparent
       animationType="none"
-      onRequestClose={dismissible ? onClose : undefined}
+      onRequestClose={dismissible ? closeSheet : undefined}
       statusBarTranslucent
+      accessibilityLabel={accessibilityLabel}
     >
       <View
         style={{
@@ -80,62 +187,140 @@ export function BottomSheet({
           paddingBottom: bottom,
         }}
       >
-        <Pressable
-          style={{
-            ...{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-            backgroundColor: scrim as string,
-          }}
-          onPress={dismissible ? onClose : undefined}
-          accessibilityLabel="Close sheet backdrop"
-        />
-        <GlassSurface
-          testID={testID}
-          level="sheet"
-          blur="sheet"
-          radius="xxl"
-          style={{
-            width: sheetWidth,
-            maxHeight,
-            borderBottomLeftRadius: frame.mode === 'floating' ? radius.xxl : 0,
-            borderBottomRightRadius: frame.mode === 'floating' ? radius.xxl : 0,
-          }}
-          padding={0}
-        >
-          {showHandle ? (
-            <View
-              style={{
-                alignSelf: 'center',
-                width: 36,
-                height: 5,
-                borderRadius: 3,
-                marginTop: 8,
-                backgroundColor: colors.controlTrack as string,
-              }}
-            />
-          ) : null}
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-              paddingHorizontal: 24,
-              paddingTop: 12,
-              paddingBottom: insets.bottom + 20,
+        <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, backdropStyle]}>
+          <Pressable
+            style={{
+              flex: 1,
+              backgroundColor: scrim as string,
             }}
+            onPress={dismissible ? closeSheet : undefined}
+            accessibilityLabel="Close sheet backdrop"
+          />
+        </Animated.View>
+        <GestureDetector gesture={pan}>
+          <Animated.View
+            onLayout={onSheetLayout}
+            style={[
+              {
+                width: sheetWidth,
+                maxHeight,
+              },
+              sheetStyle,
+            ]}
           >
-            {title ? (
-              <View>
-                <Text variant="title2">{title}</Text>
-                {subtitle ? (
-                  <Text variant="callout" tone="secondary">
-                    {subtitle}
-                  </Text>
+            <GlassSurface
+              testID={testID}
+              level="sheet"
+              blur="sheet"
+              radius="xxl"
+              style={{
+                width: sheetWidth,
+                maxHeight,
+                borderBottomLeftRadius: frame.mode === 'floating' ? radius.xxl : 0,
+                borderBottomRightRadius: frame.mode === 'floating' ? radius.xxl : 0,
+              }}
+              padding={0}
+            >
+              {showHandle ? (
+                <View
+                  style={{
+                    alignSelf: 'center',
+                    width: 36,
+                    height: 5,
+                    borderRadius: 3,
+                    marginTop: 8,
+                    backgroundColor: colors.controlTrack as string,
+                  }}
+                />
+              ) : null}
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                  paddingHorizontal: 24,
+                  paddingTop: 12,
+                  paddingBottom: insets.bottom + 20,
+                }}
+              >
+                {title ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text variant="title2">{title}</Text>
+                      {subtitle ? (
+                        <Text variant="callout" tone="secondary">
+                          {subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {resultCount != null ? (
+                      <Animated.View
+                        key={String(resultCount)}
+                        entering={reduceMotion ? undefined : ZoomIn.duration(motion.duration.fast).springify()}
+                        layout={chipLayout}
+                        style={{
+                          minWidth: 36,
+                          paddingHorizontal: 10,
+                          paddingVertical: 6,
+                          borderRadius: radius.pill,
+                          backgroundColor: colors.accent as string,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                        accessibilityLabel={`${resultCount} results`}
+                      >
+                        <Text variant="caption" style={{ color: colors.textOnAccent as string }}>
+                          {resultCount}
+                        </Text>
+                      </Animated.View>
+                    ) : null}
+                  </View>
                 ) : null}
-              </View>
-            ) : null}
-            {children}
-            {footer}
-          </ScrollView>
-        </GlassSurface>
+                {children}
+                {footer}
+              </ScrollView>
+            </GlassSurface>
+          </Animated.View>
+        </GestureDetector>
       </View>
     </Modal>
+  );
+}
+
+export interface AnimatedFilterChipsProps {
+  options: readonly string[];
+  selected: Set<string>;
+  onToggle: (value: string) => void;
+  accessibilityLabel?: string;
+}
+
+export function AnimatedFilterChips({
+  options,
+  selected,
+  onToggle,
+  accessibilityLabel = 'Filters',
+}: AnimatedFilterChipsProps) {
+  const { reduceMotion } = useTheme();
+  const chipLayout = reduceMotion
+    ? undefined
+    : LinearTransition.springify().damping(24).stiffness(220);
+
+  return (
+    <Animated.View
+      layout={chipLayout}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}
+      accessibilityRole="group"
+      accessibilityLabel={accessibilityLabel}
+    >
+      {options.map((opt) => (
+        <Animated.View key={opt} layout={chipLayout} entering={reduceMotion ? undefined : FadeIn.duration(160)}>
+          <Chip
+            label={opt}
+            variant="filter"
+            selected={selected.has(opt)}
+            onPress={() => onToggle(opt)}
+            role="checkbox"
+          />
+        </Animated.View>
+      ))}
+    </Animated.View>
   );
 }

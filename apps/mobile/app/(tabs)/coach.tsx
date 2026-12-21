@@ -1,14 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   GhostButton,
   GlassCard,
   PressableScale,
-  PrimaryButton,
   SecondaryButton,
   Text,
-  TextField,
 } from '@isangha/ui';
 import type { MoodValue } from '@isangha/shared';
 import { Screen } from '../../components/Screen';
@@ -19,12 +17,18 @@ import { DemoMenuSheet } from '../../components/shell/DemoMenuSheet';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { AnimatedChatComposer } from '../../components/chat/AnimatedChatComposer';
+import { ChatMessageBubble } from '../../components/chat/ChatMessageBubble';
+import { TypingIndicator } from '../../components/chat/TypingIndicator';
+import { CoachVoiceOrb, type CoachVoiceOrbState } from '../../components/motion/BreathingOrb';
 
 const MOOD_OPTIONS: { value: MoodValue; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'okay', label: 'Okay' },
   { value: 'good', label: 'Good' },
 ];
+
+const TYPING_MS = 140 * 3;
 
 export default function CoachTab() {
   const router = useRouter();
@@ -35,6 +39,9 @@ export default function CoachTab() {
   const [draft, setDraft] = useState('');
   const [sosOpen, setSosOpen] = useState(false);
   const [demoOpen, setDemoOpen] = useState(false);
+  const [coachTyping, setCoachTyping] = useState(false);
+  const [voiceState, setVoiceState] = useState<CoachVoiceOrbState>('idle');
+  const [speakingPulse, setSpeakingPulse] = useState(false);
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const todayMood = useMemo(() => {
@@ -49,6 +56,18 @@ export default function CoachTab() {
     [coachMessages],
   );
 
+  const visibleMessages = useMemo(() => {
+    if (!coachTyping) return sortedMessages;
+    const copy = [...sortedMessages];
+    for (let i = copy.length - 1; i >= 0; i -= 1) {
+      if (copy[i]!.role === 'coach') {
+        copy.splice(i, 1);
+        break;
+      }
+    }
+    return copy;
+  }, [coachTyping, sortedMessages]);
+
   const latestCoachWithPractitioner = useMemo(() => {
     for (let i = sortedMessages.length - 1; i >= 0; i -= 1) {
       const m = sortedMessages[i]!;
@@ -56,6 +75,22 @@ export default function CoachTab() {
     }
     return null;
   }, [sortedMessages]);
+
+  useEffect(() => {
+    if (coachTyping) {
+      setVoiceState('thinking');
+      return;
+    }
+    if (speakingPulse) {
+      setVoiceState('speaking');
+      return;
+    }
+    if (draft.trim().length > 0) {
+      setVoiceState('listening');
+      return;
+    }
+    setVoiceState('idle');
+  }, [coachTyping, draft, speakingPulse]);
 
   const onMood = (mood: MoodValue) => {
     logMood(mood);
@@ -69,6 +104,13 @@ export default function CoachTab() {
   const send = () => {
     const result = sendCoachMessage(draft);
     setDraft('');
+    setCoachTyping(true);
+    setSpeakingPulse(false);
+    setTimeout(() => {
+      setCoachTyping(false);
+      setSpeakingPulse(true);
+      setTimeout(() => setSpeakingPulse(false), 900);
+    }, TYPING_MS);
     if (result.crisis) setSosOpen(true);
   };
 
@@ -83,21 +125,13 @@ export default function CoachTab() {
           <LogoMark variant="glass" size={32} onLongPress={() => setDemoOpen(true)} />
         }
         footer={
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', flex: 1 }}>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label="Message"
-                hideLabel
-                placeholder="Share what's on your mind"
-                value={draft}
-                onChangeText={setDraft}
-                maxLength={1000}
-              />
-            </View>
-            <PrimaryButton title="Send" size="md" disabled={!draft.trim()} onPress={send} />
-          </View>
+          <AnimatedChatComposer value={draft} onChangeText={setDraft} onSend={send} />
         }
       >
+        <View style={{ alignItems: 'center', paddingVertical: 8 }} accessibilityLabel="Coach voice">
+          <CoachVoiceOrb size={120} state={voiceState} />
+        </View>
+
         <GlassCard>
           <Text variant="headline">How are you today?</Text>
           <Text variant="footnote" tone="secondary" style={{ marginTop: 4, marginBottom: 14 }}>
@@ -155,9 +189,8 @@ export default function CoachTab() {
         </View>
 
         {!hydrated ? (
-          // Keep layout calm during hydrate — no empty skeleton bars.
           <View style={{ minHeight: 120 }} accessibilityLabel="Loading coach" />
-        ) : sortedMessages.length === 0 ? (
+        ) : visibleMessages.length === 0 && !coachTyping ? (
           <EmptyState
             illustration="coach"
             title="Start when you're ready"
@@ -169,28 +202,12 @@ export default function CoachTab() {
             style={{ flexGrow: 0 }}
             contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
           >
-            {sortedMessages.map((m) => {
-              const mine = m.role === 'user';
-              return (
-                <View
-                  key={m.id}
-                  style={{
-                    alignSelf: mine ? 'flex-end' : 'flex-start',
-                    maxWidth: '82%',
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    borderRadius: radius.lg,
-                    backgroundColor: mine
-                      ? (colors.accentSoft as string)
-                      : (colors.glassFillStrong as string),
-                    borderWidth: 1,
-                    borderColor: mine ? (colors.accent as string) : (colors.separator as string),
-                  }}
-                >
-                  <Text variant="body">{m.body}</Text>
-                </View>
-              );
-            })}
+            {visibleMessages.map((m) => (
+              <ChatMessageBubble key={m.id} mine={m.role === 'user'}>
+                {m.body}
+              </ChatMessageBubble>
+            ))}
+            {coachTyping ? <TypingIndicator /> : null}
           </ScrollView>
         )}
 

@@ -7,9 +7,7 @@ import {
   IconButton,
   ListGroup,
   ListRow,
-  PrimaryButton,
   Text,
-  TextField,
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
@@ -17,13 +15,13 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
 import { CURRENT_USER_ID } from '../../lib/seed';
-import { useTheme } from '../../lib/theme';
+import { AnimatedChatComposer } from '../../components/chat/AnimatedChatComposer';
+import { ChatMessageBubble } from '../../components/chat/ChatMessageBubble';
 
 export default function ChatScreen() {
   const router = useRouter();
   const { connectionId } = useLocalSearchParams<{ connectionId: string }>();
   const toast = useToast();
-  const { colors, radius } = useTheme();
   const {
     connections,
     chatMessages,
@@ -88,19 +86,12 @@ export default function ChatScreen() {
           />
         }
         footer={
-          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', flex: 1 }}>
-            <View style={{ flex: 1 }}>
-              <TextField
-                label="Message"
-                hideLabel
-                placeholder="Write a message"
-                value={draft}
-                onChangeText={setDraft}
-                maxLength={1000}
-              />
-            </View>
-            <PrimaryButton title="Send" size="md" disabled={!draft.trim()} onPress={send} />
-          </View>
+          <AnimatedChatComposer
+            value={draft}
+            onChangeText={setDraft}
+            onSend={send}
+            placeholder="Write a message"
+          />
         }
       >
         {messages.length === 0 ? (
@@ -114,28 +105,11 @@ export default function ChatScreen() {
             style={{ flexGrow: 0 }}
             contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
           >
-            {messages.map((m) => {
-              const mine = m.fromUserId === CURRENT_USER_ID;
-              return (
-                <View
-                  key={m.id}
-                  style={{
-                    alignSelf: mine ? 'flex-end' : 'flex-start',
-                    maxWidth: '82%',
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    borderRadius: radius.lg,
-                    backgroundColor: mine
-                      ? (colors.accentSoft as string)
-                      : (colors.glassFillStrong as string),
-                    borderWidth: 1,
-                    borderColor: mine ? (colors.accent as string) : (colors.separator as string),
-                  }}
-                >
-                  <Text variant="body">{m.body}</Text>
-                </View>
-              );
-            })}
+            {messages.map((m) => (
+              <ChatMessageBubble key={m.id} mine={m.fromUserId === CURRENT_USER_ID}>
+                {m.body}
+              </ChatMessageBubble>
+            ))}
           </ScrollView>
         )}
       </Screen>
