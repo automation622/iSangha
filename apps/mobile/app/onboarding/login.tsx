@@ -6,6 +6,7 @@ import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { SocialButtons } from '../../components/onboarding/SocialButtons';
 import { contactError, isValidContact } from '../../components/onboarding/contactValidation';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { LegalFooterText } from '../../components/onboarding/LegalFooterText';
 import { useApp } from '../../lib/AppContext';
 
 export default function LoginScreen() {
@@ -56,9 +57,7 @@ export default function LoginScreen() {
               onPress={() => router.push('/onboarding/signup')}
             />
           </View>
-          <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
-            By continuing, you agree to our Terms and Privacy Policy.
-          </Text>
+          <LegalFooterText />
         </View>
       }
     >

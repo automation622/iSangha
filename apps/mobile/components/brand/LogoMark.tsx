@@ -5,7 +5,7 @@ import { useTheme } from '../../lib/theme';
 
 export interface LogoMarkProps {
   size?: number;
-  variant?: 'plain' | 'glass' | 'onDark';
+  variant?: 'plain' | 'glass' | 'onDark' | 'splash';
   accessibilityLabel?: string;
   style?: ViewStyle;
   /** Long-press opens the Phase 1.10 demo menu when provided. */
@@ -20,16 +20,32 @@ export function LogoMark({
   onLongPress,
 }: LogoMarkProps) {
   const { colors } = useTheme();
+  const source =
+    variant === 'splash'
+      ? require('../../assets/splash-icon.png')
+      : require('../../assets/icon.png');
+
   const image = (
     <Image
-      source={require('../../assets/icon.png')}
-      style={{ width: size, height: size, borderRadius: size * 0.22 }}
+      source={source}
+      resizeMode="contain"
+      style={{
+        width: size,
+        height: size,
+        borderRadius: variant === 'splash' ? 0 : size * 0.22,
+      }}
       accessibilityLabel={accessibilityLabel}
     />
   );
 
   let mark: ReactNode;
-  if (variant === 'glass') {
+  if (variant === 'splash') {
+    mark = (
+      <View style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, style]}>
+        {image}
+      </View>
+    );
+  } else if (variant === 'glass') {
     mark = (
       <GlassSurface level="strong" radius="pill" padding={2} style={style}>
         <View style={{ padding: 8 }}>{image}</View>

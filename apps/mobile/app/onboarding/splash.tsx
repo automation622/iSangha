@@ -42,7 +42,7 @@ export default function SplashScreen() {
   }));
 
   return (
-    <Screen header="none" background="immersive" scroll={false} showSos={false}>
+    <Screen header="none" background="immersive" scroll={false} showSos={false} contentInsets={false}>
       <Pressable
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         onPress={goNext}
@@ -52,8 +52,8 @@ export default function SplashScreen() {
         <Animated.View style={[{ alignItems: 'center' }, logoAnim]}>
           <View style={{ alignItems: 'center', justifyContent: 'center', width: 220, height: 220 }}>
             <GlowOrb size={220} mode="idle" tone="immersive" />
-            <View style={{ position: 'absolute' }}>
-              <LogoMark variant="onDark" size={72} />
+            <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
+              <LogoMark variant="splash" size={80} />
             </View>
           </View>
           <Text

@@ -24,6 +24,7 @@ import { NavThemeBridge } from '../components/shell/NavThemeBridge';
 import { ToastProvider } from '../components/shell/Toast';
 import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
+import { bootstrapBackground } from '../lib/bootstrapBg';
 SplashScreen.preventAutoHideAsync();
 
 /** iPhone-like insets so web / Playwright toasts clear the status bar. */
@@ -52,15 +53,22 @@ function WebInsetFloor({ children }: { children: React.ReactNode }) {
   return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
 }
 
+function ThemedGestureRoot({ children }: { children: React.ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg as string }}>
+      {children}
+    </GestureHandlerRootView>
+  );
+}
+
 function RootStack() {
-  const { resolved } = useTheme();
+  const { resolved, colors } = useTheme();
   const rootScreenOptions = {
     headerShown: false,
     animation: 'slide_from_right' as const,
     gestureEnabled: true,
-    // Always dark underlay so route swaps never flash light/white before the
-    // next screen paints (Screen still fills with theme bg once mounted).
-    contentStyle: { backgroundColor: '#070B16' },
+    contentStyle: { backgroundColor: colors.bg as string },
   };
   return (
     <>
@@ -98,15 +106,14 @@ export default function RootLayout() {
   }, [loaded]);
 
   if (!loaded) {
-    // Solid splash only — ThemeProvider is not mounted yet.
-    return <View style={{ flex: 1, backgroundColor: '#070B16' }} />;
+    return <View style={{ flex: 1, backgroundColor: bootstrapBackground() }} />;
   }
 
   return (
     <SafeAreaProvider initialMetrics={WEB_SAFE_AREA}>
       <WebInsetFloor>
-        <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#070B16' }}>
-          <ThemeProvider>
+        <ThemeProvider>
+          <ThemedGestureRoot>
             <AppProvider>
               <NavThemeBridge>
                 <WebFrame>
@@ -116,8 +123,8 @@ export default function RootLayout() {
                 </WebFrame>
               </NavThemeBridge>
             </AppProvider>
-          </ThemeProvider>
-        </GestureHandlerRootView>
+          </ThemedGestureRoot>
+        </ThemeProvider>
       </WebInsetFloor>
     </SafeAreaProvider>
   );

@@ -8,7 +8,7 @@ import { useTheme } from '../lib/theme';
 
 export default function Index() {
   const { hydrated, onboardingDone, soulSyncBlocked } = useApp();
-  const { reduceMotion } = useTheme();
+  const { colors } = useTheme();
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function Index() {
       : '/(tabs)/rooms';
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#070B16' }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg as string }}>
       <AppBackground variant="immersive" />
       <Redirect href={href} />
     </View>

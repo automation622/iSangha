@@ -1,13 +1,12 @@
 import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import {
-  GlassCard,
-  IconButton,
-  Text,
-} from '@isangha/ui';
+import { GlassCard, IconButton, Text } from '@isangha/ui';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
+import { OnboardingScreenInset } from './OnboardingScreenInset';
+import { OnboardingTopBar } from './OnboardingTopBar';
+import { ONBOARDING_SECTION_GAP, ONBOARDING_TITLE_BLOCK_GAP } from './onboardingChrome';
 
 export interface OnboardingLayoutProps {
   title: string;
@@ -33,59 +32,54 @@ export function OnboardingLayout({
   art,
 }: OnboardingLayoutProps) {
   const router = useRouter();
+  const centered = !!art;
 
   return (
-    <Screen header="none" background="onboarding" keyboardAware scroll={false} showSos={false}>
-      <View style={{ flex: 1 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            minHeight: 52,
-            marginBottom: 8,
-          }}
-        >
-          {back ? (
-            <IconButton
-              icon="chevron-back"
-              accessibilityLabel="Back"
-              variant="ghost"
-              onPress={() => router.back()}
-            />
-          ) : (
-            <View style={{ width: 44 }} />
-          )}
-          {topRight}
-        </View>
+    <Screen header="none" background="onboarding" keyboardAware scroll={false} showSos={false} contentInsets={false}>
+      <OnboardingScreenInset>
+        <OnboardingTopBar
+          left={
+            back ? (
+              <IconButton
+                icon="chevron-back"
+                accessibilityLabel="Back"
+                variant="ghost"
+                onPress={() => router.back()}
+              />
+            ) : null
+          }
+          right={topRight}
+        />
 
-        <View style={{ flex: 1 }}>
-          <View style={{ paddingTop: 24, gap: 8, alignItems: art ? 'center' : undefined }}>
-            {art ? <View style={{ marginBottom: 16 }}>{art}</View> : null}
+        <View style={{ flex: 1, justifyContent: 'flex-start' }}>
+          <View
+            style={{
+              gap: ONBOARDING_TITLE_BLOCK_GAP,
+              alignItems: centered ? 'center' : undefined,
+              marginBottom: ONBOARDING_SECTION_GAP,
+            }}
+          >
+            {art ? <View style={{ marginBottom: 4 }}>{art}</View> : null}
             {eyebrow ? (
-              <Text variant="overline" tone="accent" style={{ alignSelf: art ? 'center' : undefined }}>
+              <Text variant="overline" tone="accent" style={{ alignSelf: centered ? 'center' : undefined }}>
                 {eyebrow}
               </Text>
             ) : null}
-            <Text variant="title1" style={{ textAlign: art ? 'center' : 'left' }}>
+            <Text variant="title1" style={{ textAlign: centered ? 'center' : 'left' }}>
               {title}
             </Text>
             {subtitle ? (
-              <Text variant="body" tone="secondary" style={{ textAlign: art ? 'center' : 'left' }}>
+              <Text variant="body" tone="secondary" style={{ textAlign: centered ? 'center' : 'left' }}>
                 {subtitle}
               </Text>
             ) : null}
           </View>
 
-          <View style={{ marginTop: 28, gap: 16, flex: 1 }}>
-            <GlassCard>{children}</GlassCard>
-          </View>
+          <GlassCard style={{ flexGrow: 0 }}>{children}</GlassCard>
         </View>
 
-        {footer ? (
-          <View style={{ paddingTop: 16, paddingBottom: 8, gap: 12 }}>{footer}</View>
-        ) : null}
-      </View>
+        {footer ? <View style={{ paddingTop: 12, gap: 12 }}>{footer}</View> : null}
+      </OnboardingScreenInset>
     </Screen>
   );
 }

@@ -17,6 +17,7 @@ import { useApp } from '../lib/AppContext';
 import { ScreenHeader } from './shell/ScreenHeader';
 import { ActionBar } from './shell/ActionBar';
 import { useTabBarClearance, useActionBarClearance } from './shell/layout';
+import { useContentGutter } from '../lib/responsive';
 
 export interface ScreenProps {
   title?: string;
@@ -40,6 +41,8 @@ export interface ScreenProps {
   scrollRef?: React.RefObject<ScrollView | null>;
   testID?: string;
   children: ReactNode;
+  /** When false, children supply safe-area/gutter (e.g. onboarding). */
+  contentInsets?: boolean;
   /** @deprecated */
   sosPlacement?: 'top' | 'bottom';
 }
@@ -65,9 +68,11 @@ export function Screen({
   contentStyle,
   scrollRef: scrollRefProp,
   children,
+  contentInsets = true,
 }: ScreenProps) {
   const { colors, layout } = useTheme();
   const insets = useSafeAreaInsets();
+  const gutter = useContentGutter();
   const router = useRouter();
   const { refresh } = useApp();
   const [refreshing, setRefreshing] = useState(false);
@@ -105,6 +110,12 @@ export function Screen({
     }
   }, [onRefresh, refresh]);
 
+  const headerChrome =
+    headerMode === 'none' ? 0 : layout.navBarHeight + 16;
+  const topPad = contentInsets ? insets.top + headerChrome : 0;
+  const horizontalPad = contentInsets ? gutter : 0;
+  const bottomPad = contentInsets ? padBottom : 0;
+
   const body = scroll ? (
     <ScrollView
       // @ts-expect-error scroll ref typing
@@ -113,10 +124,11 @@ export function Screen({
       style={styles.body}
       contentContainerStyle={[
         {
-          paddingTop: insets.top + layout.navBarHeight + 16,
-          paddingHorizontal: layout.gutter,
-          paddingBottom: padBottom,
+          paddingTop: topPad,
+          paddingHorizontal: horizontalPad,
+          paddingBottom: bottomPad,
           gap: layout.contentGap,
+          flexGrow: contentInsets ? undefined : 1,
         },
         contentStyle,
       ]}
@@ -158,7 +170,12 @@ export function Screen({
     <View
       style={[
         styles.body,
-        { padding: layout.gutter, paddingTop: insets.top + layout.navBarHeight + 16, paddingBottom: padBottom, gap: layout.contentGap },
+        {
+          paddingHorizontal: horizontalPad,
+          paddingTop: topPad,
+          paddingBottom: bottomPad,
+          gap: layout.contentGap,
+        },
         contentStyle,
       ]}
     >

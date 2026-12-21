@@ -6,6 +6,7 @@ import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { SocialButtons } from '../../components/onboarding/SocialButtons';
 import { contactError, isValidContact } from '../../components/onboarding/contactValidation';
 import { useApp } from '../../lib/AppContext';
+import { LegalFooterText } from '../../components/onboarding/LegalFooterText';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -34,9 +35,7 @@ export default function SignupScreen() {
             <Text variant="body">Already have an account?</Text>
             <GhostButton title="Sign in" size="sm" onPress={() => router.push('/onboarding/login')} />
           </View>
-          <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
-            By continuing, you agree to our Terms and Privacy Policy.
-          </Text>
+          <LegalFooterText />
         </View>
       }
     >

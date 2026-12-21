@@ -23,10 +23,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     void AsyncStorage.setItem(STORAGE_KEY, m);
   };
 
-  if (!ready) return null;
-
   return (
-    <UIThemeProvider mode={mode} onModeChange={setMode}>
+    <UIThemeProvider mode={ready ? mode : 'system'} onModeChange={setMode}>
       {children}
     </UIThemeProvider>
   );

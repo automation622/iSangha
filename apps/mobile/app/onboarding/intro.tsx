@@ -15,6 +15,9 @@ import { useTheme } from '../../lib/theme';
 import { Screen } from '../../components/Screen';
 import { SosButton } from '../../components/SosButton';
 import { IntroArt } from '../../components/onboarding/IntroArt';
+import { OnboardingScreenInset } from '../../components/onboarding/OnboardingScreenInset';
+import { OnboardingTopBar } from '../../components/onboarding/OnboardingTopBar';
+import { useContentGutter } from '../../lib/responsive';
 
 const slides = [
   {
@@ -76,6 +79,7 @@ export default function IntroScreen() {
   const { width } = useFrame();
   const scrollRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
   const { reduceMotion } = useTheme();
+  const gutter = useContentGutter();
 
   const syncIndex = useCallback(
     (x: number) => {
@@ -107,22 +111,12 @@ export default function IntroScreen() {
   const exiting = reduceMotion ? undefined : SlideOutLeft.duration(260);
 
   return (
-    <Screen header="none" background="onboarding" scroll={false} showSos={false}>
-      <View style={{ flex: 1 }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            minHeight: 52,
-            width: '100%',
-          }}
-        >
-          <View style={{ flex: 1, alignItems: 'flex-start' }}>
-            <GhostButton title="Skip" size="sm" onPress={() => router.push('/onboarding/signup')} />
-          </View>
-          <SosButton />
-        </View>
+    <Screen header="none" background="onboarding" scroll={false} showSos={false} contentInsets={false}>
+      <OnboardingScreenInset>
+        <OnboardingTopBar
+          left={<GhostButton title="Skip" size="sm" onPress={() => router.push('/onboarding/signup')} />}
+          right={<SosButton />}
+        />
 
         <ScrollView
           // @ts-expect-error Expo Router / RN ScrollView ref typing
@@ -139,7 +133,7 @@ export default function IntroScreen() {
           {slides.map((slide, i) => (
             <View
               key={slide.title}
-              style={{ width, alignItems: 'center', paddingTop: 40, paddingHorizontal: 20 }}
+              style={{ width, alignItems: 'center', paddingTop: 32, paddingHorizontal: gutter }}
             >
               <IntroArt slide={slide.slide} active={index === i} />
               {index === i ? (
@@ -167,7 +161,7 @@ export default function IntroScreen() {
           ))}
         </ScrollView>
 
-        <View style={{ paddingHorizontal: 20, paddingBottom: 24, paddingTop: 8, gap: 8 }}>
+        <View style={{ paddingTop: 8, gap: 8 }}>
           <View
             style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginBottom: 12 }}
             accessibilityRole="adjustable"
@@ -190,7 +184,7 @@ export default function IntroScreen() {
             onPress={() => router.push('/onboarding/login')}
           />
         </View>
-      </View>
+      </OnboardingScreenInset>
     </Screen>
   );
 }
