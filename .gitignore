@@ -1,5 +1,7 @@
 node_modules
 dist
+!/hosted/isangha-web/**
+hosted/isangha-web/.export-tmp
 .expo
 .env
 *.log

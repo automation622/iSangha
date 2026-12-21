@@ -1,0 +1,9 @@
+{
+  "name": "isangha-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static Expo web export of @isangha/mobile for private hosted preview (isangha-345f-9251).",
+  "scripts": {
+    "build": "node ../../scripts/export-hosted-web.mjs"
+  }
+}
