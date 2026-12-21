@@ -23,6 +23,10 @@ export const cinematic = {
   soundHealing: require('../assets/cinematic/sound-healing.webp'),
   journalTea: require('../assets/cinematic/journal-tea.webp'),
   community: require('../assets/cinematic/community.webp'),
+  dawnCircle: require('../assets/cinematic/dawn-circle.webp'),
+  reflectionDusk: require('../assets/cinematic/reflection-dusk.webp'),
+  soundHall: require('../assets/cinematic/sound-hall.webp'),
+  communityGolden: require('../assets/cinematic/community-golden.webp'),
 } as const;
 
 export type CinematicKey = keyof typeof cinematic;
@@ -41,14 +45,14 @@ export type CinematicCategory =
  * (including the wrap-around pair) always differ.
  */
 export const CINEMATIC_POOLS: Record<CinematicCategory, readonly ImageSourcePropType[]> = {
-  feed: [cinematic.sunrise, cinematic.community, cinematic.roomCircle, cinematic.journalTea, cinematic.monastery, cinematic.yogaSunrise, cinematic.breathwork, cinematic.circleDusk, cinematic.heroDawn],
-  rooms: [cinematic.roomCircle, cinematic.community, cinematic.monastery, cinematic.soundHealing, cinematic.circleDusk, cinematic.sunrise],
-  sleep: [cinematic.sleepMoon, cinematic.soundHealing, cinematic.monastery, cinematic.journalTea, cinematic.splashHero, cinematic.circleDusk],
-  breathing: [cinematic.breathwork, cinematic.yogaSunrise, cinematic.heroDawn, cinematic.soundHealing, cinematic.splashHero, cinematic.sunrise],
-  practitioners: [cinematic.ayurveda, cinematic.soundHealing, cinematic.circleDusk, cinematic.yogaSunrise, cinematic.breathwork, cinematic.monastery, cinematic.roomCircle],
-  explore: [cinematic.heroDawn, cinematic.yogaSunrise, cinematic.breathwork, cinematic.community, cinematic.sleepMoon, cinematic.journalTea, cinematic.ayurveda, cinematic.roomCircle, cinematic.monastery],
-  courses: [cinematic.monastery, cinematic.yogaSunrise, cinematic.breathwork, cinematic.soundHealing, cinematic.heroDawn, cinematic.journalTea, cinematic.ayurveda, cinematic.sunrise],
-  hero: [cinematic.splashHero, cinematic.yogaSunrise, cinematic.heroDawn, cinematic.community, cinematic.roomCircle, cinematic.sleepMoon],
+  feed: [cinematic.sunrise, cinematic.community, cinematic.roomCircle, cinematic.journalTea, cinematic.monastery, cinematic.yogaSunrise, cinematic.breathwork, cinematic.circleDusk, cinematic.heroDawn, cinematic.reflectionDusk, cinematic.communityGolden],
+  rooms: [cinematic.roomCircle, cinematic.community, cinematic.monastery, cinematic.soundHealing, cinematic.circleDusk, cinematic.sunrise, cinematic.dawnCircle, cinematic.communityGolden],
+  sleep: [cinematic.sleepMoon, cinematic.soundHealing, cinematic.monastery, cinematic.journalTea, cinematic.splashHero, cinematic.circleDusk, cinematic.reflectionDusk],
+  breathing: [cinematic.breathwork, cinematic.yogaSunrise, cinematic.heroDawn, cinematic.soundHealing, cinematic.splashHero, cinematic.sunrise, cinematic.dawnCircle],
+  practitioners: [cinematic.ayurveda, cinematic.soundHealing, cinematic.circleDusk, cinematic.yogaSunrise, cinematic.breathwork, cinematic.monastery, cinematic.roomCircle, cinematic.soundHall],
+  explore: [cinematic.heroDawn, cinematic.yogaSunrise, cinematic.breathwork, cinematic.community, cinematic.sleepMoon, cinematic.journalTea, cinematic.ayurveda, cinematic.roomCircle, cinematic.monastery, cinematic.dawnCircle, cinematic.soundHall],
+  courses: [cinematic.monastery, cinematic.yogaSunrise, cinematic.breathwork, cinematic.soundHealing, cinematic.heroDawn, cinematic.journalTea, cinematic.ayurveda, cinematic.sunrise, cinematic.soundHall],
+  hero: [cinematic.splashHero, cinematic.yogaSunrise, cinematic.heroDawn, cinematic.community, cinematic.roomCircle, cinematic.sleepMoon, cinematic.dawnCircle, cinematic.reflectionDusk, cinematic.communityGolden],
 };
 
 function hashId(id: string): number {
