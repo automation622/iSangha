@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import {
   ListRow,
   PrimaryButton,
   Text,
+  haptic,
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { Illustration } from '../../components/ui/Illustration';
@@ -26,6 +27,14 @@ export default function VerifyIdentityScreen() {
   const { show: showToast } = useToast();
   const { colors } = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
+  const hailedVerified = useRef(false);
+
+  useEffect(() => {
+    if (verificationStatus === 'verified' && !hailedVerified.current) {
+      hailedVerified.current = true;
+      haptic('success');
+    }
+  }, [verificationStatus]);
 
   const chooseSource = () => {
     startVerification();
@@ -54,7 +63,8 @@ export default function VerifyIdentityScreen() {
           </View>
         }
       >
-        <View style={{ alignItems: 'center', gap: 16 }}>
+        <VerificationSteps status="verified" />
+        <View style={{ alignItems: 'center', gap: 16, marginTop: 8 }}>
           <Illustration name="verify" size={120} />
           <Text variant="title2" align="center">
             You&apos;re verified

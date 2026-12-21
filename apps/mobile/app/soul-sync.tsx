@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import Animated, { FadeIn, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { soulSyncQuestionConfig } from '../lib/soulSyncOptions';
-import { parseSoulSyncAnswer, serializeSoulSyncAnswer } from '../lib/soulSyncOptions';
+import { parseSoulSyncAnswer } from '../lib/soulSyncOptions';
 import { useApp } from '../lib/AppContext';
 import { useToast } from '../components/shell/Toast';
+import { useTheme } from '../lib/theme';
 import { SoulSyncDone } from '../components/onboarding/SoulSyncDone';
 import { SoulSyncIntro } from '../components/onboarding/SoulSyncIntro';
 import { SoulSyncQuestion } from '../components/onboarding/SoulSyncQuestion';
@@ -17,14 +19,30 @@ function countAnswered(answers: Record<string, string>): number {
   }).length;
 }
 
+function SoulSyncStepShell({
+  stepKey,
+  children,
+}: {
+  stepKey: string;
+  children: React.ReactNode;
+}) {
+  const { reduceMotion } = useTheme();
+  const entering = reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260);
+  const exiting = reduceMotion ? undefined : SlideOutLeft.duration(260);
+  return (
+    <Animated.View key={stepKey} entering={entering} exiting={exiting} style={{ flex: 1 }}>
+      {children}
+    </Animated.View>
+  );
+}
+
 export default function SoulSyncScreen() {
   const router = useRouter();
   const toast = useToast();
   const { soulSyncAnswers, answerSoulSync, soulSyncBlocked, displayName, onboardingDone } = useApp();
+  const stepDir = useRef<'fwd' | 'back'>('fwd');
 
   const answeredCount = useMemo(() => countAnswered(soulSyncAnswers), [soulSyncAnswers]);
-  // Freeze at mount: live `!soulSyncBlocked` would flip to edit mode on the last answer
-  // and call leaveEdit() instead of showing the done screen.
   const [editMode] = useState(() => onboardingDone && !soulSyncBlocked);
   const [step, setStep] = useState<Step>(() => (editMode ? 'question' : 'intro'));
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -36,11 +54,24 @@ export default function SoulSyncScreen() {
   };
 
   if (step === 'intro') {
-    return <SoulSyncIntro onBegin={() => setStep('question')} />;
+    return (
+      <SoulSyncStepShell stepKey="intro">
+        <SoulSyncIntro
+          onBegin={() => {
+            stepDir.current = 'fwd';
+            setStep('question');
+          }}
+        />
+      </SoulSyncStepShell>
+    );
   }
 
   if (step === 'done') {
-    return <SoulSyncDone displayName={displayName} />;
+    return (
+      <SoulSyncStepShell stepKey="done">
+        <SoulSyncDone displayName={displayName} />
+      </SoulSyncStepShell>
+    );
   }
 
   const config = soulSyncQuestionConfig[questionIndex];
@@ -56,6 +87,7 @@ export default function SoulSyncScreen() {
         : 'Next';
 
   const onBack = () => {
+    stepDir.current = 'back';
     if (questionIndex === 0) {
       if (editMode) router.back();
       else setStep('intro');
@@ -65,6 +97,7 @@ export default function SoulSyncScreen() {
   };
 
   const onNext = () => {
+    stepDir.current = 'fwd';
     if (questionIndex < soulSyncQuestionConfig.length - 1) {
       setQuestionIndex(questionIndex + 1);
       return;
@@ -78,6 +111,7 @@ export default function SoulSyncScreen() {
 
   const onSkip = !config.required
     ? () => {
+        stepDir.current = 'fwd';
         if (questionIndex < soulSyncQuestionConfig.length - 1) setQuestionIndex(questionIndex + 1);
         else if (editMode) leaveEdit();
         else setStep('done');
@@ -85,18 +119,20 @@ export default function SoulSyncScreen() {
     : undefined;
 
   return (
-    <SoulSyncQuestion
-      config={config}
-      stepIndex={questionIndex}
-      answeredCount={answeredCount}
-      rawAnswer={soulSyncAnswers[config.id]}
-      editMode={editMode}
-      onBack={onBack}
-      onNext={onNext}
-      onSkip={onSkip}
-      onChange={(value) => answerSoulSync(config.id, value)}
-      primaryLabel={primaryLabel}
-      primaryDisabled={primaryDisabled}
-    />
+    <SoulSyncStepShell stepKey={`q-${questionIndex}`}>
+      <SoulSyncQuestion
+        config={config}
+        stepIndex={questionIndex}
+        answeredCount={answeredCount}
+        rawAnswer={soulSyncAnswers[config.id]}
+        editMode={editMode}
+        onBack={onBack}
+        onNext={onNext}
+        onSkip={onSkip}
+        onChange={(value) => answerSoulSync(config.id, value)}
+        primaryLabel={primaryLabel}
+        primaryDisabled={primaryDisabled}
+      />
+    </SoulSyncStepShell>
   );
 }

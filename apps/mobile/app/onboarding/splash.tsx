@@ -3,15 +3,22 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GlowOrb, Text, useTheme } from '@isangha/ui';
+import { easeEnter } from '../../lib/motion';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { Screen } from '../../components/Screen';
+
+const BLOOM_MS = 420;
+const TAGLINE_DELAY_MS = 160;
+const TAGLINE_MS = 260;
+const AUTO_ADVANCE_MS = 1200;
 
 export default function SplashScreen() {
   const router = useRouter();
   const { reduceMotion, immersive } = useTheme();
   const gone = useRef(false);
-  const logoScale = useSharedValue(reduceMotion ? 1 : 0.92);
+  const logoScale = useSharedValue(reduceMotion ? 1 : 0.9);
   const logoOpacity = useSharedValue(reduceMotion ? 1 : 0);
+  const bloomLayer = useSharedValue(reduceMotion ? 1 : 0.88);
 
   const goNext = () => {
     if (gone.current) return;
@@ -21,15 +28,16 @@ export default function SplashScreen() {
 
   useEffect(() => {
     if (!reduceMotion) {
-      logoScale.value = withTiming(1, { duration: 900 });
-      logoOpacity.value = withTiming(1, { duration: 900 });
+      logoScale.value = withTiming(1, { duration: BLOOM_MS, easing: easeEnter });
+      logoOpacity.value = withTiming(1, { duration: BLOOM_MS, easing: easeEnter });
+      bloomLayer.value = withTiming(1, { duration: BLOOM_MS, easing: easeEnter });
     }
-    const t = setTimeout(goNext, 1800);
+    const t = setTimeout(goNext, reduceMotion ? 600 : AUTO_ADVANCE_MS);
     return () => clearTimeout(t);
-  }, [logoOpacity, logoScale, reduceMotion]);
+  }, [bloomLayer, logoOpacity, logoScale, reduceMotion]);
 
   const logoAnim = useAnimatedStyle(() => ({
-    transform: [{ scale: logoScale.value }],
+    transform: [{ scale: logoScale.value * bloomLayer.value }],
     opacity: logoOpacity.value,
   }));
 
@@ -55,7 +63,14 @@ export default function SplashScreen() {
             iSangha
           </Text>
         </Animated.View>
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.delay(200).duration(600)} style={{ marginTop: 8 }}>
+        <Animated.View
+          entering={
+            reduceMotion
+              ? undefined
+              : FadeIn.delay(TAGLINE_DELAY_MS).duration(TAGLINE_MS)
+          }
+          style={{ marginTop: 8 }}
+        >
           <Text
             variant="callout"
             style={{ textAlign: 'center', maxWidth: 280, color: immersive.textSecondary as string }}

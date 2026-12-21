@@ -22,6 +22,7 @@ export default function VerifyScreen() {
   const toast = useToast();
   const [code, setCode] = useState('');
   const [error, setError] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [loading, setLoading] = useState(false);
   const [countdown, setCountdown] = useState(30);
 
@@ -42,7 +43,6 @@ export default function VerifyScreen() {
       setDisplayName('Robert Fox');
     }
     completeOnboarding();
-    // OTP stays on verify; guidelines then Core Sync / rooms
     router.replace('/onboarding/guidelines');
   }, [completeOnboarding, displayName, mode, router, setDisplayName]);
 
@@ -50,6 +50,7 @@ export default function VerifyScreen() {
     if (code.length < 6) return;
     if (code === '000000') {
       setError(true);
+      setVerified(false);
       haptic('warning');
       return;
     }
@@ -57,13 +58,16 @@ export default function VerifyScreen() {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
-      finish();
-    }, 600);
+      setVerified(true);
+      haptic('success');
+      setTimeout(() => finish(), 420);
+    }, 480);
   };
 
   const onCodeChange = (next: string) => {
     setCode(next);
     if (error && next !== '000000') setError(false);
+    if (verified) setVerified(false);
   };
 
   return (
@@ -76,8 +80,9 @@ export default function VerifyScreen() {
           title="Verify"
           size="lg"
           fullWidth
-          disabled={code.length < 6}
+          disabled={code.length < 6 || verified}
           loading={loading}
+          success={verified}
           onPress={onVerify}
         />
       }
@@ -87,7 +92,7 @@ export default function VerifyScreen() {
           {`Sent to ${masked}`}
         </Text>
       ) : null}
-      <OTPInput value={code} onChange={onCodeChange} error={error} autoFocus />
+      <OTPInput value={code} onChange={onCodeChange} error={error} verified={verified} autoFocus />
       {error ? (
         <Text variant="footnote" tone="danger">
           That code didn't work. Check it and try again.

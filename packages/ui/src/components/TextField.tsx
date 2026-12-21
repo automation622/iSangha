@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useEffect, useState } from 'react';
 import {
   Platform,
   TextInput,
@@ -9,8 +9,15 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 import { Text } from './Text';
 import { useTheme } from '../theme';
+import { bezierEasing } from '../theme/tokens';
 import type { IconName } from '../theme/types';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
@@ -26,6 +33,8 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   variant?: 'glass' | 'immersive';
   containerStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<TextStyle>;
+  /** Triggers a brief horizontal shake on the field shell (e.g. invalid submit). */
+  shakeKey?: number;
 }
 
 export const TextField = forwardRef<TextInput | null, TextFieldProps>(function TextField(
@@ -45,14 +54,49 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
     maxLength,
     value,
     onFocus,
+    onBlur,
     onChangeText,
+    shakeKey,
     ...rest
   },
   ref,
 ) {
-  const { colors, radius, space } = useTheme();
-  const borderColor = error ? (colors.danger as string) : (colors.controlBorder as string);
+  const { colors, radius, space, motion, reduceMotion } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const borderW = useSharedValue(1.5);
+  const shakeX = useSharedValue(0);
   const len = typeof value === 'string' ? value.length : 0;
+
+  useEffect(() => {
+    const w = error ? 1.5 : focused ? 2 : 1.5;
+    borderW.value = reduceMotion
+      ? w
+      : withTiming(w, { duration: motion.duration.fast, easing: bezierEasing('standard') });
+  }, [borderW, error, focused, motion.duration.fast, motion.easing.standard, reduceMotion]);
+
+  useEffect(() => {
+    if (shakeKey == null || shakeKey === 0) return;
+    if (reduceMotion) return;
+    shakeX.value = withSequence(
+      withTiming(-8, { duration: 47 }),
+      withTiming(8, { duration: 47 }),
+      withTiming(-5, { duration: 47 }),
+      withTiming(5, { duration: 47 }),
+      withTiming(0, { duration: 92 }),
+    );
+  }, [reduceMotion, shakeKey, shakeX]);
+
+  const shellStyle = useAnimatedStyle(() => ({
+    borderWidth: borderW.value,
+    transform: [{ translateX: shakeX.value }],
+  }));
+
+  const borderColor = error
+    ? (colors.danger as string)
+    : focused
+      ? (colors.accent as string)
+      : (colors.controlBorder as string);
+
   return (
     <View style={containerStyle}>
       {!hideLabel ? (
@@ -66,20 +110,22 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           ) : null}
         </Text>
       ) : null}
-      <View
-        style={{
-          marginTop: space[2],
-          minHeight: multiline ? 24 * minRows + 28 : 52,
-          borderRadius: radius.md,
-          borderWidth: 1.5,
-          borderColor,
-          backgroundColor: colors.glassFillStrong as string,
-          flexDirection: 'row',
-          alignItems: multiline ? 'flex-start' : 'center',
-          paddingHorizontal: 16,
-          paddingVertical: multiline ? 12 : 0,
-          gap: 12,
-        }}
+      <Animated.View
+        style={[
+          {
+            marginTop: space[2],
+            minHeight: multiline ? 24 * minRows + 28 : 52,
+            borderRadius: radius.md,
+            borderColor,
+            backgroundColor: colors.glassFillStrong as string,
+            flexDirection: 'row',
+            alignItems: multiline ? 'flex-start' : 'center',
+            paddingHorizontal: 16,
+            paddingVertical: multiline ? 12 : 0,
+            gap: 12,
+          },
+          shellStyle,
+        ]}
       >
         {leadingIcon ? (
           <Ionicons name={leadingIcon} size={20} color={colors.textSecondary as string} />
@@ -94,7 +140,6 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
               flex: 1,
               minWidth: 0,
               width: '100%',
-              // Prevent RN-web from scrolling the caret such that leading chars clip.
               ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
               fontFamily: 'Barlow_400Regular',
               fontSize: 16,
@@ -103,13 +148,17 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
             style,
           ]}
           {...rest}
-          // Keep the start of long typed values visible while editing.
           onFocus={(e) => {
+            setFocused(true);
             onFocus?.(e);
             if (Platform.OS === 'web') {
-              const node = e?.nativeEvent?.target as HTMLInputElement | undefined;
+              const node = e?.nativeEvent?.target as unknown as HTMLInputElement | undefined;
               if (node && typeof node.scrollLeft === 'number') node.scrollLeft = 0;
             }
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
           }}
           onChangeText={(text) => {
             onChangeText?.(text);
@@ -126,7 +175,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           accessibilityInvalid={!!error}
         />
         {trailing}
-      </View>
+      </Animated.View>
       <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         {error ? (
           <Text variant="footnote" tone="danger">

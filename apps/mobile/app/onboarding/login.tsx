@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Divider, GhostButton, PrimaryButton, Text, TextField } from '@isangha/ui';
@@ -13,11 +13,31 @@ export default function LoginScreen() {
   const { completeOnboarding } = useApp();
   const [contact, setContact] = useState('');
   const [touched, setTouched] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [shakeKey, setShakeKey] = useState(0);
+  const navigateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const err = touched ? contactError(contact) : undefined;
 
   const afterAuth = () => {
     completeOnboarding();
     router.replace('/onboarding/guidelines');
+  };
+
+  const continueToVerify = () => {
+    if (!isValidContact(contact)) {
+      setTouched(true);
+      setShakeKey((k) => k + 1);
+      return;
+    }
+    setLoading(true);
+    if (navigateTimer.current) clearTimeout(navigateTimer.current);
+    navigateTimer.current = setTimeout(() => {
+      setLoading(false);
+      router.push({
+        pathname: '/onboarding/verify',
+        params: { contact: contact.trim(), mode: 'login' },
+      });
+    }, 220);
   };
 
   return (
@@ -52,19 +72,17 @@ export default function LoginScreen() {
         value={contact}
         onChangeText={setContact}
         onBlur={() => setTouched(true)}
+        onSubmitEditing={continueToVerify}
         error={err}
+        shakeKey={shakeKey}
       />
       <PrimaryButton
         title="Continue"
         size="lg"
         fullWidth
-        disabled={!isValidContact(contact)}
-        onPress={() =>
-          router.push({
-            pathname: '/onboarding/verify',
-            params: { contact: contact.trim(), mode: 'login' },
-          })
-        }
+        disabled={loading}
+        loading={loading}
+        onPress={continueToVerify}
       />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
         <Divider style={{ flex: 1 }} />

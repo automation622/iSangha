@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Chip,
@@ -52,7 +53,7 @@ export function SoulSyncQuestion({
   const selected = parseSoulSyncAnswer(config.id, rawAnswer);
   const requiredCount = soulSyncQuestionConfig.filter((q) => q.required).length;
   const needMore = Math.max(0, requiredCount - answeredCount);
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const prevAnswered = useRef(answeredCount);
 
   useEffect(() => {
@@ -157,39 +158,61 @@ export function SoulSyncQuestion({
         </View>
       )}
 
-      <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}</Text>
-      <Text variant="title1">{config.title}</Text>
-      <Text variant="callout" tone="secondary">
-        {config.helper}
-      </Text>
+      <Animated.View
+        key={`head-${stepIndex}`}
+        entering={reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260)}
+        exiting={reduceMotion ? undefined : SlideOutLeft.duration(260)}
+      >
+        <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}</Text>
+        <Text variant="title1">{config.title}</Text>
+        <Text variant="callout" tone="secondary">
+          {config.helper}
+        </Text>
+      </Animated.View>
 
       <View style={{ marginTop: 24, gap: 10 }}>
         {config.display === 'chips' ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {config.options.map((opt) => (
-              <Chip
+            {config.options.slice(0, 6).map((opt, optIndex) => (
+              <Animated.View
                 key={opt.label}
-                label={opt.label}
-                variant="choice"
-                selected={selected.includes(opt.label)}
-                icon={opt.icon}
-                role={config.multi ? 'checkbox' : 'radio'}
-                onPress={() => toggleChip(opt.label)}
-              />
+                entering={
+                  reduceMotion || optIndex >= 6
+                    ? FadeIn.duration(90)
+                    : FadeInDown.delay(optIndex * 40).duration(240)
+                }
+              >
+                <Chip
+                  label={opt.label}
+                  variant="choice"
+                  selected={selected.includes(opt.label)}
+                  icon={opt.icon}
+                  role={config.multi ? 'checkbox' : 'radio'}
+                  onPress={() => toggleChip(opt.label)}
+                />
+              </Animated.View>
             ))}
           </View>
         ) : null}
 
         {config.display === 'cards' ? (
           <View style={{ gap: 10 }}>
-            {config.options.map((opt) => (
-              <SoulSyncOptionCard
+            {config.options.slice(0, 6).map((opt, optIndex) => (
+              <Animated.View
                 key={opt.label}
-                label={opt.label}
-                description={opt.description}
-                selected={selected.includes(opt.label)}
-                onPress={() => onChange(serializeSoulSyncAnswer([opt.label]))}
-              />
+                entering={
+                  reduceMotion || optIndex >= 6
+                    ? FadeIn.duration(90)
+                    : FadeInDown.delay(optIndex * 40).duration(240)
+                }
+              >
+                <SoulSyncOptionCard
+                  label={opt.label}
+                  description={opt.description}
+                  selected={selected.includes(opt.label)}
+                  onPress={() => onChange(serializeSoulSyncAnswer([opt.label]))}
+                />
+              </Animated.View>
             ))}
           </View>
         ) : null}

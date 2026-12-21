@@ -23,6 +23,10 @@ export const timingStandard = {
   easing: Easing.bezier(0.25, 0.1, 0.25, 1),
 };
 
+/** Calm Glass v2.0.0 — `motion.easing` from design tokens */
+export const easeStandard = Easing.bezier(0.2, 0, 0, 1);
+export const easeEnter = Easing.bezier(0, 0, 0.2, 1);
+
 export function staggerDelay(index: number, reduced: boolean) {
   return reduced ? 0 : index * 55;
 }

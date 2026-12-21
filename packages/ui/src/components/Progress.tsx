@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { Text } from './Text';
 import { useTheme } from '../theme';
+import { bezierEasing } from '../theme/tokens';
 
 export interface ProgressRingProps {
   value: number;
@@ -80,28 +83,62 @@ export function ProgressBar({ value, height = 6, tone = 'accent', label }: Progr
   );
 }
 
+function SegmentedSegment({
+  done,
+  cur,
+  upcoming,
+}: {
+  done: boolean;
+  cur: boolean;
+  upcoming: boolean;
+}) {
+  const { colors, radius, motion, reduceMotion } = useTheme();
+  const fill = useSharedValue(done ? 1 : cur ? 0.35 : 0);
+
+  useEffect(() => {
+    const target = done ? 1 : cur ? 0.35 : 0;
+    fill.value = reduceMotion
+      ? target
+      : withTiming(target, {
+          duration: 240,
+          easing: bezierEasing('standard'),
+        });
+  }, [cur, done, fill, motion.easing.standard, reduceMotion, upcoming]);
+
+  const fillStyle = useAnimatedStyle(() => ({
+    opacity: fill.value,
+  }));
+
+  return (
+    <View
+      style={{
+        flex: 1,
+        height: 6,
+        borderRadius: radius.pill,
+        backgroundColor: colors.controlTrack as string,
+        overflow: 'hidden',
+      }}
+    >
+      <Animated.View
+        style={[
+          {
+            ...{ position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
+            backgroundColor: colors.accent as string,
+          },
+          fillStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
 export function SegmentedProgress({ total, completed, current, label }: SegmentedProgressProps) {
-  const { colors, radius } = useTheme();
   return (
     <View accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4 }}>
       {Array.from({ length: total }).map((_, i) => {
         const done = i < completed;
         const cur = current === i;
-        return (
-          <View
-            key={i}
-            style={{
-              flex: 1,
-              height: 6,
-              borderRadius: radius.pill,
-              backgroundColor: done
-                ? (colors.accent as string)
-                : cur
-                  ? `${colors.accent as string}59`
-                  : (colors.controlTrack as string),
-            }}
-          />
-        );
+        return <SegmentedSegment key={i} done={done} cur={cur} upcoming={!done && !cur} />;
       })}
     </View>
   );

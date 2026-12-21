@@ -1,6 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import Animated, {
+  FadeIn,
+  SlideInRight,
+  SlideOutLeft,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import { easeStandard } from '../../lib/motion';
 import { GhostButton, PrimaryButton, Text, useFrame } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { Screen } from '../../components/Screen';
@@ -28,12 +37,45 @@ const slides = [
   },
 ];
 
+function ProgressDot({ active }: { active: boolean }) {
+  const { colors, radius, reduceMotion } = useTheme();
+  const width = useSharedValue(active ? 24 : 8);
+
+  useEffect(() => {
+    width.value = reduceMotion
+      ? active
+        ? 24
+        : 8
+      : withTiming(active ? 24 : 8, {
+          duration: 240,
+          easing: easeStandard,
+        });
+  }, [active, reduceMotion, width]);
+
+  const style = useAnimatedStyle(() => ({
+    width: width.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          height: 8,
+          borderRadius: radius.sm,
+          backgroundColor: active ? (colors.accent as string) : (colors.controlTrack as string),
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 export default function IntroScreen() {
   const [index, setIndex] = useState(0);
   const router = useRouter();
   const { width } = useFrame();
   const scrollRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
-  const { colors, radius } = useTheme();
+  const { reduceMotion } = useTheme();
 
   const syncIndex = useCallback(
     (x: number) => {
@@ -54,13 +96,15 @@ export default function IntroScreen() {
   const onPrimary = () => {
     if (index < slides.length - 1) {
       const next = index + 1;
-      // Snap without mid-scroll frames so titles never clip mid-sentence on video.
-      scrollRef.current?.scrollTo({ x: next * width, animated: false });
+      scrollRef.current?.scrollTo({ x: next * width, animated: !reduceMotion });
       setIndex(next);
     } else {
       router.push('/onboarding/signup');
     }
   };
+
+  const entering = reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260);
+  const exiting = reduceMotion ? undefined : SlideOutLeft.duration(260);
 
   return (
     <Screen header="none" background="onboarding" scroll={false} showSos={false}>
@@ -98,14 +142,27 @@ export default function IntroScreen() {
               style={{ width, alignItems: 'center', paddingTop: 40, paddingHorizontal: 20 }}
             >
               <IntroArt slide={slide.slide} active={index === i} />
-              <View style={{ marginTop: 32, gap: 12, maxWidth: 320, alignItems: 'center' }}>
-                <Text variant="title1" style={{ textAlign: 'center' }}>
-                  {slide.title}
-                </Text>
-                <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
-                  {slide.body}
-                </Text>
-              </View>
+              {index === i ? (
+                <Animated.View
+                  key={`copy-${i}`}
+                  entering={entering}
+                  exiting={exiting}
+                  style={{ marginTop: 32, gap: 12, maxWidth: 320, alignItems: 'center' }}
+                >
+                  <Text variant="title1" style={{ textAlign: 'center' }}>
+                    {slide.title}
+                  </Text>
+                  <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
+                    {slide.body}
+                  </Text>
+                </Animated.View>
+              ) : (
+                <View style={{ marginTop: 32, gap: 12, maxWidth: 320, alignItems: 'center', opacity: 0 }}>
+                  <Text variant="title1" style={{ textAlign: 'center' }}>
+                    {slide.title}
+                  </Text>
+                </View>
+              )}
             </View>
           ))}
         </ScrollView>
@@ -117,15 +174,7 @@ export default function IntroScreen() {
             accessibilityLabel={`Page ${index + 1} of 3`}
           >
             {slides.map((_, i) => (
-              <View
-                key={i}
-                style={{
-                  width: i === index ? 24 : 8,
-                  height: 8,
-                  borderRadius: radius.sm,
-                  backgroundColor: i === index ? (colors.accent as string) : (colors.controlTrack as string),
-                }}
-              />
+              <ProgressDot key={i} active={i === index} />
             ))}
           </View>
           <PrimaryButton
