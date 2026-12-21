@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { useRouter, useScrollToTop } from 'expo-router';
+import { useFocusEffect, useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, Text, ThemeProvider as UIThemeProvider, type AuroraVariant } from '@isangha/ui';
 import { useTheme } from '../lib/theme';
@@ -22,6 +22,7 @@ import { ScreenScrollProvider } from './motion/Parallax';
 import { LotusRefreshIndicator } from './motion/LotusRefresh';
 import { useSharedElement } from './motion/SharedElement';
 import { ScreenEntrance } from './motion/ScreenEntrance';
+import { chromeScrollY } from '../lib/liquidChrome';
 
 export interface ScreenProps {
   title?: string;
@@ -97,7 +98,8 @@ export function Screen({
   const [actionH, setActionH] = useState<number | undefined>();
   const innerRef = useRef<ScrollView | null>(null);
   const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
+  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; chromeScrollY.value = e.contentOffset.y; });
+  useFocusEffect(useCallback(() => { chromeScrollY.value = scrollY.value; }, [scrollY]));
   const scrollRef = scrollRefProp ?? innerRef;
   // @ts-expect-error RN ScrollView ref matches scroll-to-top wrapper
   useScrollToTop(scrollRef);

@@ -4,6 +4,7 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
+  interpolate,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
@@ -15,6 +16,7 @@ import { GlassSurface, PressableScale, Text, haptic, type IconName } from '@isan
 import { useTheme } from '../../lib/theme';
 import { useApp } from '../../lib/AppContext';
 import { TAB_BAR_HEIGHT } from './layout';
+import { chromeScrollY, LIQUID } from '../../lib/liquidChrome';
 
 export const TAB_ITEMS = [
   { name: 'rooms' as const, label: 'Rooms', icon: 'people-outline' as IconName, iconActive: 'people' as IconName },
@@ -63,6 +65,8 @@ function TabItem({
     transform: [{ scale: iconScale.value }],
   }));
   const labelStyle = useAnimatedStyle(() => ({
+    opacity: reduceMotion ? 1 : interpolate(chromeScrollY.value, [LIQUID.shrinkStart, LIQUID.shrinkEnd], [1, 0.55], 'clamp'),
+    transform: [{ translateY: reduceMotion ? 0 : interpolate(chromeScrollY.value, [LIQUID.shrinkStart, LIQUID.shrinkEnd], [0, -2], 'clamp') }],
     color: interpolateColor(
       labelProgress.value,
       [0, 1],
@@ -140,7 +144,7 @@ export function GlassTabBar(props: BottomTabBarProps) {
 
   useEffect(() => {
     if (tabWidth === 0) return;
-    const target = focusedIndex * tabWidth + 6;
+    const target = focusedIndex * tabWidth + LIQUID.tabInset;
     if (!pillPlaced.current || reduceMotion) {
       pillX.value = target;
       pillPlaced.current = true;
@@ -152,6 +156,19 @@ export function GlassTabBar(props: BottomTabBarProps) {
   const pillStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: pillX.value }],
   }));
+  // Liquid capsule: shrinks and settles toward the home indicator on scroll.
+  const capsuleStyle = useAnimatedStyle(() => reduceMotion
+    ? { transform: [{ scale: 1 }, { translateY: 0 }] }
+    : {
+        transform: [
+          { scale: interpolate(chromeScrollY.value, [LIQUID.shrinkStart, LIQUID.shrinkEnd], [1, 0.93], 'clamp') },
+          { translateY: interpolate(chromeScrollY.value, [LIQUID.shrinkStart, LIQUID.shrinkEnd], [0, 5], 'clamp') },
+        ],
+      });
+  // Dimming: glass deepens over bright content so labels stay readable.
+  const dimStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(chromeScrollY.value, [0, LIQUID.shrinkEnd], [0, 0.22], 'clamp'),
+  }));
 
   const onBarLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
@@ -161,20 +178,21 @@ export function GlassTabBar(props: BottomTabBarProps) {
   if (kb) return null;
 
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: layout.tabBarSideInset, right: layout.tabBarSideInset, bottom, height: TAB_BAR_HEIGHT }}
+      style={[{ position: 'absolute', left: layout.tabBarSideInset, right: layout.tabBarSideInset, bottom, height: TAB_BAR_HEIGHT }, capsuleStyle]}
     >
       <GlassSurface
         testID="glass-tab-bar"
         level="chrome"
-        blur={false}
-        radius="pill"
+        blur="chrome"
+        radius={LIQUID.tabOuterRadius}
         elevation="e2"
         highlight
         padding={0}
         style={{ flex: 1 }}
       >
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: LIQUID.tabOuterRadius, backgroundColor: colors.navy as string }, dimStyle]} />
         <View
           onLayout={onBarLayout}
           style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
@@ -188,8 +206,8 @@ export function GlassTabBar(props: BottomTabBarProps) {
                   top: 5,
                   bottom: 5,
                   left: 0,
-                  width: tabWidth - 12,
-                  borderRadius: radius.pill,
+                  width: tabWidth - LIQUID.tabInset * 2,
+                  borderRadius: LIQUID.tabPillRadius,
                   backgroundColor: 'rgba(201,162,39,0.16)',
                   borderWidth: 1,
                   borderColor: 'rgba(242,212,146,0.45)',
@@ -223,6 +241,6 @@ export function GlassTabBar(props: BottomTabBarProps) {
           })}
         </View>
       </GlassSurface>
-    </View>
+    </Animated.View>
   );
 }

@@ -664,13 +664,47 @@
    "fast": 160,
    "base": 260,
    "slow": 300,
-   "slower": 480
+   "slower": 480,
+   "containerTransform": 400,
+   "fadeThrough": 300,
+   "fadeThroughOut": 90,
+   "sharedAxis": 300
   },
   "easing": {
+   "emphasized": [
+    0.2,
+    0,
+    0,
+    1
+   ],
+   "emphasizedDecelerate": [
+    0.05,
+    0.7,
+    0.1,
+    1
+   ],
+   "emphasizedAccelerate": [
+    0.3,
+    0,
+    0.8,
+    0.15
+   ],
    "standard": [
     0.2,
     0,
     0,
+    1
+   ],
+   "standardDecelerate": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "standardAccelerate": [
+    0.3,
+    0,
+    1,
     1
    ],
    "enter": [

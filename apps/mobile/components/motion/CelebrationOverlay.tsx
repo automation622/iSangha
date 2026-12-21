@@ -9,7 +9,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { GlassCard, Text, useFrame } from '@isangha/ui';
-import { LotusBloom } from './LotusBloom';
+import { RiveLotus } from './RiveMotion';
 import { useTheme } from '../../lib/theme';
 import { springPop } from '../../lib/motion';
 
@@ -102,7 +102,7 @@ export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Prop
             {!reduceMotion
               ? particles.map((i) => <Particle key={i} index={i} total={particleCount} />)
               : null}
-            <LotusBloom size={128} celebrate playKey={visible ? 1 : 0} />
+            <RiveLotus size={128} state="celebrating" playKey={visible ? 1 : 0} />
             <Text variant="title1" align="center">
               {title}
             </Text>

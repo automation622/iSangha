@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
@@ -22,7 +22,7 @@ import { WarningCard } from '../components/safety/WarningCard';
 import { ConfirmSheet } from '../components/shell/ConfirmSheet';
 import { SosSheet } from '../components/SosSheet';
 import { CollapsingHeader } from '../components/account/CollapsingHeader';
-import { StaggeredFadeIn } from '../components/motion/StaggeredFadeIn';
+import { SharedAxis, SharedAxisEntrance, type SharedAxisDirection } from '../components/motion/SharedAxis';
 import { useApp } from '../lib/AppContext';
 import { useTheme, type ThemeMode } from '../lib/theme';
 import { useToast } from '../components/shell/Toast';
@@ -234,6 +234,11 @@ export default function Settings() {
         : 'Using dark appearance.';
 
   const isDarkResolved = resolved === 'dark';
+  const appearanceOrder: ThemeMode[] = ['auto', 'system', 'light', 'dark'];
+  const previousMode = useRef(mode);
+  const appearanceDirection: SharedAxisDirection =
+    appearanceOrder.indexOf(mode) >= appearanceOrder.indexOf(previousMode.current) ? 1 : -1;
+  useEffect(() => { previousMode.current = mode; }, [mode]);
 
   const toggleCalmTheme = () => {
     setMode(isDarkResolved ? 'light' : 'dark');
@@ -250,7 +255,7 @@ export default function Settings() {
       >
           <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title={t('settings.title')} subtitle="Calm controls for appearance, language, safety and support" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
-          <StaggeredFadeIn index={0}>
+          <SharedAxisEntrance index={0}>
           <ListGroup title="Appearance">
             <GlassCard compact>
               <ThemeSunMoonPill isDark={isDarkResolved} onToggle={toggleCalmTheme} />
@@ -262,13 +267,17 @@ export default function Settings() {
                 onChange={setMode}
                 accessibilityLabel="Appearance"
               />
-              <Text variant="footnote" tone="tertiary" style={{ marginTop: 12 }}>
-                {appearanceNote}
-              </Text>
+              <View style={{ marginTop: 12, minHeight: 36, justifyContent: 'center' }}>
+                <SharedAxis key={mode} axis="x" direction={appearanceDirection} distance={30}>
+                  <Text variant="footnote" tone="tertiary">
+                    {appearanceNote}
+                  </Text>
+                </SharedAxis>
+              </View>
             </GlassCard>
           </ListGroup>
-          </StaggeredFadeIn>
-          <StaggeredFadeIn index={1}>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={1}>
           <ListGroup title="Notifications" footer="You can change these anytime.">
             <TactileListRow title="All notification preferences" subtitle="Quiet hours, SOS, coach and more" leading="notifications-outline" onPress={() => router.push('/notifications')} />
             <ListRow
@@ -290,15 +299,15 @@ export default function Settings() {
               onSwitchChange={(v) => setNotificationPref('communityActivity', v)}
             />
           </ListGroup>
-          </StaggeredFadeIn>
-          <StaggeredFadeIn index={2}>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={2}>
           <ListGroup title="Feel" footer="One switch controls every vibration in iSangha.">
             <ListRow title="Haptics" subtitle="Gentle taps, blooms and warnings" leading="pulse-outline" switchValue={hapticsOn} onSwitchChange={(v) => { setHapticsOn(v); setHapticsEnabled(v); void safeSetItem('isangha-haptics', v ? '1' : '0'); }} />
           </ListGroup>
-          </StaggeredFadeIn>
+          </SharedAxisEntrance>
           <LanguagePicker value={language} onChange={setLanguage} index={2} />
           <WarningStepsCard index={2} />
-          <StaggeredFadeIn index={2}>
+          <SharedAxisEntrance index={2}>
           <ListGroup title="Support">
             <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
             {process.env.EXPO_PUBLIC_ADMIN_ENABLED === '1' ? <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} /> : null}
@@ -312,13 +321,13 @@ export default function Settings() {
               onPress={() => setSosOpen(true)}
             />
           </ListGroup>
-          </StaggeredFadeIn>
-          <StaggeredFadeIn index={3}>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={3}>
           <ListGroup title="About">
             <TactileListRow title="Version" value="1.0.0" trailing="none" />
           </ListGroup>
-          </StaggeredFadeIn>
-          <StaggeredFadeIn index={4}>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={4}>
           <ListGroup title="Sample data" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Load sample data"
@@ -341,8 +350,8 @@ export default function Settings() {
               onPress={() => setResetOpen(true)}
             />
           </ListGroup>
-          </StaggeredFadeIn>
-          <StaggeredFadeIn index={5}>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={5}>
           <ListGroup title="Demo safety" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Simulate warning on me"
@@ -363,7 +372,7 @@ export default function Settings() {
               }}
             />
           </ListGroup>
-          </StaggeredFadeIn>
+          </SharedAxisEntrance>
       </CollapsingHeader>
       <ConfirmSheet
         visible={resetOpen}

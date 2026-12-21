@@ -1,5 +1,5 @@
 import type { WithDecayConfig, WithSpringConfig } from 'react-native-reanimated';
-import { tokens } from './tokens';
+import { bezierEasing, tokens } from './tokens';
 
 /**
  * Static motion presets, sourced from design/design-tokens.json.
@@ -35,6 +35,20 @@ export const spring = {
 export const decay = tokens.motion.decay as WithDecayConfig & { velocityFactor: number };
 
 export const duration = tokens.motion.duration as Record<string, number>;
+
+/**
+ * Material 3 easing set. Emphasized is the expressive default for container
+ * transforms and shared-axis movement; its decelerate/accelerate pair splits
+ * incoming and outgoing elements so they do not move as one flat crossfade.
+ */
+export const easing = {
+  emphasized: bezierEasing('emphasized'),
+  emphasizedDecelerate: bezierEasing('emphasizedDecelerate'),
+  emphasizedAccelerate: bezierEasing('emphasizedAccelerate'),
+  standard: bezierEasing('standard'),
+  standardDecelerate: bezierEasing('standardDecelerate'),
+  standardAccelerate: bezierEasing('standardAccelerate'),
+};
 
 export const stagger = tokens.motion.stagger as {
   delay: number;

@@ -14,7 +14,7 @@ import { useTheme } from '../../lib/theme';
 import { cinematic } from '../../lib/cinematic';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
-import { LotusBloom } from '../../components/motion/LotusBloom';
+import { RiveLotus } from '../../components/motion/RiveMotion';
 import { coreApi, coreApiEnabled } from '../../lib/coreApi';
 
 const RESEND_SECONDS = 30;
@@ -206,7 +206,7 @@ export default function VerifyScreen() {
       <OTPInput value={code} onChange={onCodeChange} onComplete={(c) => void onVerify(c)} error={error} verified={verified} verifying={loading} autoFocus />
       {verified ? (
         <View style={{ alignItems: 'center', marginTop: 8 }} accessibilityLabel="Verified">
-          <LotusBloom size={72} celebrate playKey={1} />
+          <RiveLotus size={72} state="celebrating" playKey={1} />
         </View>
       ) : null}
       {!realApi ? (

@@ -25,7 +25,8 @@ import { useTheme } from '../../lib/theme';
 import { AnimatedChatComposer } from '../../components/chat/AnimatedChatComposer';
 import { ChatMessageBubble } from '../../components/chat/ChatMessageBubble';
 import { TypingIndicator } from '../../components/chat/TypingIndicator';
-import { CoachVoiceOrb, type CoachVoiceOrbState } from '../../components/motion/BreathingOrb';
+import { type CoachVoiceOrbState } from '../../components/motion/BreathingOrb';
+import { RiveCoachOrb } from '../../components/motion/RiveMotion';
 import { aiCoach, type DailyPractice, type ReflectionInsight } from '../../lib/aiCoach';
 import { PrimaryButton } from '@isangha/ui';
 import { RitualCoachCard } from '../../components/wow/WowCards';
@@ -188,7 +189,7 @@ export default function CoachTab() {
             aurora="coach"
           >
             <View accessible accessibilityLabel={`Coach voice, ${voiceState}`}>
-              <CoachVoiceOrb size={112} state={voiceState} />
+              <RiveCoachOrb size={112} state={voiceState} />
             </View>
           </CinematicHero>
         }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
+  interpolate,
   LinearTransition,
   useAnimatedStyle,
   useSharedValue,
@@ -10,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Text, TextField } from '@isangha/ui';
 import { PIXEL } from '../../lib/cinematic';
+import { chromeScrollY, LIQUID } from '../../lib/liquidChrome';
 import { useTheme } from '../../lib/theme';
 
 const MIN_COMPOSER_HEIGHT = 48;
@@ -38,6 +40,7 @@ export function AnimatedChatComposer({
 }: AnimatedChatComposerProps) {
   const { colors, motion, reduceMotion } = useTheme();
   const [contentHeight, setContentHeight] = useState(MIN_COMPOSER_HEIGHT);
+  const [focused, setFocused] = useState(false);
 
   const onContentSizeChange = useCallback(
     (e: { nativeEvent: { contentSize: { height: number } } }) => {
@@ -71,6 +74,14 @@ export function AnimatedChatComposer({
     sendProgress.value = withTiming(enabled ? 1 : 0, { duration: 160 });
   }, [enabled, motion.spring.bouncy, reduceMotion, sendProgress, sendScale]);
 
+  // Liquid glass: deepens (dimming) over bright scrolled content, lifts on focus.
+  const shellStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: focused && !reduceMotion ? 1.01 : 1 }],
+    shadowOpacity: interpolate(chromeScrollY.value, [0, LIQUID.shrinkEnd], [0.12, 0.28], 'clamp'),
+  }));
+  const dimStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(chromeScrollY.value, [0, LIQUID.shrinkEnd], [0, 0.16], 'clamp'),
+  }));
   const sendStyle = useAnimatedStyle(() => ({
     transform: [{ scale: sendScale.value }],
   }));
@@ -86,15 +97,16 @@ export function AnimatedChatComposer({
   return (
     <Animated.View
       layout={transition}
-      style={{
-        flexDirection: 'row', gap: 8, alignItems: 'flex-end', flex: 1,
-        padding: 4, paddingLeft: 6, borderRadius: 28,
+      style={[{
+        flexDirection: 'row', gap: 8, alignItems: 'flex-end', flex: 1, overflow: 'hidden',
+        padding: LIQUID.composerInset, borderRadius: LIQUID.composerOuterRadius,
         backgroundColor: colors.glassChrome as string,
         borderWidth: 1, borderColor: colors.glassBorder as string,
         ...PIXEL.navyShadowSoft,
-      }}
+      }, shellStyle]}
     >
-      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input coming soon'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: LIQUID.composerOuterRadius, backgroundColor: colors.navy as string }, dimStyle]} />
+      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input coming soon'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
         <Ionicons name="mic-outline" size={20} color="#C9A227" />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>
@@ -109,6 +121,8 @@ export function AnimatedChatComposer({
           multiline
           minRows={1}
           onContentSizeChange={onContentSizeChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           style={{ minHeight: MIN_COMPOSER_HEIGHT, maxHeight: MAX_LINES * LINE_HEIGHT + 16 }}
         />
       </Animated.View>
@@ -123,7 +137,7 @@ export function AnimatedChatComposer({
             style={{
               width: 48,
               height: 48,
-              borderRadius: 24,
+              borderRadius: LIQUID.composerButtonRadius,
               alignItems: 'center',
               justifyContent: 'center',
               ...PIXEL.navyShadowSoft,

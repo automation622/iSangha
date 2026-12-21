@@ -67,7 +67,7 @@ function ThemedGestureRoot({ children }: { children: React.ReactNode }) {
 }
 
 function RootStack() {
-  const { resolved, colors } = useTheme();
+  const { resolved, colors, motion } = useTheme();
   /** Web stack fades through black; instant cuts keep semantic bg visible between onboarding routes. */
   const routeAnim = Platform.OS === 'web' ? ('none' as const) : ('slide_from_right' as const);
   const fadeAnim = Platform.OS === 'web' ? ('none' as const) : ('fade' as const);
@@ -120,6 +120,13 @@ function RootStack() {
         <Stack.Screen name="rooms/call" options={{ animation: fadeAnim, gestureEnabled: false }} />
         <Stack.Screen name="karma/feedback" options={{ gestureEnabled: false }} />
         <Stack.Screen name="practices/session" options={{ animation: fadeAnim, gestureEnabled: false }} />
+        {/* Settings family: M3 shared-axis X (slide + fade) at sharedAxis duration. */}
+        <Stack.Screen name="settings" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
+        <Stack.Screen name="notifications" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
+        <Stack.Screen name="help" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
+        <Stack.Screen name="trust" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
+        <Stack.Screen name="donate" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
+        <Stack.Screen name="sos" options={{ animation: routeAnim, ...nativeDuration(motion.duration.sharedAxis) }} />
         <Stack.Screen name="rooms/create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="feeds/create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>

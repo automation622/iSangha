@@ -17,12 +17,13 @@ import {
 import {
   decay,
   duration,
+  easing,
   spring,
   stagger,
   staggerDelay as baseStaggerDelay,
 } from '@isangha/ui';
 
-export { decay, duration, spring, stagger };
+export { decay, duration, easing, spring, stagger };
 
 export const springSnappy = spring.snappy;
 export const springSoft = spring.gentle;
@@ -35,13 +36,24 @@ export const springFloat = spring.float;
 /** Overshooting micro-pop (damping 12, stiffness 340). */
 export const springPop = spring.pop;
 
-export const easeStandard = Easing.bezier(0.2, 0, 0, 1);
+export const easeEmphasized = easing.emphasized;
+export const easeEmphasizedDecelerate = easing.emphasizedDecelerate;
+export const easeEmphasizedAccelerate = easing.emphasizedAccelerate;
+export const easeStandard = easing.standard;
 export const easeEnter = Easing.bezier(0, 0, 0.2, 1);
 export const easeExit = Easing.bezier(0.4, 0, 1, 1);
 
 export const timingStandard = { duration: duration.base, easing: easeStandard };
 export const timingMicro = { duration: duration.fast, easing: easeStandard };
 export const timingHero = { duration: duration.slower, easing: easeEnter };
+/** M3 container transform: one emphasized curve for the whole morph. */
+export const timingContainerTransform = {
+  duration: duration.containerTransform,
+  easing: easeEmphasized,
+};
+/** M3 fade-through / shared-axis total duration (90ms out, 210ms in). */
+export const timingFadeThrough = { duration: duration.fadeThrough, easing: easeEmphasized };
+export const timingSharedAxis = { duration: duration.sharedAxis, easing: easeEmphasized };
 
 export function staggerDelay(index: number, reduced: boolean) {
   return baseStaggerDelay(index, reduced);
