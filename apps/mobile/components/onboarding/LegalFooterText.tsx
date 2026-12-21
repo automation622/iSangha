@@ -1,4 +1,4 @@
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Platform, Pressable, View } from 'react-native';
 import { Text } from '@isangha/ui';
 
 const TERMS_URL = 'https://isangha.app/terms';
@@ -13,16 +13,34 @@ export function LegalFooterText() {
       <Text variant="caption" tone="tertiary">
         By continuing, you agree to our
       </Text>
-      <Pressable onPress={() => open(TERMS_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text variant="caption" tone="accent" style={{ textDecorationLine: 'underline' }}>
+      <Pressable
+        onPress={() => open(TERMS_URL)}
+        accessibilityRole="link"
+        hitSlop={8}
+        style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined}
+      >
+        <Text
+          variant="caption"
+          tone="accent"
+          style={{ textDecorationLine: 'underline', textDecorationStyle: 'solid' }}
+        >
           Terms
         </Text>
       </Pressable>
       <Text variant="caption" tone="tertiary">
         and
       </Text>
-      <Pressable onPress={() => open(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text variant="caption" tone="accent" style={{ textDecorationLine: 'underline' }}>
+      <Pressable
+        onPress={() => open(PRIVACY_URL)}
+        accessibilityRole="link"
+        hitSlop={8}
+        style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined}
+      >
+        <Text
+          variant="caption"
+          tone="accent"
+          style={{ textDecorationLine: 'underline', textDecorationStyle: 'solid' }}
+        >
           Privacy Policy
         </Text>
       </Pressable>

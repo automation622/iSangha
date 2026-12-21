@@ -64,26 +64,33 @@ function ThemedGestureRoot({ children }: { children: React.ReactNode }) {
 
 function RootStack() {
   const { resolved, colors } = useTheme();
+  /** Web stack fades through black; instant cuts keep semantic bg visible between onboarding routes. */
+  const routeAnim = Platform.OS === 'web' ? ('none' as const) : ('slide_from_right' as const);
+  const fadeAnim = Platform.OS === 'web' ? ('none' as const) : ('fade' as const);
   const rootScreenOptions = {
     headerShown: false,
-    animation: 'slide_from_right' as const,
+    animation: routeAnim,
     gestureEnabled: true,
     contentStyle: { backgroundColor: colors.bg as string },
   };
+  const onboardingFade = Platform.OS === 'web' ? ('none' as const) : ('fade' as const);
   return (
     <>
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
       <GlobalWebStyles />
       <Stack screenOptions={rootScreenOptions}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
-        <Stack.Screen name="onboarding/splash" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="onboarding/intro" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="onboarding/guidelines" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-        <Stack.Screen name="rooms/waiting" options={{ animation: 'fade' }} />
-        <Stack.Screen name="rooms/call" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="onboarding/splash" options={{ animation: onboardingFade, gestureEnabled: false }} />
+        <Stack.Screen name="onboarding/intro" options={{ animation: onboardingFade, gestureEnabled: false }} />
+        <Stack.Screen name="onboarding/login" options={{ animation: routeAnim, gestureEnabled: true }} />
+        <Stack.Screen name="onboarding/signup" options={{ animation: routeAnim, gestureEnabled: true }} />
+        <Stack.Screen name="onboarding/verify" options={{ animation: routeAnim, gestureEnabled: true }} />
+        <Stack.Screen name="onboarding/guidelines" options={{ gestureEnabled: false, animation: routeAnim }} />
+        <Stack.Screen name="(tabs)" options={{ animation: fadeAnim }} />
+        <Stack.Screen name="rooms/waiting" options={{ animation: fadeAnim }} />
+        <Stack.Screen name="rooms/call" options={{ animation: fadeAnim, gestureEnabled: false }} />
         <Stack.Screen name="karma/feedback" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="practices/session" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="practices/session" options={{ animation: fadeAnim, gestureEnabled: false }} />
         <Stack.Screen name="rooms/create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="feeds/create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>

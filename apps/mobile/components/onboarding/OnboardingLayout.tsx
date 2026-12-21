@@ -51,34 +51,32 @@ export function OnboardingLayout({
           right={topRight}
         />
 
-        <View style={{ flex: 1, justifyContent: 'flex-start' }}>
-          <View
-            style={{
-              gap: ONBOARDING_TITLE_BLOCK_GAP,
-              alignItems: centered ? 'center' : undefined,
-              marginBottom: ONBOARDING_SECTION_GAP,
-            }}
-          >
-            {art ? <View style={{ marginBottom: 4 }}>{art}</View> : null}
-            {eyebrow ? (
-              <Text variant="overline" tone="accent" style={{ alignSelf: centered ? 'center' : undefined }}>
-                {eyebrow}
-              </Text>
-            ) : null}
-            <Text variant="title1" style={{ textAlign: centered ? 'center' : 'left' }}>
-              {title}
+        <View
+          style={{
+            gap: ONBOARDING_TITLE_BLOCK_GAP,
+            alignItems: centered ? 'center' : undefined,
+            marginBottom: ONBOARDING_SECTION_GAP,
+          }}
+        >
+          {art ? <View style={{ marginBottom: 4 }}>{art}</View> : null}
+          {eyebrow ? (
+            <Text variant="overline" tone="accent" style={{ alignSelf: centered ? 'center' : undefined }}>
+              {eyebrow}
             </Text>
-            {subtitle ? (
-              <Text variant="body" tone="secondary" style={{ textAlign: centered ? 'center' : 'left' }}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-
-          <GlassCard style={{ flexGrow: 0 }}>{children}</GlassCard>
+          ) : null}
+          <Text variant="title1" style={{ textAlign: centered ? 'center' : 'left' }}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text variant="body" tone="secondary" style={{ textAlign: centered ? 'center' : 'left' }}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
 
-        {footer ? <View style={{ paddingTop: 12, gap: 12 }}>{footer}</View> : null}
+        <GlassCard>{children}</GlassCard>
+
+        {footer ? <View style={{ paddingTop: 16, gap: 12 }}>{footer}</View> : null}
       </OnboardingScreenInset>
     </Screen>
   );

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import {
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
   FadeIn,
@@ -17,7 +23,6 @@ import { SosButton } from '../../components/SosButton';
 import { IntroArt } from '../../components/onboarding/IntroArt';
 import { OnboardingScreenInset } from '../../components/onboarding/OnboardingScreenInset';
 import { OnboardingTopBar } from '../../components/onboarding/OnboardingTopBar';
-import { useContentGutter } from '../../lib/responsive';
 
 const slides = [
   {
@@ -76,17 +81,24 @@ function ProgressDot({ active }: { active: boolean }) {
 export default function IntroScreen() {
   const [index, setIndex] = useState(0);
   const router = useRouter();
-  const { width } = useFrame();
+  const frameWidth = useFrame().width;
+  const [pageWidth, setPageWidth] = useState(0);
   const scrollRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
   const { reduceMotion } = useTheme();
-  const gutter = useContentGutter();
+  const slideWidth = pageWidth > 0 ? pageWidth : frameWidth;
+
+  const onCarouselLayout = (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    if (w > 0 && Math.abs(w - pageWidth) > 0.5) setPageWidth(w);
+  };
 
   const syncIndex = useCallback(
     (x: number) => {
-      const next = Math.round(x / width);
+      if (slideWidth <= 0) return;
+      const next = Math.round(x / slideWidth);
       if (next >= 0 && next < slides.length) setIndex(next);
     },
-    [width],
+    [slideWidth],
   );
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -100,7 +112,7 @@ export default function IntroScreen() {
   const onPrimary = () => {
     if (index < slides.length - 1) {
       const next = index + 1;
-      scrollRef.current?.scrollTo({ x: next * width, animated: !reduceMotion });
+      scrollRef.current?.scrollTo({ x: next * slideWidth, animated: !reduceMotion });
       setIndex(next);
     } else {
       router.push('/onboarding/signup');
@@ -124,6 +136,7 @@ export default function IntroScreen() {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onLayout={onCarouselLayout}
           onScroll={onScroll}
           onMomentumScrollEnd={onMomentumEnd}
           scrollEventThrottle={16}
@@ -133,7 +146,7 @@ export default function IntroScreen() {
           {slides.map((slide, i) => (
             <View
               key={slide.title}
-              style={{ width, alignItems: 'center', paddingTop: 32, paddingHorizontal: gutter }}
+              style={{ width: slideWidth, alignItems: 'center', paddingTop: 32 }}
             >
               <IntroArt slide={slide.slide} active={index === i} />
               {index === i ? (

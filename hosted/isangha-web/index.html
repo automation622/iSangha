@@ -5,6 +5,23 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <title>iSangha</title>
+    <meta name="theme-color" content="#F3F5FD" />
+    <script>
+      (function () {
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var bg = dark ? '#0A0F1E' : '#F3F5FD';
+        document.documentElement.style.backgroundColor = bg;
+        document.body.style.backgroundColor = bg;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', bg);
+      })();
+    </script>
+    <style id="isg-bootstrap">
+      :root { --isg-bg: #F3F5FD; --isg-accent: #3B6FD9; color-scheme: light dark; }
+      html, body, #root { min-height: 100%; background: var(--isg-bg, #F3F5FD); }
+      body { margin: 0; overscroll-behavior: none; }
+    </style>
+
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -23,6 +40,7 @@
         flex: 1;
       }
     </style>
+  <!-- isg-build:1d62077 -->
   </head>
 
   <body>
@@ -30,6 +48,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/_expo/static/js/web/__expo-metro-runtime-b6df207378fad70f7d5676de945fdb11.js" defer></script><script src="/_expo/static/js/web/__common-83567c776d98c6ad32624cccb0b9ea76.js" defer></script><script src="/_expo/static/js/web/entry-926fb6b97a5f9cd957f7579019ca3057.js" defer></script>
+  <script src="/_expo/static/js/web/__expo-metro-runtime-b6df207378fad70f7d5676de945fdb11.js" defer></script><script src="/_expo/static/js/web/__common-d40a80cd8390da0b61d4e6aa825fa832.js" defer></script><script src="/_expo/static/js/web/entry-7da1d784952a5244132c6d59a8eaed6f.js" defer></script>
 </body>
 </html>
