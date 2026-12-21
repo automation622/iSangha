@@ -29,10 +29,10 @@ export default function PractitionersList() {
   );
 
   return (
-    <Screen entrance title="Practitioners" subtitle="Alternative medicine, donation-based" header="large" back>
+    <Screen entrance title="Practitioners" subtitle="Community care, donation-based" header="large" back>
       <CinematicHero
         image={cinematic.ayurveda}
-        eyebrow="Not-for-profit marketplace"
+        eyebrow="A not-for-profit sangha"
         title="Care without a price tag"
         subtitle={DONATION_PRINCIPLE}
         height={288}
@@ -56,7 +56,7 @@ export default function PractitionersList() {
 
       <SectionHeader title="Practitioners" />
       {filtered.length === 0 ? (
-        <CinematicEmpty title="No practitioners here yet" body="Try another modality, or host the first circle yourself." icon="flower-outline" actionLabel="Host a session" onAction={() => router.push('/practitioners/host')} />
+        <CinematicEmpty title="No one here yet — that's okay" body="Try another kind of practice, or, if it calls to you, host the first circle yourself." icon="flower-outline" actionLabel="Host a session" onAction={() => router.push('/practitioners/host')} />
       ) : (
         <View style={{ gap: 12 }}>
           {filtered.map((p, i) => (
@@ -74,14 +74,14 @@ export default function PractitionersList() {
         </View>
       )}
 
-      <SectionHeader title="Give back" />
+      <SectionHeader title="Share your care" />
       <View style={{ gap: 12 }}>
         <CinematicRow
           index={7}
           image={cinematic.roomCircle}
           title="Host an event, session or service"
           subtitle="Small circles, donation-based, no fixed price"
-          meta="Anyone can host"
+          meta="Anyone can host — you would be welcome"
           icon="add-circle-outline"
           onPress={() => router.push('/practitioners/host')}
         />
@@ -90,7 +90,7 @@ export default function PractitionersList() {
           image={cinematic.circleDusk}
           title="Join as a practitioner"
           subtitle="Share videos, teachings and donation sessions"
-          meta="Verified gently, community first"
+          meta="A gentle review, community first"
           icon="leaf-outline"
           onPress={() => router.push('/practitioners/onboard')}
         />

@@ -15,13 +15,13 @@ const GUIDELINES: { icon: IconName; title: string; body: string }[] = [
   },
   {
     icon: 'heart-dislike-outline',
-    title: 'No advice-giving pressure',
+    title: 'No need to fix anyone',
     body: 'Share your experience if you want — you never have to fix anyone.',
   },
   {
     icon: 'flag-outline',
-    title: 'Report concerns',
-    body: 'If something feels unsafe, use Report or SOS. Hosts and safety tools are here for you.',
+    title: 'Ask for help anytime',
+    body: 'If something feels unsafe, use Report or SOS. You will be believed, and hosts and safety tools are here for you.',
   },
 ];
 
@@ -37,7 +37,7 @@ export default function GuidelinesScreen() {
   return (
     <OnboardingLayout
       title="Circle guidelines"
-      subtitle="A few agreements that keep rooms kind and safe."
+      subtitle="A few gentle agreements that help everyone feel safe here."
       footer={
         <PrimaryButton title="I agree" size="lg" fullWidth haptic="medium" onPress={onAgree} />
       }
@@ -69,7 +69,7 @@ export default function GuidelinesScreen() {
         ))}
         <StaggeredFadeIn index={3}>
           <Text variant="footnote" tone="tertiary">
-            Breaking guidelines can pause room access. What's shared in circles stays in circles.
+            If these agreements aren't kept, room access may pause for a while — to keep everyone safe. What's shared in circles is held with care.
           </Text>
         </StaggeredFadeIn>
       </View>

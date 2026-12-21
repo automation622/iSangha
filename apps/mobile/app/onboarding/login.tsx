@@ -69,10 +69,10 @@ export default function LoginScreen() {
       back
       heroImage={cinematic.heroDawn}
       heroHeight={300}
-      heroChips={['Small kind rooms', 'No clout']}
+      heroChips={['Small, kind rooms', 'Come as you are']}
       eyebrow="iSangha · Together in Wisdom"
       title="Welcome back"
-      subtitle="Sign in to continue your practice."
+      subtitle="We're glad you're back. Sign in when you're ready."
       art={
         <StaggeredFadeIn index={0} delayMs={0}>
           <LogoMark variant="onDark" size={56} />
@@ -81,9 +81,9 @@ export default function LoginScreen() {
       footer={
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
-            <Text variant="body">New to iSangha?</Text>
+            <Text variant="body">New here?</Text>
             <GhostButton
-              title="Create an account"
+              title="Create your free account"
               size="sm"
               onPress={() => router.push('/onboarding/signup')}
             />

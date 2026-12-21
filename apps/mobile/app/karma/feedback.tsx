@@ -169,7 +169,7 @@ export default function KarmaFeedback() {
         <EmptyState
           illustration="caughtUp"
           title="Nothing to reflect on"
-          body="You'll be asked for feedback after your next room."
+          body="After your next circle, there will be a quiet moment to reflect here."
           actionLabel="Browse rooms"
           onAction={() => router.replace('/(tabs)/rooms')}
         />
@@ -221,7 +221,7 @@ export default function KarmaFeedback() {
         <View style={{ gap: 8, flex: 1 }}>
           {!quick ? (
             <Text variant="caption" tone="tertiary" align="center">
-              Choose how it felt to continue
+              Choose whatever feels truest — there is no wrong answer
             </Text>
           ) : null}
           <PrimaryButton
@@ -254,7 +254,7 @@ export default function KarmaFeedback() {
       <Banner
         tone="info"
         title="Reflection keeps rooms caring"
-        message="A quick reflection is required before you can join your next room."
+        message="Take your time. A short reflection helps keep circles caring, and opens your next room."
       />
 
       <PersonCard name={subject.name} isSelf={isSelf} isHost={!!isHost} />
@@ -337,9 +337,9 @@ export default function KarmaFeedback() {
       <ConfirmSheet
         visible={finishLaterOpen}
         title="Finish later?"
-        message="You'll need to finish before joining your next room."
+        message="That is okay. This reflection will wait here, and it opens your next room when you return."
         confirmLabel="Finish later"
-        cancelLabel="Keep going"
+        cancelLabel="Stay and reflect"
         onConfirm={() => {
           setFinishLaterOpen(false);
           router.replace('/(tabs)/rooms');

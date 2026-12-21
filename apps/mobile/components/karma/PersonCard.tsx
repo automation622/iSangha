@@ -19,7 +19,7 @@ export function PersonCard({ name, isSelf, isHost }: Props) {
             <>
               <Text variant="title2">Now, reflect on yourself</Text>
               <Text variant="callout" tone="secondary">
-                How present were you in this room?
+                How did it feel to be there? Be as honest and as kind to yourself as you can.
               </Text>
             </>
           ) : (
@@ -33,7 +33,7 @@ export function PersonCard({ name, isSelf, isHost }: Props) {
                 </Text>
               )}
               <Text variant="callout" tone="secondary">
-                How did {fn} show up today?
+                How did it feel to sit with {fn} today?
               </Text>
             </>
           )}

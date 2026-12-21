@@ -35,7 +35,7 @@ export default function FeedPostDetail() {
       <Screen title="Post" back>
         <ErrorState
           title="This post isn't available"
-          body="It may have been removed."
+          body="It may have been removed, or the link has wandered. The sangha is still here."
           actionLabel="Back to feeds"
           onAction={() => router.replace('/(tabs)/feeds')}
         />
@@ -105,13 +105,13 @@ export default function FeedPostDetail() {
           <Chip key={q} label={q} variant="choice" onPress={() => setText(q)} />
         ))}
       </View>
-      <SectionHeader title="Replies" count={postComments.length} first />
+      <SectionHeader title="Replies" first />
       {postComments.length === 0 ? (
         <EmptyState
           compact
           illustration="comments"
-          title="No replies yet"
-          body="Offer a few kind words."
+          title="No replies yet — that's okay"
+          body="A kind word is welcome here, and so is quiet company."
           inCard={false}
         />
       ) : (

@@ -127,7 +127,7 @@ export default function VerifyScreen() {
 
   const rawContact = Array.isArray(contact) ? String(contact[0] ?? '') : contactStr;
   const masked = maskContact(rawContact).replace(/[^a-zA-Z0-9@._+\-]+$/g, '');
-  const subtitle = 'Enter the 6-digit code we sent you.';
+  const subtitle = realApi ? 'Enter the 6-digit code we sent you.' : 'This is a demo preview, so no real code was sent.';
   const isSignup = mode === 'signup';
 
   const finish = useCallback(() => {
@@ -181,9 +181,9 @@ export default function VerifyScreen() {
       back
       heroImage={cinematic.roomCircle}
       heroHeight={296}
-      heroChips={['Private rooms', 'AI-monitored calls', 'Local SOS']}
-      eyebrow="One last step"
-      title={isEmail ? 'Check your inbox' : 'Check your messages'}
+      heroChips={['Small rooms', 'Safety checks in calls', 'Local SOS']}
+      eyebrow={realApi ? 'One last step' : 'Demo preview'}
+      title={!realApi ? 'Preview only' : isEmail ? 'Check your inbox' : 'Check your messages'}
       subtitle={subtitle}
       art={<LogoMark variant="onDark" size={48} />}
       footer={
@@ -201,7 +201,7 @@ export default function VerifyScreen() {
       {isSignup ? <StepBar steps={['Details', 'Verify']} active={1} /> : null}
       {masked ? (
         <Text variant="callout" tone="secondary" style={{ marginBottom: 12 }}>
-          {`Sent to ${masked}`}
+          {realApi ? `Sent to ${masked}` : `Preview for ${masked} — nothing was sent`}
         </Text>
       ) : null}
       <OTPInput value={code} onChange={onCodeChange} onComplete={(c) => void onVerify(c)} error={error} verified={verified} verifying={loading} autoFocus />
@@ -212,7 +212,7 @@ export default function VerifyScreen() {
       ) : null}
       {!realApi ? (
         <Text variant="caption" tone="tertiary" style={{ textAlign: 'center', marginTop: 8 }}>
-          Demo mode — enter any 6 digits (not 000000). Real codes arrive when the server is connected.
+          Demo preview — no real code was sent. Enter any 6 digits except 000000 to look around.
         </Text>
       ) : null}
       {/* Reserved height (footnote lineHeight 18 + margin) so the error
@@ -220,21 +220,21 @@ export default function VerifyScreen() {
       <View style={{ minHeight: 26, justifyContent: 'flex-end' }}>
         {error ? (
           <Text variant="footnote" tone="danger">
-            That code didn't work. Check it and try again.
+            That code didn't match. Take a breath and try once more.
           </Text>
         ) : null}
       </View>
       <View style={{ gap: 8, marginTop: 16 }}>
-        <ResendCountdown onResend={() => { if (realApi) void coreApi.requestOtp(contactStr, displayName || undefined); toast.show({ title: realApi ? 'We sent a new code' : 'Demo mode — no code was sent' }); }} />
+        <ResendCountdown onResend={() => { if (realApi) void coreApi.requestOtp(contactStr, displayName || undefined); toast.show({ title: realApi ? 'We sent a new code' : 'Demo preview — no code was sent' }); }} />
         <GhostButton title="Change email or phone" size="sm" onPress={() => router.back()} />
       </View>
       <StaggeredFadeIn index={3} delayMs={160}>
         <View style={{ marginTop: 20, gap: 8 }}>
           <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
-            Your code keeps your rooms private. Never share it with anyone.
+            Please keep your code to yourself — it helps keep your account yours.
           </Text>
           <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
-            Small rooms · AI-monitored calls · Local SOS nearby
+            Small rooms · AI safety checks in calls · Local SOS nearby
           </Text>
         </View>
       </StaggeredFadeIn>

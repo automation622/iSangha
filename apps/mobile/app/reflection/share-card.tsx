@@ -36,7 +36,7 @@ export default function ShareCard() {
     try {
       await Share.share({ message: `“${text}”\n— ${displayName} · iSangha\nTogether in Wisdom. Free forever, not-for-profit.` });
     } catch {
-      showToast({ title: 'Sharing is not available here' });
+      showToast({ title: 'Sharing did not open here — your words are still yours' });
     }
   };
 
@@ -68,7 +68,7 @@ export default function ShareCard() {
       </View>
 
       <PrimaryButton title="Share this reflection" onPress={share} />
-      <SecondaryButton title="Post it to the community" onPress={() => router.push('/feeds/create')} />
+      <SecondaryButton title="Share with your sangha" onPress={() => router.push('/feeds/create')} />
       <Text variant="footnote" tone="tertiary" align="center">
         Image export arrives with the native build; sharing sends your words with the iSangha invitation.
       </Text>

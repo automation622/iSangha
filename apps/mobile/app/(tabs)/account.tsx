@@ -62,8 +62,8 @@ export default function AccountTab() {
     verificationStatus === 'verified'
       ? 'Verified'
       : verificationStatus === 'pending'
-        ? 'In review'
-        : 'Not verified';
+        ? 'In gentle review'
+        : 'Not verified yet';
 
   return (
     <>
@@ -74,7 +74,7 @@ export default function AccountTab() {
             image={cinematic.journalTea}
             eyebrow="Your space"
             title="Practice, held gently"
-            subtitle="Karma, badges and the people you sit with"
+            subtitle="Your practice, your people, and the quiet record of showing up"
             height={TAB_HERO_HEIGHT}
           />
         }
@@ -110,7 +110,7 @@ export default function AccountTab() {
             onPress={() => router.push('/account/ledger')}
           />
           <StatTile
-            label="Badges"
+            label="Milestones"
             value={`${earnedBadges.length}/${BADGE_TOTAL}`}
             icon="trophy-outline"
             onPress={() => router.push('/account/achievements')}
@@ -121,7 +121,7 @@ export default function AccountTab() {
         <ListGroup title="Your journey">
           <TactileListRow
             title="Soul Sync"
-            subtitle={`${soulSyncPercent}% · Matching preferences`}
+            subtitle="How you like to take part — change anytime"
             leading={
               <ProgressRing
                 value={soulSyncPercent / 100}
@@ -140,14 +140,14 @@ export default function AccountTab() {
           <TactileListRow title="Karma insights" leading="analytics-outline" onPress={() => router.push('/account/karma')} />
           <TactileListRow title="Karma ledger" leading="receipt-outline" onPress={() => router.push('/account/ledger')} />
           <TactileListRow
-            title="Achievements"
+            title="Gentle milestones"
             leading="trophy-outline"
             value={`${earnedBadges.length} of ${BADGE_TOTAL}`}
             onPress={() => router.push('/account/achievements')}
           />
           {pendingFeedbackSession ? (
             <TactileListRow
-              title="Pending feedback"
+              title="A reflection waiting, when you're ready"
               leading="chatbubbles-outline"
               badge={1}
               onPress={() => router.push('/karma/pending')}
@@ -188,7 +188,7 @@ export default function AccountTab() {
           />
           <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
           <TactileListRow
-            title="Support iSangha"
+            title="Support iSangha (optional)"
             leading="heart-outline"
             onPress={() => router.push('/account/support')}
           />
@@ -219,7 +219,7 @@ export default function AccountTab() {
       <ConfirmSheet
         visible={logoutOpen}
         title="Log out?"
-        message="You'll return to the welcome screen. Progress saved on this device will be cleared."
+        message="You'll return to the welcome screen, and progress saved on this device will be cleared. You are welcome back anytime."
         confirmLabel="Log out"
         cancelLabel="Stay"
         tone="danger"

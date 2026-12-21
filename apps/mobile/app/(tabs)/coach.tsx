@@ -260,8 +260,8 @@ export default function CoachTab() {
 
         {coachCards === 'error' ? (
           <CinematicError
-            title="Coach cards could not load"
-            body="Your check-in and messages still work. Try loading today's practice again."
+            title="That did not load — sorry"
+            body="Nothing is lost. Your check-in and messages still work — try once more when you are ready."
             onRetry={() => setCoachRetry((n) => n + 1)}
           />
         ) : null}
@@ -272,14 +272,14 @@ export default function CoachTab() {
               <Image source={cinematicAt('breathing', 1)} resizeMode="cover" style={{ width:'100%', height:'100%' }} />
               <LinearGradient colors={[...NAVY_SCRIM]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
               <View style={{position:'absolute',left:16,bottom:12,right:16}}>
-                <Text variant="overline" tone="immersiveTertiary">Today's practice · AI coach</Text>
+                <Text variant="overline" tone="immersiveTertiary">A practice for today, if you would like · AI coach</Text>
               </View>
             </View>
             <View style={{ padding: 16 }}>
             <Text variant="overline" tone="accent">For you, today</Text>
             <Text variant="title3" style={{ marginTop: 8 }}>{daily.title} · {daily.minutes} min</Text>
             <Text variant="callout" tone="secondary" style={{ marginTop: 4, marginBottom: 12 }}>{daily.guidance}</Text>
-            <PrimaryButton title="Begin" onPress={() => router.push(daily.route as never)} />
+            <PrimaryButton title="Begin when ready" onPress={() => router.push(daily.route as never)} />
             </View>
           </GlassCard>
         ) : null}

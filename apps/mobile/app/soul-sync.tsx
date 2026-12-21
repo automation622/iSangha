@@ -49,7 +49,7 @@ export default function SoulSyncScreen() {
   const direction: SharedAxisDirection = stepDir.current === 'back' ? -1 : 1;
 
   const leaveEdit = () => {
-    toast.show({ title: 'Preferences saved' });
+    toast.show({ title: 'Saved — thank you' });
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)/account');
   };
@@ -84,7 +84,7 @@ export default function SoulSyncScreen() {
     editMode && questionIndex === soulSyncQuestionConfig.length - 1
       ? 'Save changes'
       : questionIndex === soulSyncQuestionConfig.length - 1
-        ? 'Save & continue'
+        ? 'Save and continue'
         : 'Next';
 
   const onBack = () => {

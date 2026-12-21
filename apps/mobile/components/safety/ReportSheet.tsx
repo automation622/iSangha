@@ -35,7 +35,7 @@ export function ReportSheet({
       source: 'call',
       note: note.trim() || undefined,
     });
-    toast.show({ title: 'Report filed — private', tone: 'neutral' });
+    toast.show({ title: 'Thank you for telling us — your report is private', tone: 'neutral' });
     onClose();
   };
 
@@ -43,23 +43,23 @@ export function ReportSheet({
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Report"
-      subtitle={subjectName ? `About ${subjectName}` : 'Private note for safety review'}
+      title="Tell us what happened"
+      subtitle={subjectName ? `About ${subjectName} — private` : 'A private note for our safety team'}
       variant={variant}
     >
       <Text variant="body" tone="secondary" style={{ marginBottom: 12 }}>
-        Your note stays private. It helps keep the circle safe.
+        We're sorry something felt unsafe. Your note stays private, you don't have to prove anything, and reporting never counts against you.
       </Text>
       <TextField
         label="What happened?"
         value={note}
         onChangeText={setNote}
         multiline
-        placeholder="Optional details for review"
+        placeholder="Only as much as you wish to share — a few words is enough"
         style={{ minHeight: 96 }}
       />
-      <PrimaryButton title="Submit report" fullWidth onPress={submit} style={{ marginTop: 16 }} />
-      <GhostButton title="Cancel" onPress={onClose} style={{ marginTop: 8, alignSelf: 'center' }} />
+      <PrimaryButton title="Send privately" fullWidth onPress={submit} style={{ marginTop: 16 }} />
+      <GhostButton title="Not now" onPress={onClose} style={{ marginTop: 8, alignSelf: 'center' }} />
     </BottomSheet>
   );
 }

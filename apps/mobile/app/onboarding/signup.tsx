@@ -87,10 +87,10 @@ export default function SignupScreen() {
       back
       heroImage={cinematic.community}
       heroHeight={272}
-      heroChips={['Free forever', 'Donation-based', 'All languages']}
+      heroChips={['Free to join', 'Not-for-profit', 'Many languages']}
       eyebrow="iSangha · Together in Wisdom"
-      title="Create your account"
-      subtitle="It takes less than a minute. Free forever."
+      title="Create your free account"
+      subtitle="Take your time — a name and a way to reach you is all we need. It's free."
       art={<LogoMark variant="onDark" size={48} />}
       footer={
         <View style={{ gap: 12 }}>
@@ -109,8 +109,8 @@ export default function SignupScreen() {
             floatingLabel
             valid={nameValid}
             label="Your name"
-            placeholder="First and last name"
-            helperText="This is how you'll appear in rooms."
+            placeholder="First name is fine"
+            helperText="This is the name people will see in rooms."
             autoComplete="name"
             textContentType="name"
             value={name}
@@ -136,7 +136,7 @@ export default function SignupScreen() {
           <Checkbox
             checked={agree}
             onChange={setAgree}
-            label="I'll be kind and keep what's shared in rooms confidential."
+            label="I'll be kind, and I'll hold what's shared in rooms with care."
           />
         </StaggeredFadeIn>
         <StaggeredFadeIn index={3}>
@@ -155,7 +155,7 @@ export default function SignupScreen() {
           <View style={{ gap: 12, marginTop: 8 }}>
             <Divider />
             <Text variant="footnote" tone="tertiary" style={{ textAlign: 'center' }}>
-              or sign up with
+              or join with
             </Text>
             <SocialButtons onSuccess={afterSocial} />
           </View>

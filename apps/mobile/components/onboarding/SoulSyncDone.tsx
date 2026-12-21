@@ -26,15 +26,15 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
         </View>
         <View style={{ gap: 8, alignItems: 'center', maxWidth: 320 }}>
           <Text variant="title1" style={{ textAlign: 'center' }}>
-            {`You're all set, ${firstName(displayName)}`}
+            {`Welcome, ${firstName(displayName)}`}
           </Text>
           <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
-            We'll use your answers to suggest rooms. You can update them anytime from Account.
+            We'll use your answers only to suggest circles that may fit. You can change them anytime in Account — no need to explain.
           </Text>
         </View>
         <View style={{ width: '100%', gap: 8, marginTop: 8 }}>
           <PrimaryButton
-            title="Explore rooms"
+            title="Find my circle"
             size="lg"
             fullWidth
             onPress={() => {
@@ -43,10 +43,10 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
             }}
           />
           <GhostButton
-            title="Go to Home"
+            title="Rest on Home for now"
             size="md"
             fullWidth
-            onPress={() => router.replace('/(tabs)/rooms')}
+            onPress={() => router.replace('/(tabs)/home')}
           />
         </View>
       </View>

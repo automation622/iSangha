@@ -23,7 +23,7 @@ export default function PractitionerWatch() {
     try {
       await Linking.openURL(url);
     } catch {
-      toast.show({ title: "Couldn't open that video", tone: 'warning' });
+      toast.show({ title: "Sorry — that teaching didn't open. Try once more in a moment?", tone: 'warning' });
     }
   };
 
@@ -33,7 +33,7 @@ export default function PractitionerWatch() {
         image={cinematic.ayurveda}
         eyebrow="Education, open to everyone"
         title="Learn from the community"
-        subtitle="Practitioners share teachings freely. No paywall, no clout — just help."
+        subtitle="Practitioners share their teachings freely. No paywall, no clout — just care, offered."
         height={224}
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 20 }}>
@@ -43,7 +43,7 @@ export default function PractitionerWatch() {
       </ScrollView>
       <SectionHeader title="Videos" />
       {videos.length === 0 ? (
-        <CinematicEmpty title="No teachings here yet" body="Practitioners add videos as they join. Check another topic." />
+        <CinematicEmpty title="Nothing here yet — that's okay" body="Teachings appear as practitioners join. Another topic may hold something for you today." />
       ) : (
         <View style={{ gap: 12 }}>
           {videos.map((v, i) => (
@@ -64,7 +64,7 @@ export default function PractitionerWatch() {
         {PRACTITIONER_DISCLAIMER}
       </Text>
       <Text variant="footnote" tone="accent" align="center" onPress={() => router.push('/practitioners/onboard')}>
-        Are you a practitioner? Share your teaching →
+        Practitioner? You would be welcome to share a teaching →
       </Text>
     </Screen>
   );

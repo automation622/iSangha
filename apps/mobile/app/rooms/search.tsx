@@ -114,7 +114,7 @@ export default function SearchRooms() {
 
         {!debounced.trim() && selectedFilters.size === 0 ? (
           <>
-            <SectionHeader title="Popular topics" first />
+            <SectionHeader title="Topics people sit with" first />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {POPULAR.map((topic) => (
                 <Chip key={topic} label={topic} variant="filter" onPress={() => setQuery(topic)} />
@@ -137,8 +137,8 @@ export default function SearchRooms() {
         ) : results.length === 0 ? (
           <EmptyState
             illustration="search"
-            title={debounced.trim() ? `No rooms match "${debounced}"` : 'No rooms match these filters'}
-            body="Try another word, or start a room on this topic."
+            title={debounced.trim() ? `No circle for "${debounced}" just now` : 'No circle fits those filters just now'}
+            body="Try another word, or host a small circle on this topic if you would like."
             actionLabel="Create a room"
             onAction={() =>
               router.push(`/rooms/create?title=${encodeURIComponent(debounced || 'New room')}`)
@@ -147,7 +147,7 @@ export default function SearchRooms() {
         ) : (
           <>
             <Text variant="footnote" tone="secondary">
-              {results.length} rooms
+              {results.length} {results.length === 1 ? 'circle' : 'circles'}
             </Text>
             <ListGroup>
               {results.map((room, index) => (
@@ -169,7 +169,7 @@ export default function SearchRooms() {
         visible={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filter rooms"
-        subtitle="Combine topics — results update live"
+        subtitle="Choose any topics — we will show what fits"
         draggable
         snapPoints={[0.72, 0.45]}
         resultCount={results.length}

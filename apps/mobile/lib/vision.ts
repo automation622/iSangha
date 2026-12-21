@@ -49,22 +49,20 @@ export const DONATION_CHOICES: DonationChoice[] = [
     id: 'free',
     label: 'Join free · $0',
     amountUsd: 0,
-    note: 'Free is complete. Always welcome, no explanation required.',
+    note: 'Free is complete, and you are just as welcome. No explanation needed, ever.',
   },
   ...QUICK_DONATION_AMOUNTS_USD.map((amountUsd) => ({
     id: `quick-${amountUsd}` as DonationChoiceId,
     label: `$${amountUsd}`,
     amountUsd,
     note:
-      amountUsd === 1
-        ? 'A small gratitude gift. Same complete access as free.'
-        : 'A generous gratitude gift. Same complete access as free — no extra status or features.',
+'Thank you. Every amount is received the same way — with gratitude, and the same complete access as free.',
   })),
   {
     id: 'custom',
     label: 'Custom amount',
     amountUsd: null,
-    note: 'Any amount that feels right. Same complete access as free.',
+    note: 'Give what feels right, if anything. Same complete access as free.',
   },
 ];
 
@@ -100,22 +98,22 @@ export function consentGateState(input: {
 
 export const CONSENT_GATE_COPY: Record<ConsentGateState, { title: string; body: string }> = {
   'locked-no-room': {
-    title: '1-on-1 is locked',
-    body: 'Nobody can message you directly. First connect inside a small room together.',
+    title: '1-on-1 begins with consent',
+    body: 'Nobody can message you directly. Meet inside a small room first, then decide together.',
   },
   'waiting-peer': {
     title: 'Waiting for them to open it',
-    body: 'You opened 1-on-1 after your room. It unlocks only when they open it too.',
+    body: 'You have opened 1-on-1 after your room. It begins only if they choose it too — no pressure either way.',
   },
   'waiting-you': {
     title: 'Open 1-on-1 only if you want',
-    body: 'You connected in a room. Nothing opens until you choose it — and they choose it too.',
+    body: 'You connected in a room. Nothing opens unless you choose it — and they choose it too.',
   },
   open: {
     title: 'Both of you opened this',
-    body: 'You met in a room first, then both chose 1-on-1. Either of you can close it anytime.',
+    body: 'You met in a room first, then both chose 1-on-1. Either of you can close it anytime, no explanation needed.',
   },
-  blocked: { title: 'Closed', body: 'This connection is closed for safety.' },
+  blocked: { title: 'Closed for safety', body: 'This connection is closed. You do not need to do anything else.' },
 };
 
 export type NearbyHelper = { id: string; name: string; minutesAway: number; can: string };
@@ -128,7 +126,7 @@ export const NEARBY_HELPERS_DEMO: NearbyHelper[] = [
 ];
 
 export const WARNING_STEPS = [
-  { level: 1, title: 'Warning 1', body: 'Gentle reminder. AI noticed language that may hurt someone.' },
-  { level: 2, title: 'Warning 2', body: 'Mic may be muted in this room. Please reset with kindness.' },
-  { level: 3, title: 'Warning 3', body: 'Removed from the room. Repeated harm means leaving iSangha.' },
+  { level: 1, title: 'A gentle reminder', body: 'Something said may have hurt someone here. Take a breath — kindness keeps this circle safe.' },
+  { level: 2, title: 'A firmer boundary', body: 'Your mic may be muted in this room. Please reset with kindness, or rest and return another time.' },
+  { level: 3, title: 'Leaving this room', body: 'Repeated harm means leaving the room, and may mean leaving iSangha. Safety comes first, for everyone.' },
 ] as const;

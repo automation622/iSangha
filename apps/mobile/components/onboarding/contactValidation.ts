@@ -7,5 +7,5 @@ export function isValidContact(contact: string): boolean {
 
 export function contactError(contact: string): string | undefined {
   if (!contact.trim()) return undefined;
-  return isValidContact(contact) ? undefined : 'Enter a valid email or phone number.';
+  return isValidContact(contact) ? undefined : 'That email or phone number looks incomplete — mind checking it?';
 }

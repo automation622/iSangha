@@ -19,9 +19,9 @@ export function GateBanner() {
       <Animated.View entering={entering}>
       <Banner
         tone="warning"
-        title="Close your last circle to join"
-        message="A quick reflection is required before your next room."
-        actionLabel="Reflect"
+        title="A moment to close your last circle"
+        message="A short reflection helps the circle land gently before your next room."
+        actionLabel="Take a moment"
         onAction={() => router.push('/karma/feedback')}
       />
       </Animated.View>
@@ -32,9 +32,9 @@ export function GateBanner() {
       <Animated.View entering={entering}>
       <Banner
         tone="info"
-        title="Finish Core Sync to join rooms"
-        message="A few answers help us match you safely."
-        actionLabel="Continue"
+        title="A few answers, then your circle"
+        message="They help us suggest a circle that may feel right. Take your time."
+        actionLabel="Begin"
         onAction={() => router.push('/soul-sync')}
       />
       </Animated.View>

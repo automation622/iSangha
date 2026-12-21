@@ -30,18 +30,18 @@ export default function ConnectionsScreen() {
       {rows.length === 0 ? (
         <EmptyState
           illustration="connections"
-          title="No connections yet"
-          body="Nobody can message you directly. Meet in a small room first; 1-on-1 opens only when both of you choose it."
-          actionLabel="Browse rooms"
+          title="No connections yet — that's okay"
+          body="Nobody can message you directly, and that is by design. Meet in a small circle first; 1-on-1 begins only when both of you choose it."
+          actionLabel="Find my circle"
           onAction={() => router.push('/(tabs)/rooms')}
         />
       ) : (
-        <ListGroup footer="Chat unlocks when both of you opt in after a shared room.">
+        <ListGroup footer="1-on-1 chat begins only when both of you choose it, after a shared circle. Either of you can close it anytime.">
           {rows.map(({ connection, peer }) => (
             <ListRow
               key={connection.id}
               title={peer.name}
-              subtitle="Connected after a room"
+              subtitle="Met in a circle, stayed in touch by choice"
               leading={
                 <Avatar name={peer.name} size="md" decorative={false} accessibilityLabel={peer.name} />
               }

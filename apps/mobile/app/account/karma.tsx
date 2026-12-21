@@ -30,12 +30,12 @@ function insightSentence(stats: {
     if (row.self - row.peers > 0.2) selfHigher += 1;
   }
   if (peersHigher >= 3) {
-    return `Others see more in you than you do, in ${peersHigher} of 5 areas.`;
+    return `Your circle sees more in you than you may see in yourself, in ${peersHigher} of 5 areas.`;
   }
   if (selfHigher >= 3) {
-    return 'You see strengths others haven\'t noticed yet.';
+    return 'You notice strengths in yourself that your circle is still getting to know.';
   }
-  return 'You and your circle see you in much the same way.';
+  return 'You and your circle see you in much the same way — a quiet kind of belonging.';
 }
 
 export default function KarmaInsights() {
@@ -49,12 +49,12 @@ export default function KarmaInsights() {
 
   if (!hasData) {
     return (
-      <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how others see you" height={224} />}>
+      <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how your circle sees you — held privately" height={224} />}>
         <EmptyState
           illustration="insights"
-          title="Insights appear after your first room"
-          body="Reflect after a room, then come back to see patterns."
-          actionLabel="Find a room"
+          title="Nothing here yet — that's okay"
+          body="After your first circle and a short reflection, gentle patterns will appear here. Until then, you belong here just the same."
+          actionLabel="Find my circle"
           onAction={() => router.push('/rooms')}
         />
       </Screen>
@@ -62,7 +62,7 @@ export default function KarmaInsights() {
   }
 
   return (
-    <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how others see you" height={224} />}>
+    <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how your circle sees you — held privately" height={224} />}>
       <SegmentedControl
         options={PERIOD_OPTIONS}
         value={period}
@@ -76,7 +76,7 @@ export default function KarmaInsights() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaPeers as string }} />
               <Text variant="footnote" tone="secondary">
-                Peers rate you
+                How your circle experienced you
               </Text>
             </View>
           </View>
@@ -85,7 +85,7 @@ export default function KarmaInsights() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 8, height: 8, borderRadius: radius.xs, backgroundColor: colors.karmaSelf as string }} />
               <Text variant="footnote" tone="secondary">
-                You rate yourself
+                How you experienced yourself
               </Text>
             </View>
           </View>
@@ -123,7 +123,7 @@ export default function KarmaInsights() {
       </GlassCard>
       {stats.given != null ? (
         <Text variant="footnote" tone="tertiary">
-          You rated others {formatScore(stats.given)} on average
+          The kindness you offered others, on average: {formatScore(stats.given)}
         </Text>
       ) : null}
     </Screen>

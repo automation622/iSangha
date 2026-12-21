@@ -16,7 +16,6 @@ import type { BreathPhase } from '@isangha/ui';
 import { useSessionClock } from '../../components/motion/useSessionClock';
 import { SessionDock } from '../../components/practice/SessionDock';
 import { breathingLabel, practiceMetaFor } from '../../components/practice/practiceMeta';
-import { KARMA_POINT_VALUES } from '@isangha/shared';
 
 type SessionPhase = 'ready' | 'running' | 'paused' | 'complete';
 
@@ -24,7 +23,7 @@ export default function PracticeSession() {
   const { dayId, programId } = useLocalSearchParams<{ dayId: string; programId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { practices, completePracticeDay, practiceStreak } = useApp();
+  const { practices, completePracticeDay } = useApp();
   const { immersive, layout, reduceMotion } = useTheme();
   const program = practices.find((p) => p.id === programId);
   const day = program?.days.find((d) => d.id === dayId);
@@ -163,10 +162,10 @@ export default function PracticeSession() {
             {phase === 'complete' ? (
               <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <Text variant="title1" tone="immersive">
-                  Day {day.dayIndex} complete
+                  Thank you for sitting today
                 </Text>
                 <Text variant="callout" tone="immersiveSecondary">
-                  +{KARMA_POINT_VALUES.practice_day} karma · {practiceStreak}-day streak
+                  Day {day.dayIndex}, held gently. Rest is practice too — come back whenever it calls.
                 </Text>
               </View>
             ) : null}
@@ -179,7 +178,7 @@ export default function PracticeSession() {
           ) : phase === 'complete' ? (
             <View style={{ width: '100%', gap: 12 }}>
               <PrimaryButton title="Done" onPress={() => router.back()} />
-              <GhostButton title="Share a reflection" onPress={() => router.push('/feeds/create')} />
+              <GhostButton title="Share a reflection, if you like" onPress={() => router.push('/feeds/create')} />
             </View>
           ) : (
             <SessionDock
@@ -199,19 +198,19 @@ export default function PracticeSession() {
         title="End early?"
       >
         <Text variant="body" tone="immersiveSecondary" style={{ marginBottom: 16 }}>
-          You can still mark today as done.
+          Stopping early is fine. This sit still counts as care for yourself, and nothing is lost.
         </Text>
         <View style={{ gap: 12 }}>
           <PrimaryButton
-            title="Mark day complete"
+            title="This sit is enough"
             onPress={() => {
               setEndEarlyOpen(false);
               setPhase('complete');
             }}
           />
-          <SecondaryButton title="Keep going" onPress={() => setEndEarlyOpen(false)} />
+          <SecondaryButton title="Stay a little longer" onPress={() => setEndEarlyOpen(false)} />
           <GhostButton
-            title="Leave without saving"
+            title="Leave for now"
             onPress={() => {
               setEndEarlyOpen(false);
               router.back();

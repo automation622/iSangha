@@ -88,7 +88,7 @@ export function TodayHero({
             You showed up today
           </Text>
           <Text variant="callout" style={{ marginTop: 4, color: 'rgba(255,255,255,0.85)' }}>
-            Day {Math.max(1, completedCount)} complete · see you tomorrow
+            Day {Math.max(1, completedCount)}, done gently · rest is practice too
           </Text>
         </>
       ) : state === 'C' ? (
@@ -97,10 +97,10 @@ export function TodayHero({
             Today&apos;s practice
           </Text>
           <Text variant="title3" style={{ marginTop: 4, maxWidth: '85%', color: '#FFFFFF' }}>
-            Path complete
+            You finished this path
           </Text>
           <Text variant="callout" style={{ marginTop: 4, color: 'rgba(255,255,255,0.85)' }}>
-            You finished {program.title}. Choose what&apos;s next.
+            Thank you for walking {program.title}. Rest, or choose what&apos;s next — both are fine.
           </Text>
         </>
       ) : (
@@ -130,7 +130,7 @@ export function TodayHero({
         {state === 'A' && nextDay ? (
           <>
             <PrimaryButton
-              title="Begin"
+              title="Begin gently"
               icon="play"
               size="md"
               onPress={() =>
@@ -146,9 +146,9 @@ export function TodayHero({
         ) : null}
         {state === 'B' ? (
           <>
-            <SecondaryButton title="Explore courses" size="md" onPress={() => router.push('/courses')} />
+            <SecondaryButton title="Browse courses" size="md" onPress={() => router.push('/courses')} />
             <GhostButton
-              title="Practice again"
+              title="Sit again"
               size="md"
               onPress={() =>
                 nextDay

@@ -39,13 +39,13 @@ export default function VerifyIdentityScreen() {
   const chooseSource = () => {
     startVerification();
     setSheetOpen(false);
-    showToast({ title: 'Preview only — no ID was uploaded or checked' });
+    showToast({ title: 'Preview only — no ID was taken, uploaded or checked' });
   };
 
   if (verificationStatus === 'pending') {
     return (
       <Screen title="Identity verification" back>
-        <Banner tone="info" title="Preview review" message="No ID was uploaded. Real verification is not connected yet." />
+        <Banner tone="info" title="Preview review" message="No ID was uploaded or checked. Real verification is not connected yet — nothing about your access changes." />
         <VerificationSteps status="pending" />
       </Screen>
     );
@@ -70,7 +70,7 @@ export default function VerifyIdentityScreen() {
             Preview complete
           </Text>
           <Text variant="callout" tone="secondary" align="center">
-            This preview does not verify identity. Real ID checking is not connected yet.
+            Honestly: this preview does not verify your identity, and real ID checking is not connected yet.
           </Text>
           <Badge label="Preview only" tone="neutral" />
         </View>
@@ -84,17 +84,17 @@ export default function VerifyIdentityScreen() {
         title="Identity verification"
         back
         footer={
-          <PrimaryButton title="Start verification" fullWidth onPress={() => setSheetOpen(true)} />
+          <PrimaryButton title="Preview verification" fullWidth onPress={() => setSheetOpen(true)} />
         }
       >
         <GlassCard>
           <View style={{ alignItems: 'center', gap: 16 }}>
             <Illustration name="verify" size={120} />
             <Text variant="title2" align="center">
-              Keep the community safe
+              Help everyone feel safe here
             </Text>
             <Text variant="callout" tone="secondary" align="center">
-              Preview flow only. No photo is taken, uploaded, or checked in this build.
+              This is a preview flow only. No photo is taken, uploaded or checked in this build, and you are welcome here either way.
             </Text>
           </View>
         </GlassCard>
@@ -106,7 +106,7 @@ export default function VerifyIdentityScreen() {
           </Text>
         </View>
       </Screen>
-      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Add your ID">
+      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Add your ID (preview)">
         <ListGroup>
           <ListRow title="Preview: take a photo" leading="camera-outline" onPress={chooseSource} />
           <ListRow title="Preview: choose from library" leading="image-outline" onPress={chooseSource} />

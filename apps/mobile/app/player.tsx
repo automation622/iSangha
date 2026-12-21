@@ -53,7 +53,7 @@ export default function Player() {
     <Screen title="Player" subtitle={params.kind ?? 'meditation'} header="large" background="immersive">
       <CinematicHero
         image={params.kind === 'sleep' ? cinematic.sleepMoon : params.kind === 'breathing' ? cinematic.breathwork : cinematic.community}
-        eyebrow={done ? 'Complete' : playing ? 'Now playing' : 'Ready'}
+        eyebrow={done ? 'Rest now' : playing ? 'Timer running' : 'Ready when you are'}
         title={title}
         subtitle={done ? 'Well sat. Carry this quiet with you.' : 'Session timer preview · guided audio not included yet'}
         height={320}
@@ -105,7 +105,7 @@ export default function Player() {
 
       {done ? (
         <StaggeredFadeIn index={2}>
-          <PrimaryButton title="Reflect with karma" onPress={() => router.push('/karma/feedback')} />
+          <PrimaryButton title="Reflect on how that felt" onPress={() => router.push('/karma/feedback')} />
         </StaggeredFadeIn>
       ) : null}
     </Screen>

@@ -34,7 +34,7 @@ export function LiveCaptions({ visible }: { visible: boolean }) {
       <View
         accessible
         accessibilityLiveRegion="polite"
-        accessibilityLabel={`Live caption, ${line.speaker}: ${translated}`}
+        accessibilityLabel={`Demo caption preview, ${line.speaker}: ${translated}`}
         style={{
           maxWidth: 520, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20,
           backgroundColor: 'rgba(10,15,30,0.82)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)',
@@ -42,7 +42,7 @@ export function LiveCaptions({ visible }: { visible: boolean }) {
         }}
       >
         <Text variant="caption" style={{ color: '#F6D47A' }}>
-          {line.speaker} · live captions{lang !== 'en' ? ' · translated' : ''}
+          {line.speaker} · demo captions preview{lang !== 'en' ? ' · translated' : ''}
         </Text>
         <Text variant="headline" align="center" style={{ color: '#FFFFFF' }}>{translated}</Text>
         {lang !== 'en' ? (

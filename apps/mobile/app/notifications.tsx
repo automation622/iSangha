@@ -15,20 +15,20 @@ export default function Notifications() {
   const set = (patch: Partial<Extra>) => { const next = { ...extra, ...patch }; setExtra(next); saveLocal('notification-extra', next); };
   return (
     <Screen entrance title="Notifications" back>
-      <Text variant="body" tone="secondary">Gentle only. No clout alerts, no streak guilt. SOS can always reach you if you allow it.</Text>
+      <Text variant="body" tone="secondary">Gentle only, and always your choice. No clout alerts, no streak guilt — resting never needs an apology. SOS can reach you only if you allow it.</Text>
       <ListGroup title="Rooms and practice">
-        <ListRow title="Room reminders" subtitle="Before rooms you saved or joined" switchValue={notificationPrefs.roomReminders} onSwitchChange={(v) => setNotificationPref('roomReminders', v)} />
-        <ListRow title="Waitlist seat opened" subtitle="When a full room gets a seat for you" switchValue={notificationPrefs.roomReminders} onSwitchChange={(v) => setNotificationPref('roomReminders', v)} />
-        <ListRow title="Practice reminders" subtitle="One gentle nudge a day" switchValue={notificationPrefs.practiceReminders} onSwitchChange={(v) => setNotificationPref('practiceReminders', v)} />
-        <ListRow title="Coach check-in" subtitle="Daily practice from your AI coach" switchValue={extra.coach} onSwitchChange={(v) => set({ coach: v })} />
+        <ListRow title="Room reminders" subtitle="A soft heads-up before circles you saved" switchValue={notificationPrefs.roomReminders} onSwitchChange={(v) => setNotificationPref('roomReminders', v)} />
+        <ListRow title="A seat opened for you" subtitle="When a full circle makes room — joining is still your choice" switchValue={notificationPrefs.roomReminders} onSwitchChange={(v) => setNotificationPref('roomReminders', v)} />
+        <ListRow title="Practice reminders" subtitle="One gentle invitation a day — skip it freely" switchValue={notificationPrefs.practiceReminders} onSwitchChange={(v) => setNotificationPref('practiceReminders', v)} />
+        <ListRow title="Coach check-in" subtitle="A daily practice suggestion, only if you want it" switchValue={extra.coach} onSwitchChange={(v) => set({ coach: v })} />
       </ListGroup>
       <ListGroup title="Community">
-        <ListRow title="Topic replies" subtitle="Replies in your topic feeds" switchValue={notificationPrefs.communityActivity} onSwitchChange={(v) => setNotificationPref('communityActivity', v)} />
-        <ListRow title="Practitioner sessions" subtitle="Events and teachings you saved" switchValue={extra.practitioner} onSwitchChange={(v) => set({ practitioner: v })} />
-        <ListRow title="Donation receipts" subtitle="Thank-you notes and upkeep receipts" switchValue={extra.donations} onSwitchChange={(v) => set({ donations: v })} />
-        <ListRow title="Local SOS nearby" subtitle="Someone near you asked the community for help" switchValue={extra.sos} onSwitchChange={(v) => set({ sos: v })} />
+        <ListRow title="Topic replies" subtitle="Replies in your topics — no counts, no clout" switchValue={notificationPrefs.communityActivity} onSwitchChange={(v) => setNotificationPref('communityActivity', v)} />
+        <ListRow title="Practitioner sessions" subtitle="Circles and teachings you saved" switchValue={extra.practitioner} onSwitchChange={(v) => set({ practitioner: v })} />
+        <ListRow title="Donation receipts" subtitle="A thank-you and a receipt, if you ever give" switchValue={extra.donations} onSwitchChange={(v) => set({ donations: v })} />
+        <ListRow title="Local SOS nearby" subtitle="Someone nearby asked the community for help (preview — live alerting is not connected yet)" switchValue={extra.sos} onSwitchChange={(v) => set({ sos: v })} />
       </ListGroup>
-      <ListGroup title="Quiet hours" footer="SOS alerts bypass quiet hours only when Local SOS is on.">
+      <ListGroup title="Quiet hours" footer="Your rest matters. SOS alerts come through quiet hours only when Local SOS is on — you are in control of both.">
         <ListRow title="Quiet hours" switchValue={extra.quietHours} onSwitchChange={(v) => set({ quietHours: v })} />
       </ListGroup>
       {extra.quietHours ? (

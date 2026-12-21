@@ -18,8 +18,8 @@ export function ProfileCard() {
     verificationStatus === 'verified'
       ? 'Verified'
       : verificationStatus === 'pending'
-        ? 'Verifying'
-        : 'Not verified';
+        ? 'In gentle review'
+        : 'Not verified yet';
 
   return (
     <GlassCard tint="accent" padding={5}>
@@ -32,7 +32,7 @@ export function ProfileCard() {
               <PressableScale
                 onPress={() => router.push('/account/verify-identity')}
                 accessibilityRole="button"
-                accessibilityLabel="Not verified. Verify your identity"
+                accessibilityLabel="Not verified yet. Preview identity verification"
                 hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
                 style={{ alignSelf: 'flex-start' }}
               >
@@ -47,7 +47,7 @@ export function ProfileCard() {
               />
             )}
             <Text variant="footnote" tone="tertiary">
-              Member since {memberSince}
+              With the sangha since {memberSince} — glad you're here
             </Text>
           </View>
           <IconButton

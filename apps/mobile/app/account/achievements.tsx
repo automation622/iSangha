@@ -20,19 +20,24 @@ export default function AchievementsScreen() {
   const total = Object.keys(ACHIEVEMENT_DEFINITIONS).length;
 
   return (
-    <Screen entrance title="Achievements" header="large">
+    <Screen entrance title="Gentle milestones" header="large">
       <GlassCard>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <ProgressRing value={earnedCount / total} size={72} label="Achievements earned">
+          <ProgressRing value={earnedCount / total} size={72} label="Milestones along the way">
             <Text variant="numeralM">
               {earnedCount}/{total}
             </Text>
           </ProgressRing>
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="title3">
-              {earnedCount} of {total} earned
+              {earnedCount === 0
+                ? 'Begin where you are'
+                : `${earnedCount} of ${total} moments gathered`}
             </Text>
-            <Text variant="footnote" tone="secondary">Private to you — no public scores, no clout.</Text>
+            <Text variant="footnote" tone="secondary">
+              Private to you — never a score, never clout. Rest is practice too; nothing here can
+              be lost by taking a day, or a season, away.
+            </Text>
           </View>
         </View>
       </GlassCard>

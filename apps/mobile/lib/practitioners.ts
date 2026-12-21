@@ -46,10 +46,10 @@ export type Practitioner = {
 
 /** Peer wellness listing only — not clinical advice. */
 export const PRACTITIONER_DISCLAIMER =
-  'Practitioners are independent. Not medical advice. Donation-based — give what you can, or nothing.';
+  'Practitioners are independent community members, not clinicians — this is peer wellness, not medical advice. Every offering is donation-based: give what feels right, including nothing.';
 
 export const DONATION_PRINCIPLE =
-  'No fixed price. Sessions run on donations, and nobody is turned away for being unable to pay.';
+  'No fixed price, ever. Circles run on gratitude, and nobody is turned away for giving nothing — you belong here either way.';
 
 const ev = (
   id: string,
@@ -63,7 +63,7 @@ const ev = (
   title,
   whenLabel,
   donation: true,
-  suggestedDonation: 'Give what feels right',
+  suggestedDonation: 'give what feels right, including nothing',
   capacity,
   externalUrl: `/practitioners/host?event=${id}`,
 });
@@ -238,7 +238,7 @@ export function buildHistorySummary(input: {
       label: 'Mood pattern',
       summary: input.mood
         ? `Recent check-ins lean “${input.mood}”. Evenings tend to be heavier than mornings.`
-        : 'No recent mood check-ins recorded yet.',
+        : 'No check-ins yet — that\'s okay. Nothing to catch up on.',
       sensitive: true,
     },
     {
@@ -246,35 +246,35 @@ export function buildHistorySummary(input: {
       label: 'Practice rhythm',
       summary:
         input.completedPracticeDays > 0
-          ? `${input.completedPracticeDays} practice sessions completed, current streak ${input.practiceStreak} days. Breathing practices help most.`
-          : 'Just beginning a practice rhythm.',
+          ? `Has sat for practice on ${input.completedPracticeDays} day${input.completedPracticeDays === 1 ? '' : 's'}. Rest days are part of the rhythm too.`
+          : 'Just beginning a practice rhythm — beginning where they are.',
       sensitive: false,
     },
     {
       id: 'reflections',
       label: 'Reflection themes',
       summary:
-        'Recurring themes: work stress, sleep quality, wanting calmer evenings. No diagnosis — themes only.',
+        'Themes will appear here only as reflections are shared — nothing is guessed about you. No diagnosis, ever.',
       sensitive: true,
     },
     {
       id: 'rooms',
       label: 'Circle participation',
-      summary: 'Attends small rooms a few times a week; prefers listening first, speaking later.',
+      summary: 'How you like to take part will be described here only in your own words — listening first is always welcome.',
       sensitive: false,
     },
     {
       id: 'goals',
       label: 'What they hope for',
-      summary: 'Better sleep, steadier mornings, and a gentler relationship with stress.',
+      summary: 'Your hopes, in your own words, when you choose to share them. Nothing is assumed about you.',
       sensitive: false,
     },
   ];
 }
 
 export const HISTORY_SHARE_RULES = [
-  'You choose exactly which sections are shared — nothing is sent by default.',
-  'Access expires after 7 days and you can revoke it any time.',
-  'The practitioner sees a summary, never your raw journal or messages.',
-  'Sharing never opens 1-on-1 chat by itself — that still needs mutual consent.',
+  'You choose exactly which sections are shared — nothing is sent unless you say so.',
+  'Access ends on its own after 7 days, and you can take it back sooner, any time.',
+  'The practitioner sees only this summary — never your journal, messages or raw history.',
+  'Sharing never opens 1-on-1 chat by itself — that still needs both of you to choose it.',
 ] as const;

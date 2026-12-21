@@ -45,10 +45,10 @@ export function WarningCard({ variant = 'card', style }: Props) {
           ))}
         </View>
         <Text variant="footnote" tone="tertiary">
-          AI monitors voice calls for guidelines. After 2–3 warnings, removal follows.
+          Voice calls are AI-monitored so circles stay safe. Repeated harm means leaving — safety comes first, for everyone here.
         </Text>
         <GhostButton
-          title="Dismiss"
+          title="Close"
           size="sm"
           onPress={clearActiveWarning}
           style={{ alignSelf: 'flex-end', marginTop: 4 }}

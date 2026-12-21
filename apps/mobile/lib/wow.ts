@@ -41,7 +41,7 @@ export function explainMatch(
   reasons.push({
     icon: room.isLive ? 'radio-outline' : 'people-outline',
     label: room.isLive ? 'Live now, small circle' : 'Small capped circle',
-    detail: match ? `${match.percent}% match · ${match.why}. No clout, no swiping.` : 'Small rooms stay genuine. No clout, no swiping.',
+    detail: match ? `May fit you · ${match.why}. No followers, nothing to perform.` : 'Small circles stay genuine. No followers, nothing to perform.',
     strength: room.isLive ? 0.8 : 0.5,
   });
   return reasons.slice(0, 5);
@@ -82,7 +82,7 @@ export function ritualForHour(hour: number) {
         kind: 'morning' as const,
         eyebrow: 'Morning intention',
         title: 'One kind intention for today',
-        prompt: 'What would make today feel gently successful?',
+        prompt: 'What would help today feel a little kinder?',
         suggestions: ['Breathe before reacting', 'Message someone I trust', 'Walk in daylight'],
         cta: 'Set intention',
       }

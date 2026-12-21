@@ -87,7 +87,7 @@ export default function CreateRoom() {
       recurrence,
     });
     saveLocal(`room-extra-${id}`, { mode, local });
-    toast.show({ title: 'Room created', tone: 'success' });
+    toast.show({ title: 'Your circle is ready — thank you for hosting', tone: 'success' });
     if (when === 'now') {
       startCall(id, true);
       router.replace(`/rooms/call?roomId=${id}&role=host&cam=off`);
@@ -121,8 +121,8 @@ export default function CreateRoom() {
         <Banner
           tone="warning"
           title="Verify your identity to host"
-          message="Hosts are verified to keep rooms safe. It takes about a minute."
-          actionLabel="Verify now"
+          message="A quick identity check helps everyone feel safer with hosts. Take your time."
+          actionLabel="Verify when ready"
           onAction={() => router.push('/account/verify-identity')}
         />
       ) : null}
@@ -225,14 +225,14 @@ export default function CreateRoom() {
       />
       <ListRow
         title="Local room"
-        subtitle="Prefer people near you (coarse area only)."
+        subtitle="Welcome people nearby. We only use a coarse area, never an exact place."
         switchValue={local}
         onSwitchChange={setLocal}
         trailing="none"
       />
       <ListRow
-        title="Require host approval"
-        subtitle="You'll let each person in yourself."
+        title="Welcome each person myself"
+        subtitle="You will see each request before they join."
         switchValue={approval}
         onSwitchChange={setApproval}
         trailing="none"
@@ -242,13 +242,13 @@ export default function CreateRoom() {
         checked={guidelines}
         onChange={setGuidelines}
         label="I will host with kindness"
-        description="Zero bullying. AI monitors voice for safety; warning cards apply. Small room, everyone heard."
+        description="Kindness first. AI safety checks listen for harm so we can step in; repeated harm can mean leaving the room. A small circle where everyone can be heard."
       />
-      <Banner tone="info" title="Room summary" message={`${seats} seats · ${length} min · ${mode === 'video' ? 'Video' : 'Audio only'}${local ? ' · Local' : ''} · ${langs.join(', ')}`} />
+      <Banner tone="info" title="Your circle, at a glance" message={`${seats} seats · ${length} min · ${mode === 'video' ? 'Video' : 'Audio only'}${local ? ' · Local' : ''} · ${langs.join(', ')}`} />
       <ConfirmSheet
         visible={discardOpen}
-        title="Discard this room?"
-        confirmLabel="Discard"
+        title="Let this room go?"
+        confirmLabel="Let it go"
         cancelLabel="Keep editing"
         tone="danger"
         onConfirm={() => {

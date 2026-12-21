@@ -108,7 +108,7 @@ export default function FeedsTab() {
       image={cinematic.community}
       eyebrow="Topic conversations"
       title="Share what is true, kindly"
-      subtitle="No clout, no counts — just reflections from your sangha"
+      subtitle="A quiet corner to share, listen, and be heard — free for everyone"
       height={TAB_HERO_HEIGHT}
     />
   );
@@ -119,7 +119,7 @@ export default function FeedsTab() {
         <EmptyState
           illustration="feed"
           title="Feeds is paused"
-          body="This tab is off for now. Rooms are still open when you need a circle."
+          body="This corner is resting for now. Rooms are still open whenever you would like a circle."
           actionLabel="Go to Rooms"
           onAction={() => router.replace('/(tabs)/rooms')}
         />
@@ -166,17 +166,17 @@ export default function FeedsTab() {
       illustration={filter === 'saved' ? 'saved' : 'feed'}
       title={
         filter === 'saved'
-          ? 'Nothing saved yet'
+          ? 'Nothing saved here yet'
           : filter === 'mine'
-            ? "You haven't posted yet"
+            ? 'Nothing from you here yet — and that\'s okay'
             : "It's quiet here"
       }
       body={
         filter === 'saved'
-          ? 'Tap the bookmark on a post to keep it here.'
+          ? 'When a reflection stays with you, tap its bookmark and we will keep it here.'
           : filter === 'mine'
-            ? 'Share a reflection. Someone may need to hear it.'
-            : 'Be the first to share something kind.'
+            ? 'Share only when something wants to be said. Listening quietly is welcome too.'
+            : 'No rush to fill the silence. Share when you are ready, or simply sit with us.'
       }
       actionLabel={filter === 'saved' ? 'Browse For you' : 'Write a post'}
       onAction={filter === 'saved' ? () => setFilter('for_you') : () => router.push('/feeds/create')}

@@ -83,7 +83,7 @@ function practiceFor(ctx: CoachContext): DailyPractice {
   }
   return {
     id: 'daily-sunrise-sit',
-    title: ctx.practiceStreak > 0 ? 'Keep the thread' : 'Begin gently',
+    title: ctx.completedPracticeDays > 0 ? 'Sit together a while' : 'Begin gently',
     minutes: 10,
     kind: 'meditation',
     guidance: 'Follow the breath. Return kindly when the mind wanders.',
@@ -99,14 +99,14 @@ export const mockAiCoach: AiCoach = {
       id: 'streak',
       label: 'Practice rhythm',
       detail:
-        ctx.practiceStreak > 0
-          ? `${ctx.practiceStreak}-day streak, ${ctx.completedPracticeDays} sessions total`
-          : 'No streak yet — beginnings count',
+        ctx.completedPracticeDays > 0
+          ? `${ctx.completedPracticeDays} sits so far — rest days are part of it too`
+          : 'No sits yet — begin whenever you are ready',
     });
     if (ctx.completedLessons > 0) {
-      items.push({ id: 'lessons', label: 'Learning', detail: `${ctx.completedLessons} lessons complete` });
+      items.push({ id: 'lessons', label: 'Learning', detail: `${ctx.completedLessons} lessons you have sat with` });
     }
-    items.push({ id: 'karma', label: 'Karma', detail: `${ctx.karmaBalance} points given and received` });
+    items.push({ id: 'karma', label: 'Karma', detail: 'A private record of care given and received — never a score' });
     return items;
   },
 
@@ -117,22 +117,22 @@ export const mockAiCoach: AiCoach = {
   async reflectionInsight(ctx) {
     if (ctx.mood === 'low') {
       return {
-        headline: 'A heavy day is still a day you showed up',
-        body: 'Low mood plus any practice at all is the practice working, not failing.',
+        headline: 'Heavy days deserve gentleness, not fixing',
+        body: 'You do not have to earn rest or prove anything today. Being here is enough.',
         nextStep: 'Two minutes of slow exhale, then rest without fixing anything.',
       };
     }
     if (ctx.practiceStreak >= 3) {
       return {
-        headline: 'Consistency is becoming identity',
-        body: `${ctx.practiceStreak} days in a row. The sangha notices steadiness more than intensity.`,
-        nextStep: 'Offer one kind reply in a room today.',
+        headline: 'You are finding a rhythm that fits',
+        body: 'You have sat with practice on recent days. A gap would not undo that — rest belongs in the rhythm too.',
+        nextStep: 'If you like, offer one kind reply in a room today. No need if you would rather rest.',
       };
     }
     return {
       headline: 'Small sits, honestly done',
-      body: 'You do not need a perfect session. You need a real one.',
-      nextStep: 'Sit for two minutes before the next screen.',
+      body: 'A short, imperfect sit is still a sit. Nothing here needs to be perfect.',
+      nextStep: 'If it helps, sit for two minutes before the next screen.',
     };
   },
 

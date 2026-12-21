@@ -201,7 +201,7 @@ export default function SplashScreen() {
           <View style={{ width: 140, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
             <Animated.View style={[{ height: 3, borderRadius: 2, backgroundColor: '#C9A227', transformOrigin: 'left' }, loadStyle]} />
           </View>
-          <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.75)' }}>Loading wisdom…</Text>
+          <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.75)' }}>One quiet moment…</Text>
         </View>
       </Pressable>
       </Animated.View>

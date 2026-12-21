@@ -61,7 +61,7 @@ export function CallChatPanel({ messages, currentUserId, onSend, onClose }: Prop
           <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
             <Ionicons name="shield-checkmark-outline" size={14} color={immersive.textSecondary as string} />
             <Text variant="caption" style={{ color: immersive.textSecondary as string, flex: 1 }}>
-              AI moderation keeps this circle kind. Zero bullying — warnings, then removal.
+              AI safety checks help keep this chat kind. Harmful messages may be held, and repeated harm can mean leaving the room.
             </Text>
           </View>
           <ScrollView
@@ -72,7 +72,7 @@ export function CallChatPanel({ messages, currentUserId, onSend, onClose }: Prop
           >
             {messages.length === 0 ? (
               <Text variant="callout" style={{ color: immersive.textSecondary as string }}>
-                Say hello, or share what brought you here today.
+                Say hello, or share what brought you here today. Listening is welcome too.
               </Text>
             ) : (
               messages.map((m) => {
@@ -102,7 +102,7 @@ export function CallChatPanel({ messages, currentUserId, onSend, onClose }: Prop
                       variant="callout"
                       style={{ color: m.flagged ? '#F2D492' : (immersive.text as string) }}
                     >
-                      {m.flagged ? 'Held by AI moderation — please rephrase kindly.' : m.body}
+                      {m.flagged ? 'Held by our AI safety check — could you say it more kindly?' : m.body}
                     </Text>
                   </View>
                 );

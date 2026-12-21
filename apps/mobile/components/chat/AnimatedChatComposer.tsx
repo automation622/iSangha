@@ -107,7 +107,7 @@ export function AnimatedChatComposer({
       }, shellStyle]}
     >
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: LIQUID.composerOuterRadius, backgroundColor: colors.navy as string }, dimStyle]} />
-      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input coming soon'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
+      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input — preview, not available yet'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
         <Ionicons name="mic-outline" size={20} color="#C9A227" />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>

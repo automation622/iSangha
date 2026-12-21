@@ -34,7 +34,7 @@ export function SoulSyncExplainCard({
             <Text variant="overline" style={{ color: '#F6D47A' }}>Soul Sync · why this match</Text>
             <Text variant="title2" style={{ color: '#FFFFFF' }}>{room.title}</Text>
             <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.86)' }}>
-              {match ? `${match.percent}% match` : 'Matched by journey'} · explainable, never popularity
+              {match ? `May fit you` : 'Matched by journey'} · chosen for shared ground, never popularity
             </Text>
           </View>
         </View>
@@ -53,6 +53,10 @@ export function SoulSyncExplainCard({
               <ProgressBar value={r.strength} height={4} label={`${r.label} strength`} />
             </View>
           ))}
+          <Text variant="footnote" tone="secondary">
+            Small by design — rooms stay capped so every voice is heard. No following, no clout, no swiping:
+            you meet here first, and 1-on-1 opens only when you both choose it.
+          </Text>
           {onOpenRoom ? <PrimaryButton title="Open this room" icon="arrow-forward" onPress={onOpenRoom} /> : null}
         </View>
       </GlassCard>

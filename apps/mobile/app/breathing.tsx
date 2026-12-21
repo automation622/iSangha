@@ -72,10 +72,10 @@ export default function Breathing() {
   };
 
   const label =
-    phase === 'ready' ? 'Ready when you are' : phase === 'done' ? 'Complete. Notice the quiet.' : phase;
+    phase === 'ready' ? 'Ready when you are' : phase === 'done' ? 'That is enough. Notice the quiet.' : phase;
 
   return (
-    <Screen title="Breathing" subtitle="Four rounds, no rush" header="large" background="immersive">
+    <Screen title="Breathing" subtitle="Four rounds, no rush — stop anytime" header="large" background="immersive">
       <StaggeredFadeIn index={0}>
         <View style={{ height: 376, borderRadius: radius.xxl, overflow: 'hidden', backgroundColor: '#0A0F1E' }}>
           <Image source={cinematic.breathwork} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
@@ -111,15 +111,15 @@ export default function Breathing() {
       <StaggeredFadeIn index={1}>
         <GlassCard>
           <Text variant="callout" tone="secondary">
-            Longer exhale than inhale tells the body it is safe. If you feel dizzy, breathe normally and rest.
+            A longer exhale than inhale can feel settling. If you feel dizzy, breathe normally and rest — that is practice too.
           </Text>
         </GlassCard>
       </StaggeredFadeIn>
 
       {phase === 'done' ? (
-        <PrimaryButton title="Reflect with karma" onPress={() => router.push('/karma/feedback')} />
+        <PrimaryButton title="Reflect on how that felt" onPress={() => router.push('/karma/feedback')} />
       ) : (
-        <PrimaryButton title={phase === 'ready' ? 'Begin breathing' : 'Restart'} onPress={run} />
+        <PrimaryButton title={phase === 'ready' ? 'Begin breathing' : 'Breathe again'} onPress={run} />
       )}
     </Screen>
   );

@@ -17,6 +17,7 @@ import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
 import { cinematicForId } from '../../lib/cinematic';
 import { DONATION_PRINCIPLE, getPractitioner, PRACTITIONER_DISCLAIMER } from '../../lib/practitioners';
+import { PractitionerTrustCard } from '../../components/product/ProductHeadCards';
 
 export default function PractitionerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -30,8 +31,8 @@ export default function PractitionerDetail() {
     return (
       <Screen title="Practitioner" back header="large">
         <ErrorState
-          title="We couldn't find this practitioner"
-          body="They may have left the directory or the link is out of date."
+          title="We couldn't find this practitioner — sorry"
+          body="They may have stepped away from the directory, or the link is out of date. The rest of the sangha is still here for you."
           actionLabel="Back to directory"
           onAction={() => router.replace('/practitioners')}
         />
@@ -42,7 +43,7 @@ export default function PractitionerDetail() {
   const onRemind = () => {
     const next = togglePractitionerReminder(practitioner.id);
     toast.show({
-      title: next ? "We'll remind you before their next session" : 'Reminder removed',
+      title: next ? "We'll gently remind you before their next circle" : 'Reminder off — no hard feelings',
       tone: 'neutral',
       duration: 1600,
     });
@@ -53,7 +54,7 @@ export default function PractitionerDetail() {
     try {
       await Linking.openURL(url);
     } catch {
-      toast.show({ title: "Couldn't open that link", tone: 'warning' });
+      toast.show({ title: "Sorry — that link didn't open. Try once more in a moment?", tone: 'warning' });
     }
   };
 
@@ -82,6 +83,8 @@ export default function PractitionerDetail() {
         </Text>
       </GlassCard>
 
+      <PractitionerTrustCard practitioner={practitioner} />
+
       <SectionHeader title="Teachings & videos" actionLabel="All teachings" onAction={() => router.push('/practitioners/watch')} />
       <View style={{ gap: 12 }}>
         {practitioner.videos.map((v, i) => (
@@ -109,7 +112,7 @@ export default function PractitionerDetail() {
                   {ev.whenLabel} · small circle{ev.capacity ? ` · up to ${ev.capacity}` : ''}
                 </Text>
                 <Text variant="caption" tone="accent">
-                  Donation-based · {ev.suggestedDonation ?? 'give what you can'}
+                  Donation-based · {ev.suggestedDonation ?? 'give what feels right, including nothing'}
                 </Text>
               </View>
               <Badge label={ev.kind} tone="karma" size="sm" />
@@ -124,13 +127,13 @@ export default function PractitionerDetail() {
       <GlassCard>
         <Text variant="title3">Share your journey, only if you wish</Text>
         <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
-          Your AI coach holds your history. You can share a gentle summary with{' '}
-          {practitioner.name.split(' ')[0]} so they can guide you properly — you choose
-          every section, and you can revoke access any time.
+          Your AI coach holds your history privately. Only if you wish, you can share a gentle
+          summary with {practitioner.name.split(' ')[0]} so they can meet you where you are —
+          you choose every section, and you can take access back any time.
         </Text>
         <View style={{ marginTop: 14 }}>
           <PrimaryButton
-            title="Review & share summary"
+            title="Review what you might share"
             fullWidth
             onPress={() => router.push(`/practitioners/share-history?practitionerId=${practitioner.id}`)}
           />

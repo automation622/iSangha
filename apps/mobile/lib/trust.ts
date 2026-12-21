@@ -1,7 +1,7 @@
 /** Trust Centre data seam — demo-labelled until real ledger/API lands. No fake live numbers. */
 export const TRUST_DEMO = true;
 export const UPKEEP = {
-  label: 'Monthly upkeep (preview example)',
+  label: 'Monthly upkeep (preview example, not live figures)',
   fundedPct: 68,
   reserveMonths: 2.4,
   costs: [
@@ -24,10 +24,10 @@ export type DonationRecord = {
   status: 'pledged' | 'cancelled'; createdAt: string; context: string;
 };
 export const TRUST_COPY = {
-  freeComplete: 'Free is complete, never lesser. Donation is gratitude, never an unlock.',
-  anonymity: 'Donor anonymity by default. Hosts never see who gave what. Data is never sold.',
-  cancel: 'Cancel recurring support in one tap, anytime. Access never changes.',
-  refund: 'Mistake? Ask within 30 days for a refund once payments are live. Failed payments never block access.',
-  governance: 'Legal entity, board and audited financials will be published here before real donations open.',
-  safety: 'Safety report (aggregate only): warnings, removals and SOS responses — no personal data, ever.',
+  freeComplete: 'Free is complete, never lesser. Giving is gratitude — it never buys access, features or status.',
+  anonymity: 'Your giving stays private by default. Hosts never see who gave what, and your data is never sold.',
+  cancel: 'Change your mind anytime — cancelling takes one tap, needs no explanation, and your access never changes.',
+  refund: 'Gave by mistake, or life changed? Once payments are live, ask within 30 days and we will refund you. A failed payment never blocks your access.',
+  governance: 'Before real donations open, we will publish our legal entity, board and audited financials here — so you can see exactly who is looking after this.',
+  safety: 'Our safety report shares totals only — warnings, removals and SOS responses — never anyone\'s personal data.',
 } as const;

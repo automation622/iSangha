@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { callerId, requireAdmin, requireAuth } from './auth';
 
 type Row = Record<string, unknown> & { id: string };
-const mem: Record<string, Row[]> = { practitioners: [], events: [], consents: [], gates: [], sos: [], warnings: [], donations: [], analytics: [], tokens: [] };
+const mem: Record<string, Row[]> = { practitioners: [], events: [], consents: [], gates: [], sos: [], sosPresence: [], warnings: [], donations: [], analytics: [], tokens: [] };
 const uid = () => Math.random().toString(36).slice(2, 10);
 async function safe<T>(fn: () => Promise<T>, fallback: () => T): Promise<T> {
   try { return await fn(); } catch { return fallback(); }
@@ -80,23 +80,136 @@ export function registerMarketplaceRoutes(app: FastifyInstance, prisma: any) {
     });
   });
 
-  // Local Community SOS
+  // Local Community SOS — nearest opted-in helper matching.
+  // Privacy: coarse cell/area only, presence expires, helpers are anonymized
+  // until first accept + requester confirmation. Exact location is never
+  // accepted by these routes. Production: PostGIS/H3 + push + Redis waves.
+  const sosWaves = [
+    { wave: 1, maxMinutes: 5, maxHelpers: 3, waitSeconds: 45 },
+    { wave: 2, maxMinutes: 15, maxHelpers: 7, waitSeconds: 90 },
+    { wave: 3, maxMinutes: 30, maxHelpers: 12, waitSeconds: 300 },
+  ];
+  const parseCell = (cell?: string) => {
+    const m = /^cell:(-?\d+\.\d{2}),(-?\d+\.\d{2})$/.exec(cell ?? '');
+    return m ? { lat: Number(m[1]), lng: Number(m[2]) } : null;
+  };
+  const approxMinutes = (a: Row, b: Row) => {
+    const ca = parseCell(a.coarseCell as string); const cb = parseCell(b.coarseCell as string);
+    if (ca && cb) {
+      const km = Math.hypot((ca.lat - cb.lat) * 111, (ca.lng - cb.lng) * 96);
+      return Math.max(2, Math.round(km * 2)); // ~30km/h urban estimate, band only
+    }
+    if (a.coarseArea && b.coarseArea && String(a.coarseArea).toLowerCase() === String(b.coarseArea).toLowerCase()) return 8;
+    return 20;
+  };
+  const publicAlert = (alert: Row) => ({
+    id: alert.id, status: alert.status, wave: alert.wave, need: alert.need,
+    language: alert.language, expiresAt: alert.expiresAt,
+    matches: ((alert.matches as Row[]) ?? [])
+      .filter((m) => (m.wave as number) <= (alert.wave as number))
+      .map((m) => ({ matchId: m.matchId, wave: m.wave, distanceBand: m.distanceBand, reasons: m.reasons, state: m.state })),
+    matched: alert.status === 'matched',
+    truth: 'Coarse area only. Names/contact unlock after accept + requester confirmation.',
+  });
+  const advanceWave = (alert: Row) => {
+    if (alert.status !== 'matching') return;
+    const elapsed = (Date.now() - new Date(alert.createdAt as string).getTime()) / 1000;
+    alert.wave = elapsed >= 135 ? 3 : elapsed >= 45 ? 2 : Math.max(1, Number(alert.wave ?? 1));
+  };
+
+  app.post('/sos/presence', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+    const b = z.object({
+      coarseArea: z.string().max(80).optional(), coarseCell: z.string().max(32).optional(),
+      capabilities: z.array(z.enum(['talk_now','stay_on_phone','step_in_nearby'])).default(['talk_now']),
+      languages: z.array(z.string()).default([]), stepInConsent: z.boolean().default(false),
+      bypassQuietHours: z.boolean().default(false), availableMinutes: z.number().int().min(5).max(60).default(15),
+    }).parse(req.body);
+    if (b.coarseCell && !parseCell(b.coarseCell)) return reply.status(400).send({ error: 'coarse_cell_only' });
+    const row: Row = { id: uidAuth, userId: uidAuth, ...b, expiresAt: new Date(Date.now() + b.availableMinutes * 60000), lastSeenAt: new Date() };
+    mem.sosPresence = mem.sosPresence.filter((p) => p.userId !== uidAuth); mem.sosPresence.push(row);
+    await safe(() => prisma.sosPresence.upsert({ where: { userId: uidAuth }, create: { userId: uidAuth, coarseArea: b.coarseArea, coarseCell: b.coarseCell, capabilitiesJson: JSON.stringify(b.capabilities), languagesJson: JSON.stringify(b.languages), stepInConsent: b.stepInConsent, bypassQuietHours: b.bypassQuietHours, expiresAt: row.expiresAt }, update: { coarseArea: b.coarseArea, coarseCell: b.coarseCell, capabilitiesJson: JSON.stringify(b.capabilities), languagesJson: JSON.stringify(b.languages), stepInConsent: b.stepInConsent, bypassQuietHours: b.bypassQuietHours, expiresAt: row.expiresAt } }), () => null);
+    return { ok: true, expiresAt: row.expiresAt, truth: 'Coarse presence only; expires automatically.' };
+  });
+  app.post('/sos/presence/off', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+    mem.sosPresence = mem.sosPresence.filter((p) => p.userId !== uidAuth);
+    await safe(() => prisma.sosPresence.delete({ where: { userId: uidAuth } }), () => null);
+    return { ok: true };
+  });
+
   app.post('/sos/alerts', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
-    const b = z.object({ userId: z.string().optional(), coarseArea: z.string().optional() }).parse(req.body);
-    b.userId = uidAuth; return safe(() => prisma.sosAlert.create({ data: b }),
-      () => { const r = { id: uid(), ...b, status: 'open', createdAt: new Date() }; mem.sos.push(r as Row); return r; });
+    const b = z.object({
+      scope: z.string().optional(), coarseArea: z.string().max(80).optional(), coarseCell: z.string().max(32).optional(),
+      need: z.enum(['talk_now','stay_on_phone','step_in_nearby']).default('talk_now'),
+      language: z.string().optional(), shareScope: z.literal('coarse_only').default('coarse_only'),
+      consent: z.object({ coarseArea: z.literal(true), exactLocation: z.literal(false) }).optional(),
+    }).parse(req.body);
+    if (b.coarseCell && !parseCell(b.coarseCell)) return reply.status(400).send({ error: 'coarse_cell_only' });
+    const now = Date.now();
+    const requester: Row = { id: uidAuth, coarseArea: b.coarseArea, coarseCell: b.coarseCell };
+    const ranked = mem.sosPresence
+      .filter((p) => p.userId !== uidAuth && new Date(p.expiresAt as string).getTime() > now)
+      .filter((p) => b.need !== 'step_in_nearby' || p.stepInConsent)
+      .map((p) => {
+        const minutes = approxMinutes(requester, p);
+        const reasons = [minutes <= 5 ? 'within ~5 min' : minutes <= 15 ? 'within ~15 min' : 'within ~30 min'];
+        let score = Math.max(0, 100 - minutes * 3);
+        if ((p.capabilities as string[]).includes(b.need)) { score += 25; reasons.push('can help the way you asked'); }
+        if (b.language && (p.languages as string[]).includes(b.language)) { score += 15; reasons.push(`speaks ${b.language}`); }
+        return { helperId: p.userId, minutes, score, reasons };
+      })
+      .sort((x, y) => y.score - x.score || x.minutes - y.minutes)
+      .slice(0, 12);
+    const alert: Row = {
+      id: uid(), userId: uidAuth, kind: 'local_community', coarseArea: b.coarseArea, coarseCell: b.coarseCell,
+      need: b.need, language: b.language, status: 'matching', wave: 1, createdAt: new Date(),
+      expiresAt: new Date(now + 15 * 60000),
+      matches: ranked.map((m, i) => ({
+        matchId: `m_${i + 1}`, helperId: m.helperId, state: 'invited',
+        wave: m.minutes <= 5 ? 1 : m.minutes <= 15 ? 2 : 3,
+        distanceBand: m.reasons[0], reasons: m.reasons.slice(1),
+      })),
+    };
+    mem.sos.push(alert);
+    await safe(() => prisma.sosAlert.create({ data: { id: alert.id, userId: uidAuth, kind: 'local_community', coarseArea: b.coarseArea, status: 'matching' } }), () => null);
+    return { ...publicAlert(alert), waves: sosWaves };
+  });
+  app.get('/sos/alerts/:id', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+    const alert = mem.sos.find((s) => s.id === (req.params as { id: string }).id);
+    if (!alert) return reply.status(404).send({ error: 'not_found' });
+    const invited = ((alert.matches as Row[]) ?? []).some((m) => m.helperId === uidAuth);
+    if (alert.userId !== uidAuth && !invited) return reply.status(403).send({ error: 'forbidden' });
+    advanceWave(alert); return publicAlert(alert);
+  });
+  app.post('/sos/alerts/:id/escalate', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+    const alert = mem.sos.find((s) => s.id === (req.params as { id: string }).id);
+    if (!alert || alert.userId !== uidAuth) return reply.status(404).send({ error: 'not_found' });
+    if (alert.status === 'matching') alert.wave = Math.min(3, Number(alert.wave ?? 1) + 1);
+    return publicAlert(alert);
   });
   app.post('/sos/alerts/:id/respond', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
     const { id } = req.params as { id: string };
-    const b = z.object({ helperId: z.string().optional(), action: z.enum(['call','step_in','message']) }).parse(req.body);
-    b.helperId = uidAuth; return safe(() => prisma.sosResponse.create({ data: { alertId: id, ...b } }),
-      () => ({ id: uid(), alertId: id, ...b }));
+    const b = z.object({ action: z.enum(['accept','decline','call','step_in','message']) }).parse(req.body);
+    const alert = mem.sos.find((s) => s.id === id);
+    if (!alert) return reply.status(404).send({ error: 'not_found' });
+    advanceWave(alert);
+    const match = ((alert.matches as Row[]) ?? []).find((m) => m.helperId === uidAuth && (m.wave as number) <= (alert.wave as number));
+    if (!match) return reply.status(403).send({ error: 'not_invited_in_current_wave' });
+    if (b.action === 'decline') { match.state = 'declined'; return { ok: true, state: 'declined', truth: 'Thank you. No explanation needed.' }; }
+    if (alert.status === 'matched') return { ok: true, state: 'released', truth: 'Someone closer already accepted. Thank you for being willing.' };
+    match.state = 'accepted'; alert.status = 'matched'; alert.matchedHelperId = uidAuth;
+    ((alert.matches as Row[]) ?? []).forEach((m) => { if (m !== match && m.state === 'invited') m.state = 'released'; });
+    await safe(() => prisma.sosResponse.create({ data: { alertId: id, helperId: uidAuth, action: b.action } }), () => null);
+    return { ok: true, state: 'matched', truth: 'Matched. Contact details unlock after requester confirmation.' };
   });
-  app.post('/sos/alerts/:id/resolve', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
-    const { id } = req.params as { id: string };
-    return safe(() => prisma.sosAlert.update({ where: { id }, data: { status: 'resolved', resolvedAt: new Date() } }),
-      () => { const r = mem.sos.find((s) => s.id === id); if (r) r.status = 'resolved'; return r ?? { id, status: 'resolved' }; });
-  });
+  const finishSos = (status: string) => async (req: any, reply: any) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+    const alert = mem.sos.find((s) => s.id === (req.params as { id: string }).id);
+    if (!alert || alert.userId !== uidAuth) return reply.status(404).send({ error: 'not_found' });
+    alert.status = status; alert.resolvedAt = new Date();
+    await safe(() => prisma.sosAlert.update({ where: { id: alert.id }, data: { status, resolvedAt: alert.resolvedAt } }), () => null);
+    return publicAlert(alert);
+  };
+  app.post('/sos/alerts/:id/resolve', finishSos('resolved'));
+  app.post('/sos/alerts/:id/cancel', finishSos('cancelled'));
 
   // Warning cards: level from count, kick flag at >=3 (2-3 per vision).
   app.post('/safety/warnings', async (req, reply) => { const uidAuth=requireAdmin(req,reply); if(!uidAuth) return;

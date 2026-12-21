@@ -2,7 +2,7 @@ export const LESSON_CONTENT: Record<string, { paragraphs: string[] }> = {
   c1l1: {
     paragraphs: [
       'When strong feelings arrive, your first words are rarely your wisest. A single breath gives your nervous system a moment to settle before you speak.',
-      'You do not need silence to succeed. Even one slow inhale while someone else talks is enough to change the tone you bring into the room.',
+      'You do not need silence for this to help. Even one slow inhale while someone else talks is enough to change the tone you bring into the room.',
       'Try noticing where you feel the urge to respond. Stay with that sensation for one breath before you open your mouth.',
     ],
   },
@@ -29,7 +29,7 @@ export const LESSON_CONTENT: Record<string, { paragraphs: string[] }> = {
   },
   c2l2: {
     paragraphs: [
-      'Back-to-back meetings leave little recovery time. Micro-resets protect your focus without needing a long break.',
+      'Back-to-back meetings leave little recovery time. Micro-resets give you a moment to come back to yourself, without needing a long break.',
       'Before you join the next call, close your eyes and take three steady breaths at your desk or in a hallway.',
       'Name one priority for the next hour so your mind knows what matters most.',
     ],

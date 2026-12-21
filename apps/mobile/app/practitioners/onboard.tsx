@@ -47,7 +47,7 @@ export default function PractitionerOnboard() {
     if (!valid) return;
     await marketplaceApi.onboardPractitioner({ name: name.trim(), modality, languages: languages.split(',').map((s) => s.trim()).filter(Boolean), locationLabel: location.trim(), bio: bio.trim(), donation: true });
     setSubmitted(true);
-    toast.show({ title: 'Welcome — your practitioner page is in gentle review', tone: 'neutral', duration: 2400 });
+    toast.show({ title: 'Welcome, and thank you — your page is in gentle review', tone: 'neutral', duration: 2400 });
   };
 
   return (
@@ -56,7 +56,7 @@ export default function PractitionerOnboard() {
         image={cinematic.ayurveda}
         eyebrow="Practitioner onboarding"
         title="Teach, host, guide — freely"
-        subtitle="Post videos and education, host donation sessions, receive AI-summarized history only with consent."
+        subtitle="Share teachings, host donation-based circles, and receive a member's summary only when they choose to share it."
         height={288}
       />
 
@@ -70,17 +70,17 @@ export default function PractitionerOnboard() {
             ))}
           </ScrollView>
         </View>
-        <TextField label="Languages you offer" floatingLabel value={languages} onChangeText={setLanguages} placeholder="English, Hindi" helperText="All languages welcome — accessibility is the vision." />
+        <TextField label="Languages you offer" floatingLabel value={languages} onChangeText={setLanguages} placeholder="English, Hindi" helperText="Every language is welcome here." />
         <TextField label="Where are you based?" floatingLabel value={location} onChangeText={setLocation} placeholder="Bengaluru · online worldwide" optional />
         <TextField
           label="About your practice"
           floatingLabel
           value={bio}
           onChangeText={setBio}
-          placeholder="Who do you help, and how? Keep it warm and honest."
+          placeholder="Who do you sit with, and how do you hold space? Warm and honest is perfect."
           multiline
           minRows={3}
-          helperText={bio.trim().length < 20 ? 'A few sentences help people feel safe.' : undefined}
+          helperText={bio.trim().length < 20 ? 'A few sentences help people feel safe choosing your circle.' : undefined}
         />
         <TextField
           label="First teaching video title"
@@ -89,7 +89,7 @@ export default function PractitionerOnboard() {
           onChangeText={setVideoTitle}
           placeholder="Why the exhale calms the nervous system"
           optional
-          helperText="Education is free for everyone, always."
+          helperText="Teachings are free for everyone, always."
         />
       </View>
 
@@ -101,24 +101,24 @@ export default function PractitionerOnboard() {
         </Text>
       </GlassCard>
 
-      <Checkbox checked={donation} onChange={setDonation} label="My sessions are donation-based" description="Nobody locked out for inability to pay." />
+      <Checkbox checked={donation} onChange={setDonation} label="My sessions are donation-based" description="Nobody is turned away for giving nothing." />
       <Checkbox checked={noDiagnosis} onChange={setNoDiagnosis} label="I offer guidance, not diagnosis" description="Alternative medicine education and support — not medical advice." />
-      <Checkbox checked={guidelines} onChange={setGuidelines} label="I accept AI-monitored safety" description="Zero bullying, warning cards, removal after repeated warnings." />
+      <Checkbox checked={guidelines} onChange={setGuidelines} label="I accept AI-monitored safety" description="Zero bullying. Calls are AI-monitored for safety; repeated harm means leaving." />
 
       {submitted ? (
         <View style={{ gap: 8 }}>
           <GlassCard>
-            <Text variant="headline">Submitted ✓</Text>
+            <Text variant="headline">Received with thanks ✓</Text>
             <Text variant="callout" tone="secondary" style={{ marginTop: 4 }}>
-              {name.trim()} · {modality} · {languages.trim()}. Gentle verification next,
-              then your page, videos and donation sessions go live.
+              {name.trim()} · {modality} · {languages.trim()}. A gentle review comes next; after
+              that, your page, teachings and circles can be shared with the sangha.
             </Text>
           </GlassCard>
           <PrimaryButton title="Host your first session" fullWidth onPress={() => router.replace('/practitioners/host')} />
           <GhostButton title="Browse practitioners" onPress={() => router.replace('/practitioners')} />
         </View>
       ) : (
-        <PrimaryButton title="Submit for gentle review" fullWidth disabled={!valid} onPress={submit} />
+        <PrimaryButton title="Share for gentle review" fullWidth disabled={!valid} onPress={submit} />
       )}
     </Screen>
   );

@@ -7,7 +7,7 @@ const QUOTES = [
   'Rest is part of the practice.',
   'Breathe in calm. Breathe out what you don\'t need.',
   "You don't have to carry it all today.",
-  'Small steps still move you forward.',
+  'Small steps are enough for today.',
   'Listen to understand, not to fix.',
   'Be as kind to yourself as you are to others.',
   'You belong here, exactly as you are.',

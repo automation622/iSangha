@@ -32,7 +32,7 @@ export const seedPracticePrograms: PracticeProgram[] = [
     id: 'p2',
     slug: 'startup-practice',
     title: 'Startup Practice',
-    subtitle: 'For founders under pressure',
+    subtitle: 'For founders carrying a lot',
     days: Array.from({ length: 5 }, (_, i) => ({
       id: `p2d${i + 1}`,
       dayIndex: i + 1,
@@ -45,7 +45,7 @@ export const seedPracticePrograms: PracticeProgram[] = [
     id: 'p3',
     slug: 'breath-basics',
     title: 'Breath Basics',
-    subtitle: '5-day breath training',
+    subtitle: 'Five days of gentle breath practice',
     days: Array.from({ length: 5 }, (_, i) => ({
       id: `p3d${i + 1}`,
       dayIndex: i + 1,
@@ -85,7 +85,7 @@ export const seedCourses: Course[] = [
     id: 'c2',
     slug: 'founders-calm',
     title: "Founder's Calm",
-    summary: 'Regulate under startup load.',
+    summary: 'Steadier days, even when work feels heavy.',
     lessons: [
       { id: 'c2l1', module: 'Body', title: 'Window of tolerance', contentType: 'text', body: 'Notice early signs of overwhelm.', minutes: 4 },
       { id: 'c2l2', module: 'Body', title: 'Micro-resets', contentType: 'text', body: '60-second breath between meetings.', minutes: 3 },

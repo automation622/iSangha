@@ -37,7 +37,7 @@ export default function Sleep() {
         height={320}
       >
         <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
-          <PrimaryButton title="Play tonight's story" onPress={() => play('Release the day', 12)} />
+          <PrimaryButton title="Open tonight's story preview" onPress={() => play('Release the day', 12)} />
         </View>
       </CinematicHero>
 
@@ -50,14 +50,14 @@ export default function Sleep() {
             image={cinematicAt('sleep', i + 1)}
             title={s.title}
             subtitle={s.subtitle}
-            meta={`${s.minutes} min`}
+            meta={`${s.minutes} min · preview`}
             icon="moon-outline"
             onPress={() => play(s.title, s.minutes)}
           />
         ))}
       </View>
 
-      <SectionHeader title="Stop timer" />
+      <SectionHeader title="Rest timer" />
       <StaggeredFadeIn index={4}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 8 }}>
           {TIMERS.map((t) => (

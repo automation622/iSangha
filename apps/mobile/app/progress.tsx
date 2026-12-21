@@ -10,7 +10,7 @@ import { aiCoach, type ReflectionInsight } from '../lib/aiCoach';
 import { MoodGarden } from '../components/wow/MoodGarden';
 import { personalArtwork, useDayPhase } from '../lib/dayPhase';
 
-/** Progress: streak, minutes, week chart, mood, AI reflection insight. */
+/** Progress: a gentle record of practice — rest counts, gaps break nothing. */
 export default function Progress() {
   const router = useRouter();
   const {
@@ -59,24 +59,24 @@ export default function Progress() {
   }, [coachMessages, completedLessons.size, completedPracticeDays.size, displayName, karmaBalance, practiceStreak, todayMood]);
 
   return (
-    <Screen entrance title="Progress" subtitle="Steady, not perfect" header="large">
+    <Screen entrance title="Progress" subtitle="Rest counts. Gaps break nothing." header="large">
       <CinematicHero
         image={personalArtwork(displayName, phase)}
         eyebrow={`Your rhythm · ${meta.label}`}
-        title={practiceStreak > 0 ? `${practiceStreak}-day streak` : 'Begin the thread'}
-        subtitle={`${minutes} minutes practiced · ${completedPracticeDays.size} sessions`}
+        title={completedPracticeDays.size > 0 ? 'Your practice, at your pace' : 'Begin where you are'}
+        subtitle={completedPracticeDays.size > 0 ? `${minutes} minutes of care for yourself · ${completedPracticeDays.size} sits` : 'No sits yet — and that is okay. Begin whenever you are ready.'}
         height={224}
       />
 
       <View style={{ flexDirection: 'row', gap: 8 }}>
         <StaggeredFadeIn index={1} style={{ flex: 1 }}>
-          <StatTile label="Streak" value={String(practiceStreak)} unit="days" icon="flame-outline" tone="warning" />
+          <StatTile label="Sits" value={String(completedPracticeDays.size)} icon="leaf-outline" tone="success" />
         </StaggeredFadeIn>
         <StaggeredFadeIn index={2} style={{ flex: 1 }}>
-          <StatTile label="Minutes" value={String(minutes)} icon="time-outline" tone="accent" />
+          <StatTile label="Minutes of care" value={String(minutes)} icon="time-outline" tone="accent" />
         </StaggeredFadeIn>
         <StaggeredFadeIn index={3} style={{ flex: 1 }}>
-          <StatTile label="Karma" value={String(karmaBalance)} icon="sparkles" tone="karma" onPress={() => router.push('/account/ledger')} />
+          <StatTile label="Karma, private" value={String(karmaBalance)} icon="sparkles" tone="karma" onPress={() => router.push('/account/ledger')} />
         </StaggeredFadeIn>
       </View>
 
@@ -84,12 +84,12 @@ export default function Progress() {
 
       {empty ? (
         <CinematicEmpty
-          title="Nothing to measure yet"
-          body="One two-minute sit is enough to start the chart. No guilt for gaps, ever."
+          title="Nothing here yet — that's okay"
+          body="When you sit, even for two minutes, it will grow here. There is no chart to keep up with, ever."
         />
       ) : (
         <>
-          <SectionHeader title="This week" />
+          <SectionHeader title="Your week, gently" />
           <StaggeredFadeIn index={4}>
             <GlassCard>
               <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 96 }}>
@@ -100,6 +100,9 @@ export default function Progress() {
                   </View>
                 ))}
               </View>
+              <Text variant="footnote" tone="secondary" style={{ marginTop: 10 }}>
+                A soft picture of your rhythm — not a score, and rest days belong here too.
+              </Text>
             </GlassCard>
           </StaggeredFadeIn>
         </>
@@ -112,17 +115,17 @@ export default function Progress() {
             <View style={{ gap: 6 }}>
               <Text variant="headline">Practice programs</Text>
               <ProgressBar value={totalDays ? completedPracticeDays.size / totalDays : 0} height={8} label="Practice progress" />
-              <Text variant="footnote" tone="secondary">{completedPracticeDays.size} of {totalDays} days</Text>
+              <Text variant="footnote" tone="secondary">{completedPracticeDays.size} of {totalDays} days sat with — no catching up needed</Text>
             </View>
             <View style={{ gap: 6 }}>
               <Text variant="headline">Courses</Text>
               <ProgressBar value={totalLessons ? completedLessons.size / totalLessons : 0} height={8} label="Course progress" />
-              <Text variant="footnote" tone="secondary">{completedLessons.size} of {totalLessons} lessons</Text>
+              <Text variant="footnote" tone="secondary">{completedLessons.size} of {totalLessons} lessons sat with — at your own pace</Text>
             </View>
             {todayMood ? (
-              <Text variant="callout" tone="secondary">Latest mood check-in: {todayMood}</Text>
+              <Text variant="callout" tone="secondary">Latest check-in: {todayMood} — thank you for noticing</Text>
             ) : (
-              <Text variant="callout" tone="secondary">No mood check-in yet — Coach can take one in a tap.</Text>
+              <Text variant="callout" tone="secondary">No check-in today — that is fine. Coach is there whenever you would like.</Text>
             )}
           </View>
         </GlassCard>
@@ -130,7 +133,7 @@ export default function Progress() {
 
       {insight ? (
         <>
-          <SectionHeader title="Coach insight" />
+          <SectionHeader title="A note from Coach" />
           <StaggeredFadeIn index={6}>
             <GlassCard>
               <View style={{ gap: 8 }}>
@@ -144,7 +147,7 @@ export default function Progress() {
         </>
       ) : null}
 
-      <PrimaryButton title="Today's practice" onPress={() => router.push('/explore')} />
+      <PrimaryButton title="Find a practice for today" onPress={() => router.push('/explore')} />
     </Screen>
   );
 }

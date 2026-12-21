@@ -62,7 +62,7 @@ export default function ShareHistory() {
     await marketplaceApi.shareHistory({ practitionerId: practitioner!.id, sections: [...selected], expiresDays: 7 });
     setShared(true);
     toast.show({
-      title: `Summary shared with ${practitioner!.name.split(' ')[0]} for 7 days`,
+      title: `Shared with ${practitioner!.name.split(' ')[0]} for 7 days — you can take it back anytime`,
       tone: 'neutral',
       duration: 2200,
     });
@@ -72,7 +72,7 @@ export default function ShareHistory() {
     await marketplaceApi.revokeShare(practitioner?.id ?? 'local');
     setShared(false);
     setConsent(false);
-    toast.show({ title: 'Access revoked immediately', tone: 'neutral', duration: 1800 });
+    toast.show({ title: 'Done — access taken back. Nothing more is shared', tone: 'neutral', duration: 1800 });
   };
 
   return (
@@ -81,7 +81,7 @@ export default function ShareHistory() {
         image={cinematic.splashHero}
         eyebrow="Your journey, your choice"
         title={practitioner ? `Share with ${practitioner.name}` : 'Share with a practitioner'}
-        subtitle="Your AI coach summarized your journey. Nothing is sent until you say so."
+        subtitle="A gentle summary of your journey, held privately. Nothing is sent until you say so — and not sharing is completely fine."
         height={224}
       />
 
@@ -120,20 +120,20 @@ export default function ShareHistory() {
           setConsent(on);
           if (!on) setShared(false);
         }}
-        label="I consent to sharing the selected summary"
-        description="For 7 days, revocable any time. This is not medical advice."
+        label="Yes, share the sections I chose"
+        description="For 7 days only, and you can take access back any time. This is not medical advice."
       />
 
       {shared ? (
         <View style={{ gap: 8 }}>
           <GlassCard>
-            <Text variant="headline">Shared ✓</Text>
+            <Text variant="headline">Shared, with care ✓</Text>
             <Text variant="callout" tone="secondary" style={{ marginTop: 4 }}>
               {selected.size} section{selected.size === 1 ? '' : 's'} visible to{' '}
               {practitioner?.name} until access expires in 7 days.
             </Text>
           </GlassCard>
-          <GhostButton title="Revoke access now" onPress={onRevoke} />
+          <GhostButton title="Take access back now" onPress={onRevoke} />
           <PrimaryButton title="Done" fullWidth onPress={() => router.back()} />
         </View>
       ) : (

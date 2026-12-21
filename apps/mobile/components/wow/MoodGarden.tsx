@@ -110,7 +110,7 @@ export function MoodGarden({ checkIns, streak, sessions }: { checkIns: CheckIn[]
           <Text variant="overline" tone="accent">Your mood garden</Text>
           <Text variant="title3">{blooms > 0 ? `${blooms} blooms and growing` : 'Seeds are planted'}</Text>
           <Text variant="footnote" tone="secondary">
-            {streak > 0 ? `${streak}-day streak · ` : ''}{sessions} sessions · every check-in grows a flower. Rest days are soil.
+            {sessions} sits · every check-in grows a flower. Rest days are soil, not gaps.
           </Text>
         </View>
         <Svg width="100%" height={130} viewBox="0 0 360 130" accessibilityLabel={`Mood garden with ${blooms} blooms`}>

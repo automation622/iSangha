@@ -66,8 +66,8 @@ export default function ChatScreen() {
       <Screen title="Chat" back>
         <EmptyState
           illustration="error"
-          title="Conversation not found"
-          body="This connection may have been removed."
+          title="We couldn't find this conversation"
+          body="It may have been closed. Your other connections are still here."
           actionLabel="Connections"
           onAction={() => router.replace('/account/connections')}
         />
@@ -100,7 +100,7 @@ export default function ChatScreen() {
             value={draft}
             onChangeText={setDraft}
             onSend={send}
-            placeholder="Write a message"
+            placeholder="Write kindly…"
           />
         }
       >
@@ -108,7 +108,7 @@ export default function ChatScreen() {
         {messages.length === 0 ? (
           <View style={{ paddingVertical: 24, gap: 8 }}>
             <Text variant="callout" tone="secondary" align="center">
-              Say hello to {peer.name.split(' ')[0]}. Keep it kind and brief.
+              Say hello to {peer.name.split(' ')[0]} when you're ready. No rush to reply, either way.
             </Text>
           </View>
         ) : (
@@ -132,11 +132,11 @@ export default function ChatScreen() {
       >
         <ListGroup>
           <ListRow
-            title="Report"
+            title="Report a concern"
             leading="flag-outline"
             onPress={() => {
               setMenuOpen(false);
-              toast.show({ title: 'Report filed — private', tone: 'neutral' });
+              toast.show({ title: 'Thank you — your report is private', tone: 'neutral' });
             }}
           />
           <ListRow
@@ -164,14 +164,14 @@ export default function ChatScreen() {
       <ConfirmSheet
         visible={blockOpen}
         title={`Block ${peer.name}?`}
-        message="You won't see each other or be able to message."
+        message="You won't see each other or be able to message. Choose whatever helps you feel safe."
         confirmLabel="Block"
         cancelLabel="Cancel"
         tone="danger"
         onConfirm={() => {
           if (peerId) blockUser(peerId);
           setBlockOpen(false);
-          toast.show({ title: 'Blocked', tone: 'neutral' });
+          toast.show({ title: 'Blocked — take care', tone: 'neutral' });
           router.replace('/account/connections');
         }}
         onCancel={() => setBlockOpen(false)}
@@ -180,14 +180,14 @@ export default function ChatScreen() {
       <ConfirmSheet
         visible={unmatchOpen}
         title={`Unmatch ${peer.name}?`}
-        message="This conversation will be removed. You can reconnect only after another mutual opt-in."
+        message="This conversation will close. You would only reconnect after meeting in a room and both choosing to open it again."
         confirmLabel="Unmatch"
         cancelLabel="Cancel"
         tone="danger"
         onConfirm={() => {
           unmatchConnection(connection.id);
           setUnmatchOpen(false);
-          toast.show({ title: 'Unmatched', tone: 'neutral' });
+          toast.show({ title: 'Conversation closed', tone: 'neutral' });
           router.replace('/account/connections');
         }}
         onCancel={() => setUnmatchOpen(false)}

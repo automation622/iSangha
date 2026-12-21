@@ -55,11 +55,11 @@ export default function MyRooms() {
       {list.length === 0 ? (
         <EmptyState
           illustration="rooms"
-          title={segment === 'hosting' ? "You're not hosting yet" : 'No joined rooms yet'}
+          title={segment === 'hosting' ? 'No circles hosted yet — that is okay' : 'Nothing here yet — that is okay'}
           body={
             segment === 'hosting'
-              ? 'Create a room to gather people around a topic that matters to you.'
-              : 'Rooms you join or set reminders for will show up here.'
+              ? 'When you would like, host a small circle around something that matters to you.'
+              : 'Circles you join or set reminders for will show up here. No rush.'
           }
           actionLabel={segment === 'hosting' ? 'Create a room' : 'Browse rooms'}
           onAction={() =>

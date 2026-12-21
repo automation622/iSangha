@@ -30,7 +30,7 @@ export function ContinueCard({
         <CoverArt variant={cover.variant} motif={cover.motif} height={64} radius={radius.md} style={{ width: 64 }} />
         <View style={{ flex: 1, gap: 6 }}>
           <Text variant="overline" tone="accent">
-            CONTINUE
+            PICK UP GENTLY
           </Text>
           <Text variant="headline">{program.title}</Text>
           <Text variant="footnote" tone="secondary">

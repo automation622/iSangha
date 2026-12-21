@@ -27,20 +27,20 @@ import { OnboardingTopBar } from '../../components/onboarding/OnboardingTopBar';
 const slides = [
   {
     title: 'A small, free space to be heard',
-    body: 'No feeds, no followers, no swiping — just calm circles when you need them.',
+    body: 'Just calm circles with a few kind people — come as you are, whenever you need company.',
     primary: 'Continue',
     slide: 0 as const,
   },
   {
-    title: 'Matched into capped rooms',
-    body: 'Join live rooms of up to five people who get it. Reflect after each circle so everyone stays accountable.',
+    title: 'Small circles, chosen with care',
+    body: 'Sit with up to five people who understand a little of what you carry. Afterwards, a short reflection helps everyone feel heard.',
     primary: 'Continue',
     slide: 1 as const,
   },
   {
     title: 'Be seen, or just be heard',
-    body: 'Video and audio when you want them. Camera stays off until you choose otherwise.',
-    primary: 'Get started',
+    body: 'Join by video or audio, as you prefer. Your camera stays off until you choose to turn it on.',
+    primary: 'Begin where you are',
     slide: 2 as const,
   },
 ];
@@ -193,7 +193,7 @@ function Slide({
 }
 
 /**
- * Primary CTA whose label crossfades Continue <-> Get started (160ms)
+ * Primary CTA whose label crossfades Continue <-> Begin where you are (160ms)
  * instead of swapping text instantly on the last slide.
  */
 function IntroPrimaryButton({

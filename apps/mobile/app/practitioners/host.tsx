@@ -50,7 +50,7 @@ export default function HostOffering() {
     if (!valid) return;
     await marketplaceApi.createEvent({ kind, title: title.trim(), whenLabel: when.trim(), capacity: cap, about: about.trim(), donation: true });
     setPublished(true);
-    toast.show({ title: 'Your circle is live for the community', tone: 'neutral', duration: 2200 });
+    toast.show({ title: 'Thank you for holding space — your circle is shared with the community', tone: 'neutral', duration: 2200 });
   };
 
   return (
@@ -82,14 +82,14 @@ export default function HostOffering() {
           value={capacity}
           onChangeText={(v) => setCapacity(v.replace(/[^0-9]/g, '').slice(0, 2))}
           keyboardType="number-pad"
-          helperText="Small rooms only — genuine over crowded."
+          helperText="Small circles only, so everyone can be heard."
         />
         <TextField
           label="About this space"
           floatingLabel
           value={about}
           onChangeText={setAbout}
-          placeholder="Who is it for? What happens? What should people bring?"
+          placeholder="Who is this for? What happens here? Anything gentle to bring?"
           multiline
           minRows={3}
           optional
@@ -97,10 +97,10 @@ export default function HostOffering() {
       </View>
 
       <GlassCard>
-        <Text variant="headline">Donation-based, always</Text>
+        <Text variant="headline">Donation-based, always — gratitude, never a price</Text>
         <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
-          No fixed price point. People give what they can — including nothing.
-          Around 99% of iSangha offerings run this way.
+          There is no fixed price. People give what feels right afterwards — including
+          nothing — and hosts never see who gave what. Everyone who comes belongs here.
         </Text>
       </GlassCard>
 
@@ -108,19 +108,19 @@ export default function HostOffering() {
         checked={donationOnly}
         onChange={setDonationOnly}
         label="This offering is donation-based"
-        description="Nobody will be turned away for being unable to pay."
+        description="Nobody is turned away for giving nothing."
       />
       <Checkbox
         checked={guidelines}
         onChange={setGuidelines}
         label="I will hold the community guidelines"
-        description="Zero bullying. AI-monitored calls, warning cards, removal after repeated warnings."
+        description="Zero bullying. Calls are AI-monitored for safety; repeated harm means leaving, so the circle stays safe for everyone."
       />
 
       {published ? (
         <View style={{ gap: 8 }}>
           <GlassCard>
-            <Text variant="headline">Published ✓</Text>
+            <Text variant="headline">Shared with the sangha ✓</Text>
             <Text variant="callout" tone="secondary" style={{ marginTop: 4 }}>
               “{title.trim()}” · {when.trim()} · up to {cap} people · donation-based.
             </Text>
@@ -137,7 +137,7 @@ export default function HostOffering() {
           />
         </View>
       ) : (
-        <PrimaryButton title="Publish offering" fullWidth disabled={!valid} onPress={publish} />
+        <PrimaryButton title="Share this circle" fullWidth disabled={!valid} onPress={publish} />
       )}
     </Screen>
   );

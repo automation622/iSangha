@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../lib/theme';
 
 const ROWS: { icon: IconName; text: string }[] = [
-  { icon: 'lock-closed-outline', text: "What's shared here stays here" },
+  { icon: 'lock-closed-outline', text: "What's shared here is held with care" },
   { icon: 'ear-outline', text: 'Listen without fixing' },
   { icon: 'videocam-off-outline', text: 'Camera is always optional' },
 ];

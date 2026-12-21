@@ -15,7 +15,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'q1',
     title: 'What would you like support with?',
-    helper: 'Choose any that feel true right now.',
+    helper: 'Choose any that feel true today. You can change these anytime.',
     display: 'chips',
     multi: true,
     required: true,
@@ -32,13 +32,13 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
       { label: 'Listen more', description: "I'd mostly like to listen" },
       { label: 'Share openly', description: "I'm ready to talk things through" },
       { label: 'A bit of both', description: 'Listen first, share when it feels right' },
-      { label: 'Guide others', description: 'I like helping conversations flow' },
+      { label: 'Guide others', description: 'I enjoy helping a conversation feel welcome' },
     ],
   },
   {
     id: 'q3',
     title: 'When are you usually free?',
-    helper: 'Pick all that work for you.',
+    helper: 'Pick any that usually work. There is no obligation to come.',
     display: 'chips',
     multi: true,
     required: true,
@@ -52,7 +52,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'q4',
     title: 'How important is same-gender matching?',
-    helper: "We'll respect this whenever we can.",
+    helper: "We'll honour this whenever we can.",
     display: 'scale',
     multi: false,
     required: false,
@@ -61,7 +61,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'q5',
     title: 'Which topics feel comfortable to share?',
-    helper: "We'll suggest rooms that feel safe for you.",
+    helper: "We'll lean towards circles around topics you're comfortable with.",
     display: 'chips',
     multi: true,
     required: false,
@@ -71,7 +71,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'journey',
     title: 'What has your life journey held?',
-    helper: 'Soul Sync matches you with people whose journey connects with yours — anywhere in the world.',
+    helper: 'If you would like, share a little of what life has held. It helps us suggest people who may understand.',
     display: 'chips',
     multi: true,
     required: false,
@@ -80,12 +80,12 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'geo',
     title: 'Local, global, or both?',
-    helper: 'Geo-tagging can find people near you for local rooms and SOS community. Coarse area only.',
+    helper: 'Near or far is your choice. If you choose local, we only use a coarse area — never your exact place.',
     display: 'cards',
     multi: false,
     required: true,
     options: [
-      { label: 'Near me', description: 'Local connections, within a short trip' },
+      { label: 'Near me', description: 'People nearby, within a short trip' },
       { label: 'Anywhere', description: 'Journey first, wherever they are' },
       { label: 'Both', description: 'Local when possible, global when it fits' },
     ],
@@ -93,7 +93,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'language',
     title: 'Preferred language',
-    helper: 'Rooms will match this language when possible.',
+    helper: 'We will suggest circles in this language when we can.',
     display: 'chips',
     multi: false,
     required: true,
@@ -102,7 +102,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
   {
     id: 'ageGroup',
     title: 'Your age group',
-    helper: 'Helps us suggest circles that feel peer-aligned.',
+    helper: 'Only to suggest circles with people at a similar stage of life.',
     display: 'chips',
     multi: false,
     required: true,

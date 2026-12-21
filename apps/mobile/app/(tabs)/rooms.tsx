@@ -109,12 +109,12 @@ export default function RoomsHome() {
       rooms.map(roomToMatchable),
     );
     if (!best) {
-      toast.show({ title: 'No matching room right now', tone: 'neutral' });
+      toast.show({ title: 'No circle fits just now — that is okay. Try again soon, or start one.', tone: 'neutral' });
       return;
     }
     const room = rooms.find((r) => r.id === best.room.id);
     if (!room) {
-      toast.show({ title: 'No matching room right now', tone: 'neutral' });
+      toast.show({ title: 'No circle fits just now — that is okay. Try again soon, or start one.', tone: 'neutral' });
       return;
     }
     if (room.isLive) {
@@ -160,7 +160,7 @@ export default function RoomsHome() {
       }
     >
       <GateBanner />
-      <SectionHeader title="Room highlights" />
+      <SectionHeader title="Circle moments · preview" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4, paddingRight: 4 }}>
         {seedRoomHighlights.map((highlight, index) => (
           <Animated.View key={highlight.id} entering={entering(index)} style={{ width: 248 }}>
@@ -193,7 +193,7 @@ export default function RoomsHome() {
       })()}
 
       <PrimaryButton
-        title="Find my room"
+        title="Find my circle"
         icon="sparkles-outline"
         size="lg"
         fullWidth
@@ -213,8 +213,8 @@ export default function RoomsHome() {
         <EmptyState
           compact
           illustration="rooms"
-          title={filter === 'All' ? 'No live rooms right now' : `No live ${topicLabel} rooms right now`}
-          body="Check what's coming up, or start one yourself."
+          title={filter === 'All' ? 'No live circles right now — that is okay' : `No live ${topicLabel} circles right now`}
+          body="Circles come and go through the day. See what is coming up, or host a small one if you would like."
           actionLabel="Create a room"
           onAction={() => router.push('/rooms/create')}
         />
@@ -252,8 +252,8 @@ export default function RoomsHome() {
       ) : upcoming.length === 0 ? (
         <EmptyState
           compact
-          title="Nothing scheduled yet"
-          body="New rooms appear here as hosts plan them."
+          title="Nothing planned yet — that's okay"
+          body="New circles will appear here as hosts plan them. No rush."
           actionLabel="Create a room"
           onAction={() => router.push('/rooms/create')}
         />
@@ -263,7 +263,7 @@ export default function RoomsHome() {
             const match = matchById.get(room.id);
             return (
               <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
-              <SwipeableRow right={{ label: roomReminders.has(room.id) ? 'Reminder on' : 'Remind me', onAction: () => { const on = toggleRoomReminder(room.id); toast.show({ title: on ? "We'll remind you before it starts" : 'Reminder removed', tone: 'neutral' }); } }}>
+              <SwipeableRow right={{ label: roomReminders.has(room.id) ? 'Reminder on' : 'Remind me', onAction: () => { const on = toggleRoomReminder(room.id); toast.show({ title: on ? "We'll gently remind you before it starts" : 'Reminder off — no worries', tone: 'neutral' }); } }}>
               <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index + 2), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
                 {(open) => (
               <RoomCard
@@ -277,7 +277,7 @@ export default function RoomsHome() {
                 onToggleReminder={() => {
                   const on = toggleRoomReminder(room.id);
                   toast.show({
-                    title: on ? "We'll remind you before it starts" : 'Reminder removed',
+                    title: on ? "We'll gently remind you before it starts" : 'Reminder off — no worries',
                     tone: 'neutral',
                   });
                 }}

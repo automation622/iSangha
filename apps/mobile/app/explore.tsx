@@ -18,12 +18,12 @@ export default function Explore() {
   const show = (tag: string) => filter === 'All' || tag === filter;
 
   return (
-    <Screen entrance title="Explore" subtitle="Find today's practice" header="large">
+    <Screen entrance title="Explore" subtitle="Begin where you are — everything here is free" header="large">
       <CinematicHero
         image={cinematic.heroDawn}
-        eyebrow="Today's pick"
+        eyebrow="A gentle suggestion"
         title="Morning sitting at sunrise"
-        subtitle="10 min · guided · begin where you are"
+        subtitle="10 min · session timer preview · begin where you are"
       >
         <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
           <PrimaryButton
@@ -62,7 +62,7 @@ export default function Explore() {
           {show('Sleep') ? (
             <>
               <SectionHeader title="Sleep" />
-              <CinematicRow index={2} image={cinematic.sleepMoon} title="Release the day" subtitle="Sleep story and soundscape" meta="12 min · timer included" icon="moon-outline" onPress={() => router.push('/sleep')} />
+              <CinematicRow index={2} image={cinematic.sleepMoon} title="Release the day" subtitle="Sleep story preview · guided audio not included yet" meta="12 min · timer included" icon="moon-outline" onPress={() => router.push('/sleep')} />
             </>
           ) : null}
 
@@ -70,7 +70,7 @@ export default function Explore() {
             <>
               <SectionHeader title="Courses" actionLabel="See all" onAction={() => router.push('/courses')} />
               {courses.length === 0 ? (
-                <CinematicEmpty title="No courses yet" body="Guided courses are being prepared. A short breathing practice is ready now." icon="book-outline" actionLabel="Try breathing" onAction={() => router.push('/breathing')} />
+                <CinematicEmpty title="No courses yet" body="Courses are being prepared with care. Meanwhile, a short breathing practice is here for you." icon="book-outline" actionLabel="Try breathing" onAction={() => router.push('/breathing')} />
               ) : (
               <View style={{ gap: 12 }}>
                 {courses.map((c, i) => (
@@ -93,7 +93,7 @@ export default function Explore() {
             <>
               <SectionHeader title="Programs" actionLabel="See all" onAction={() => router.push('/practices')} />
               {practices.length === 0 ? (
-                <CinematicEmpty title="No programs yet" body="Multi-day programs are on their way. Tonight, a sleep story can hold the space." icon="moon-outline" actionLabel="Open sleep" onAction={() => router.push('/sleep')} />
+                <CinematicEmpty title="No programs yet" body="Programs are on their way. Tonight, if you like, a sleep story can hold the space." icon="moon-outline" actionLabel="Open sleep" onAction={() => router.push('/sleep')} />
               ) : (
               <View style={{ gap: 12 }}>
                 {practices.map((p, i) => (
@@ -112,16 +112,16 @@ export default function Explore() {
             </>
           ) : null}
 
-          <SectionHeader title="Practitioners & teachings" actionLabel="Marketplace" onAction={() => router.push('/practitioners')} />
+          <SectionHeader title="Practitioners & teachings" actionLabel="Meet them" onAction={() => router.push('/practitioners')} />
           <View style={{ gap: 12 }}>
             <CinematicRow index={4} image={cinematic.ayurveda} title="Alternative medicine practitioners" subtitle="Donation-based · nobody turned away" meta="Breathwork · Yoga · Ayurveda · Sound" icon="flower-outline" onPress={() => router.push('/practitioners')} />
-            <CinematicRow index={5} image={cinematic.circleDusk} title="Free teachings & videos" subtitle="Education from practitioners, open to everyone" meta="Watch free" icon="play-circle-outline" onPress={() => router.push('/practitioners/watch')} />
-            <CinematicRow index={6} image={cinematic.roomCircle} title="Host an event or session" subtitle="Small circles, donation-based" meta="Anyone can host" icon="add-circle-outline" onPress={() => router.push('/practitioners/host')} />
+            <CinematicRow index={5} image={cinematic.circleDusk} title="Free teachings & videos" subtitle="Teachings offered freely, open to everyone" meta="Free for everyone" icon="play-circle-outline" onPress={() => router.push('/practitioners/watch')} />
+            <CinematicRow index={6} image={cinematic.roomCircle} title="Host an event or session" subtitle="Small circles, donation-based" meta="Offer a circle, if you would like" icon="add-circle-outline" onPress={() => router.push('/practitioners/host')} />
           </View>
 
           <SectionHeader title="Live now" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
           {live.length === 0 ? (
-            <CinematicEmpty title="No circle is live right now" body="Rooms gather through the day. Your practice does not have to wait." icon="people-outline" actionLabel="See upcoming rooms" onAction={() => router.push('/(tabs)/rooms')} />
+            <CinematicEmpty title="No circle is live right now" body="Circles gather through the day. You are welcome whenever one calls to you." icon="people-outline" actionLabel="See upcoming rooms" onAction={() => router.push('/(tabs)/rooms')} />
           ) : (
             <View style={{ gap: 12 }}>
               {live.slice(0, 3).map((r, i) => (
@@ -130,7 +130,7 @@ export default function Explore() {
                   index={4 + i}
                   image={cinematicAt('rooms', i + 1)}
                   title={r.title}
-                  subtitle="Live circle · join quietly"
+                  subtitle="A small circle, sitting together now"
                   meta="Live now"
                   icon="radio-outline"
                   onPress={() => router.push(`/rooms/${r.id}`)}

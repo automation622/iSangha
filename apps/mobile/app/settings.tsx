@@ -229,7 +229,7 @@ export default function Settings() {
       : mode === 'system'
       ? `Using ${resolved} appearance to match your device.`
       : mode === 'light'
-        ? 'Dawn Glass light: warm, clear, donation-readable.'
+        ? 'Dawn Glass light: warm and clear, easy on tired eyes.'
         : 'Using dark appearance.';
 
   const isDarkResolved = resolved === 'dark';
@@ -252,7 +252,7 @@ export default function Settings() {
           <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={() => router.back()} size={40} variant="glass" />
         }
       >
-          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title={t('settings.title')} subtitle="Calm controls for appearance, language, safety and support" height={224} />
+          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title={t('settings.title')} subtitle="Make iSangha feel like yours — appearance, language, safety and support" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
           <SharedAxisEntrance index={0}>
           <ListGroup title="Appearance">
@@ -277,7 +277,7 @@ export default function Settings() {
           </ListGroup>
           </SharedAxisEntrance>
           <SharedAxisEntrance index={1}>
-          <ListGroup title="Notifications" footer="You can change these anytime.">
+          <ListGroup title="Notifications" footer="Change these anytime. Rest is practice — nothing here will guilt you back.">
             <TactileListRow title="All notification preferences" subtitle="Quiet hours, SOS, coach and more" leading="notifications-outline" onPress={() => router.push('/notifications')} />
             <ListRow
               title="Room reminders"
@@ -287,13 +287,13 @@ export default function Settings() {
             />
             <ListRow
               title="Practice reminders"
-              subtitle="A gentle nudge each day"
+              subtitle="One gentle invitation a day — skip it freely"
               switchValue={notificationPrefs.practiceReminders}
               onSwitchChange={(v) => setNotificationPref('practiceReminders', v)}
             />
             <ListRow
               title="Community activity"
-              subtitle="Replies in your topic feeds — no clout metrics"
+              subtitle="Replies in your topics — no counts, no clout"
               switchValue={notificationPrefs.communityActivity}
               onSwitchChange={(v) => setNotificationPref('communityActivity', v)}
             />
@@ -301,7 +301,7 @@ export default function Settings() {
           </SharedAxisEntrance>
           <SharedAxisEntrance index={2}>
           <ListGroup title="Feel" footer="Haptics and sound for meaningful moments — blooms, breath, rooms, SOS. Ordinary taps stay quiet.">
-            <ListRow title="Haptics" subtitle="Gentle taps, blooms and warnings" leading="pulse-outline" switchValue={feel.haptics} onSwitchChange={(v) => { setFeedbackPref({ haptics: v }); setFeel(getFeedbackPrefs()); }} />
+            <ListRow title="Haptics" subtitle="Soft taps for meaningful moments" leading="pulse-outline" switchValue={feel.haptics} onSwitchChange={(v) => { setFeedbackPref({ haptics: v }); setFeel(getFeedbackPrefs()); }} />
             <ListRow title="Sound" subtitle="Soft pentatonic chimes, never loud" leading="musical-notes-outline" switchValue={feel.sound} onSwitchChange={(v) => { setFeedbackPref({ sound: v }); setFeel(getFeedbackPrefs()); }} />
           </ListGroup>
           </SharedAxisEntrance>
@@ -312,8 +312,8 @@ export default function Settings() {
             <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
             {process.env.EXPO_PUBLIC_ADMIN_ENABLED === '1' ? <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} /> : null}
             <TactileListRow title="Local community SOS" leading="people-outline" leadingTone="sos" onPress={() => router.push('/sos')} />
-            <TactileListRow title="Donations & free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
-            <TactileListRow title="Trust Centre" subtitle="Upkeep, allocation, receipts, governance" leading="shield-checkmark-outline" onPress={() => router.push('/trust')} />
+            <TactileListRow title="Give if it feels right — free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
+            <TactileListRow title="Trust Centre" subtitle="Where support goes, receipts, and who looks after this" leading="shield-checkmark-outline" onPress={() => router.push('/trust')} />
             <TactileListRow
               title="Crisis resources"
               leading="heart-circle-outline"
@@ -331,11 +331,11 @@ export default function Settings() {
           <ListGroup title="Sample data" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Load sample data"
-              subtitle="Fills Home and Account with example progress"
+              subtitle="Preview only — fills Home and Account with example moments"
               trailing={useDemoDataset ? <Badge label="Loaded" tone="success" size="sm" /> : 'chevron'}
               onPress={() => {
                 loadDemoDataset();
-                showToast({ title: 'Sample data loaded' });
+                showToast({ title: 'Preview moments loaded — this is example data, not yours' });
               }}
             />
             <TactileListRow
@@ -359,16 +359,16 @@ export default function Settings() {
               leading="warning-outline"
               onPress={() => {
                 simulateAiModeratorStrike('u1');
-                showToast({ title: 'Warning applied to you', tone: 'warning' });
+                showToast({ title: 'Preview warning shown — nothing has happened to your account', tone: 'warning' });
               }}
             />
             <TactileListRow
               title="Simulate warning on peer (Sam)"
-              subtitle="Adds a strike for Diego Alvarez"
+              subtitle="Preview only — shows a safety warning for a sample member"
               leading="flag-outline"
               onPress={() => {
                 simulateAiModeratorStrike('u4');
-                showToast({ title: 'Warning applied to Sam', tone: 'neutral' });
+                showToast({ title: 'Preview warning shown for Sam — sample data only', tone: 'neutral' });
               }}
             />
           </ListGroup>
@@ -377,9 +377,9 @@ export default function Settings() {
       <ConfirmSheet
         visible={resetOpen}
         title="Reset onboarding?"
-        message="This clears progress on this device and returns to the welcome screen."
-        confirmLabel="Reset"
-        cancelLabel="Cancel"
+        message="This clears progress saved on this device and returns to the welcome screen. You are welcome to begin again, where you are."
+        confirmLabel="Yes, start again"
+        cancelLabel="Keep my progress"
         tone="danger"
         onConfirm={async () => {
           setResetOpen(false);

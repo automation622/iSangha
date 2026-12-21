@@ -50,7 +50,7 @@ export function DayRow({ dayIndex, title, durationMinutes, guidance, status, onP
       subtitle={`${formatDuration(durationMinutes)} · ${guidance}`}
       trailing={
         status === 'next' ? (
-          <Badge tone="accent" size="sm" label="Up next" />
+          <Badge tone="accent" size="sm" label="Next sit" />
         ) : (
           'chevron'
         )

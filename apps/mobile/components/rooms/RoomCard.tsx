@@ -156,9 +156,8 @@ export function RoomCard({
   const tags = room.tags ?? [];
   const shown = tags.slice(0, 3);
   const extra = tags.length - shown.length;
-  const resolvedPercent = matchPercent ?? room.matchPercent ?? 70;
   const badgeLabel = matchLabel(room, matchPercent);
-  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats taken. ${resolvedPercent} percent match.`;
+  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats filled. This circle may fit you.`;
 
   return (
     <GlassCard
@@ -206,7 +205,7 @@ export function RoomCard({
           <Chip key={tag} label={tag} variant="tag" tone="accent" />
         ))}
         {extra > 0 ? <Chip label={`+${extra}`} variant="tag" tone="neutral" /> : null}
-        {room.isLocked ? <Badge label="Host approval" icon="lock-closed-outline" tone="warning" size="sm" /> : null}
+        {room.isLocked ? <Badge label="Host welcomes you" icon="lock-closed-outline" tone="neutral" size="sm" /> : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -233,13 +232,13 @@ export function RoomCard({
           {taken} of {cap}
         </Text>
         {left <= 2 && left > 0 ? (
-          <Text variant="footnote" tone="warning" style={{ marginLeft: 4 }}>
-            · {left} {left === 1 ? 'seat' : 'seats'} left
+          <Text variant="footnote" tone="secondary" style={{ marginLeft: 4 }}>
+            · room for {left} more
           </Text>
         ) : null}
         {left <= 0 ? (
           <View style={{ marginLeft: 8 }}>
-            <Badge label="Full" tone="warning" size="sm" />
+            <Badge label="Full" tone="neutral" size="sm" />
           </View>
         ) : null}
       </View>

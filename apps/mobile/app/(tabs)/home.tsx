@@ -102,15 +102,15 @@ export default function HomeTab() {
     >
       <GateBanner />
 
-      <SectionHeader title="Rooms first" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
+      <SectionHeader title="Sit with people" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
       <Animated.View entering={entering(1)}>
         <TiltCard>
-        <PressableScale onPress={() => router.push('/soul-sync')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Soul Sync matching">
+        <PressableScale onPress={() => router.push('/soul-sync')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Soul Sync — circles that may fit you">
           <CinematicHero
             image={cinematic.roomCircle}
-            eyebrow="Soul Sync · small capped rooms"
-            title="Matched by life journey, near or far"
-            subtitle="No following, no clout, no swiping. 1-on-1 only after a room, when both open it."
+            eyebrow="Soul Sync · small circles"
+            title="People who may understand your journey"
+            subtitle="No followers and nothing to perform. A 1-on-1 chat opens only after a room, and only if you both choose it."
             height={224}
           />
         </PressableScale>
@@ -157,18 +157,19 @@ export default function HomeTab() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Animated.View entering={entering(2)} style={{ flex: 1 }}>
             <StatTile
-              label="Day streak"
+              label="Recent rhythm"
               value={String(practiceStreak)}
               unit="days"
-              icon="flame-outline"
-              tone="warning"
-              caption={showZeroCaption ? 'Builds as you go' : undefined}
+              icon="leaf-outline"
+              tone="accent"
+              caption={showZeroCaption ? 'Begin whenever you are ready' : 'Rest days count too'}
               onPress={() => router.push('/practices')}
             />
           </Animated.View>
           <Animated.View entering={entering(3)} style={{ flex: 1 }}>
             <StatTile
               label="Karma"
+              caption="Gratitude, not a score"
               value={String(karmaBalance)}
               icon="sparkles"
               tone="karma"
@@ -179,10 +180,10 @@ export default function HomeTab() {
       )}
 
       <MoodGarden checkIns={moodCheckIns} streak={practiceStreak} sessions={completedPracticeDays.size} />
-      <PressableScale onPress={() => router.push('/reflection/share-card')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Make a reflection share card">
+      <PressableScale onPress={() => router.push('/reflection/share-card')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Share a reflection, if you would like">
         <GlassCard compact>
-          <Text variant="headline">Make a reflection card</Text>
-          <Text variant="footnote" tone="secondary">Your words on {meta.label.toLowerCase()} artwork, ready to share kindly.</Text>
+          <Text variant="headline">Share a reflection, if you'd like</Text>
+          <Text variant="footnote" tone="secondary">Your words, held gently on {meta.label.toLowerCase()} artwork. Share only if it feels right.</Text>
         </GlassCard>
       </PressableScale>
 
@@ -196,9 +197,9 @@ export default function HomeTab() {
         <EmptyState
           compact
           illustration="rooms"
-          title="Nothing on your calendar"
-          body="Find a room that fits your week."
-          actionLabel="Find a room"
+          title="Nothing planned — that's okay"
+          body="When you would like company, a circle will be here."
+          actionLabel="Find my circle"
           onAction={() => router.push('/(tabs)/rooms')}
         />
       ) : (
@@ -223,7 +224,7 @@ export default function HomeTab() {
 
       {course ? (
         <>
-          <SectionHeader title="Keep learning" />
+          <SectionHeader title="Learn at your pace" />
           <Animated.View entering={entering(5)}>
           <PressableScale
             onPress={() => router.push(`/courses/${course.slug}`)}

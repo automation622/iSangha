@@ -70,10 +70,10 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  body = 'Please try again in a moment.',
+  title = 'Sorry — that didn\'t go through',
+  body = 'Nothing is lost. Take a breath, and try once more when you\'re ready.',
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel = 'Try once more',
   actionLabel,
   onAction,
   illustration = 'error',

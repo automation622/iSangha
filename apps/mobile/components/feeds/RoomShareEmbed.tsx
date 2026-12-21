@@ -25,6 +25,7 @@ export function RoomShareEmbed({ roomId }: { roomId: string }) {
   }
   const going = room.participantIds?.length ?? 0;
   const cap = room.capacity ?? 5;
+  const seatsOpen = Math.max(cap - going, 0);
   const cover = coverFor('room', room.id);
   const schedule = formatScheduled(room);
   return (
@@ -34,11 +35,11 @@ export function RoomShareEmbed({ roomId }: { roomId: string }) {
         <View style={{ flex: 1, gap: 4 }}>
           <Text variant="bodyStrong">{room.title}</Text>
           <Text variant="footnote" tone="tertiary">
-            {schedule} · {going} of {cap} going
+            {schedule} · {seatsOpen > 0 ? `${seatsOpen} seat${seatsOpen === 1 ? '' : 's'} still open` : 'this circle is full for now'}
           </Text>
         </View>
         <SecondaryButton
-          title="View"
+          title="See circle"
           size="sm"
           onPress={() => router.push(`/rooms/${room.id}`)}
         />

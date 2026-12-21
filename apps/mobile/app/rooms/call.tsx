@@ -144,7 +144,7 @@ export default function LiveCallScreen() {
           fireDemoWarning(event.level, CURRENT_USER_ID);
           if (event.level >= 3) {
             feedback('warning');
-            toast.show({ title: 'Removed after 3 warnings', tone: 'warning' });
+            toast.show({ title: 'Left after three safety warnings', tone: 'warning' });
           }
         }
       });
@@ -235,6 +235,7 @@ export default function LiveCallScreen() {
         <ErrorState
           tone="immersive"
           title="This room has ended"
+          body="Thank you for sitting together. Other circles are here when you are ready."
           actionLabel="Back to rooms"
           onAction={() => router.replace('/(tabs)/rooms')}
         />
@@ -275,8 +276,8 @@ export default function LiveCallScreen() {
             : connectionState === 'reconnecting'
               ? 'Reconnecting…'
               : liveMode === 'livekit'
-                ? 'LiveKit'
-                : 'Demo circle'
+                ? 'Live circle'
+                : 'Demo preview circle'
         }
       />
       {activeWarning ? (
@@ -315,15 +316,15 @@ export default function LiveCallScreen() {
             }
             title={
               peerSafetyNotice.level >= 3
-                ? `${peerSafetyNotice.name} was removed`
-                : `${peerSafetyNotice.name} — warning ${peerSafetyNotice.level} of 3`
+                ? `${peerSafetyNotice.name} has left the room`
+                : `A gentle warning for ${peerSafetyNotice.name} (${peerSafetyNotice.level} of 3)`
             }
             message={
               peerSafetyNotice.level === 1
-                ? 'Safety listening flagged something that may make the circle less safe.'
+                ? 'Our AI safety check noticed something that may not feel kind. We are keeping an eye out together.'
                 : peerSafetyNotice.level === 2
-                  ? 'Their mic is muted for this room. This is warning 2 of 3.'
-                  : 'Three warnings — they left the room. Guidelines keep everyone safer.'
+                  ? 'Their mic is paused for this room after a second safety warning.'
+                  : 'After three safety warnings, they have left the room so the circle can feel safe again.'
             }
           />
         </View>
@@ -361,7 +362,7 @@ export default function LiveCallScreen() {
             }}
           >
             <Text variant="caption" style={{ color: 'rgba(255,255,255,0.88)' }}>
-              AI moderation on · zero bullying · warnings, then removal
+              AI safety checks are on, to help this circle stay kind
             </Text>
           </View>
         </View>
@@ -475,7 +476,7 @@ export default function LiveCallScreen() {
         unreadChat={unreadChat}
         onCaptions={() => {
           setCaptionsOn((v) => !v);
-          toast.show({ title: captionsOn ? 'Captions off' : 'Live captions on · tap a language', tone: 'neutral' });
+          toast.show({ title: captionsOn ? 'Captions off' : 'Demo captions preview on · tap a language', tone: 'neutral' });
         }}
         onSpeaker={() => {
           setSpeakerOn((v) => {
@@ -487,7 +488,7 @@ export default function LiveCallScreen() {
         onChat={() => setChatOpen((v) => !v)}
         onMic={() => {
           if (muteForced) {
-            toast.show({ title: 'Mic muted by safety warning', tone: 'warning' });
+            toast.show({ title: 'Your mic is paused after a safety warning', tone: 'warning' });
             return;
           }
           setMicOn((v) => {
@@ -516,8 +517,8 @@ export default function LiveCallScreen() {
         title={isHost ? 'End the room for everyone?' : 'Leave this room?'}
         message={
           isHost
-            ? 'Everyone will be asked to share feedback.'
-            : "You'll take a moment to reflect on the people you met."
+            ? 'Everyone will be invited to reflect for a moment.'
+            : 'Next, a short moment to reflect on the people you met.'
         }
         confirmLabel={isHost ? 'End room' : 'Leave and reflect'}
         cancelLabel="Stay"
@@ -534,7 +535,7 @@ export default function LiveCallScreen() {
           {hostMenu ? (
             <>
               <ListRow
-                title="Mute"
+                title="Mute for now"
                 leading="mic-off-outline"
                 onPress={() => {
                   toast.show({ title: `${menuUser?.name ?? 'Participant'} muted`, tone: 'neutral' });
@@ -553,18 +554,18 @@ export default function LiveCallScreen() {
                 }}
               />
               <ListRow
-                title="Remove"
+                title="Remove from room"
                 leading="person-remove-outline"
                 onPress={() => {
                   if (menuUserId) removeParticipant(menuUserId);
-                  toast.show({ title: 'Removed from room', tone: 'neutral' });
+                  toast.show({ title: 'Removed from this room', tone: 'neutral' });
                   setMenuUserId(null);
                 }}
               />
             </>
           ) : null}
           <ListRow
-            title="Report"
+            title="Report a concern"
             leading="flag-outline"
             onPress={() => {
               if (menuUserId) openReport(menuUserId);

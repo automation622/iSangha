@@ -45,7 +45,7 @@ export default function DonateScreen() {
         cadence: choice === 'free' ? 'once' : cadence,
         status: 'pledged',
         createdAt: new Date().toISOString(),
-        context: choice === 'free' ? 'Joined free' : 'Optional gratitude pledge',
+        context: choice === 'free' ? 'Joined free — complete' : 'Gratitude pledge — no payment taken yet',
       };
       const existing = await loadLocalList<DonationRecord>('donations', []);
       await saveLocal('donations', [record, ...existing]);
@@ -53,11 +53,16 @@ export default function DonateScreen() {
       toast.show({
         title:
           choice === 'free'
-            ? 'Welcome — joining free, complete'
-            : `Thank you — ${amountLabel} ${cadenceLabel} pledge recorded, no payment taken yet`,
+            ? 'Welcome in — free is complete, and we are glad you are here'
+            : `Thank you, truly — your ${amountLabel} ${cadenceLabel} pledge is recorded. No payment has been taken`,
         tone: 'success',
       });
       router.push('/trust');
+    } catch {
+      toast.show({
+        title: "That didn't go through — nothing was recorded or charged. Try once more, whenever you're ready",
+        tone: 'warning',
+      });
     } finally {
       setBusy(false);
     }
@@ -71,11 +76,13 @@ export default function DonateScreen() {
           <Text variant="overline" tone="tertiary">
             Gratitude, never a gate
           </Text>
-          <Text variant="headline">Give only if this helps you</Text>
+          <Text variant="headline">Give only if it feels right</Text>
           <Text variant="body" tone="secondary">
-            Free is complete, with equal dignity. Optional support keeps rooms, safety and languages
-            free for everyone; a larger gift never buys access, features or status. Selecting an
-            amount never charges you. Payments are not live yet, so confirming records a pledge only.
+            We're glad you're here, and free is complete — with equal dignity, always. If iSangha
+            has held you and you'd like to help hold it for others, optional support keeps rooms,
+            safety and languages free for everyone. A larger gift never buys access, features or
+            status, and choosing an amount never charges you: payments are not live yet, so
+            confirming simply records a pledge.
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {DONATION_CHOICES.map((item) => (
@@ -106,7 +113,7 @@ export default function DonateScreen() {
               value={custom}
               onChangeText={setCustom}
               keyboardType="decimal-pad"
-              placeholder="Custom amount in USD, e.g. 25"
+              placeholder="An amount that feels right (USD), e.g. 25"
               placeholderTextColor={colors.textTertiary}
               accessibilityLabel="Custom donation amount in US dollars"
               style={{
@@ -139,39 +146,41 @@ export default function DonateScreen() {
                 />
               </View>
               <Text variant="footnote" tone="tertiary">
-                This confirms a {amountLabel} {cadenceLabel} pledge only — no payment is taken
-                today. When payments open, the payment method, any fee and the final total will be
-                shown for a separate confirmation. {TRUST_COPY.cancel}
+                This records a {amountLabel} {cadenceLabel} pledge only — no payment is taken
+                today, and nothing is owed. When payments open, we'll show the payment method, any
+                fee and the final total, and ask you to confirm again before anything is charged.{' '}
+                {TRUST_COPY.cancel}
               </Text>
             </>
           ) : (
             <Text variant="footnote" tone="tertiary">
-              Equal dignity, one tap, no explanation required. Free is complete.
+              Equal dignity, one tap, no explanation needed. Free is complete — truly.
             </Text>
           )}
           <PrimaryButton
             title={
               choice === 'free'
-                ? 'Confirm joining free'
+                ? 'Join free — welcome in'
                 : invalid
-                  ? 'Enter a custom amount'
+                  ? 'Choose an amount that feels right'
                   : `Confirm ${amountLabel} ${cadenceLabel} pledge (no payment yet)`
             }
             disabled={invalid || busy}
             onPress={() => void confirm()}
           />
           <SecondaryButton
-            title="See Trust Centre — where support goes"
+            title="See the Trust Centre — where support goes"
             onPress={() => router.push('/trust')}
           />
         </View>
       </GlassCard>
       <GlassCard>
         <View style={{ gap: 8 }}>
-          <Text variant="headline">Practitioners & events</Text>
+          <Text variant="headline">Practitioners & circles</Text>
           <Text variant="body" tone="secondary">
-            Join free, attend, then give gratitude after value if you wish. Hosts never see who gave
-            what — only aggregate totals. Nobody is locked out.
+            Join free and sit with a circle first. Afterwards, if it helped, you may offer
+            gratitude — only if you wish. Hosts never see who gave what, only totals. Nobody is
+            ever turned away for giving nothing.
           </Text>
         </View>
       </GlassCard>

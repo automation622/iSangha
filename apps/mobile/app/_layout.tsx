@@ -29,9 +29,12 @@ import { bootstrapBackground } from '../lib/bootstrapBg';
 import { initTelemetry } from '../lib/telemetry';
 import { loadFeedbackPrefs } from '../lib/feedback';
 import { I18nProvider } from '../lib/i18n';
+import { OfflineBanner } from '../components/product/ProductHeadCards';
+import { startConnectivityWatch } from '../lib/offline';
 SplashScreen.preventAutoHideAsync();
 initTelemetry();
 void loadFeedbackPrefs();
+startConnectivityWatch();
 
 /** iPhone-like insets so web / Playwright toasts clear the status bar. */
 const WEB_SAFE_AREA = {
@@ -133,6 +136,7 @@ function RootStack() {
         <Stack.Screen name="feeds/create" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
       <CelebrationHost />
+      <OfflineBanner />
     </>
   );
 }

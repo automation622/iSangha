@@ -345,21 +345,40 @@ model ConsentGate {
   createdAt DateTime @default(now())
   @@unique([userAId, userBId])
 }
+model SosPresence {
+  userId String @id
+  coarseArea String?
+  coarseCell String? // ~1km quantized cell only, never exact coordinates
+  capabilitiesJson String @default("[]")
+  languagesJson String @default("[]")
+  stepInConsent Boolean @default(false)
+  bypassQuietHours Boolean @default(false)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
+}
 model SosAlert {
   id String @id @default(cuid())
   userId String
   kind String @default("local_community")
   coarseArea String? // coarse only, never precise by default
-  status String @default("open") // open|acknowledged|resolved|cancelled
+  coarseCell String?
+  need String @default("talk_now") // talk_now|stay_on_phone|step_in_nearby
+  language String?
+  wave Int @default(1)
+  matchedHelperId String?
+  status String @default("matching") // matching|matched|resolved|cancelled|expired
   createdAt DateTime @default(now())
+  expiresAt DateTime?
   resolvedAt DateTime?
   responses SosResponse[]
+  @@index([status, createdAt])
 }
 model SosResponse {
   id String @id @default(cuid())
   alertId String
   helperId String
-  action String // call|step_in|message
+  action String // accept|decline|call|step_in|message
   createdAt DateTime @default(now())
   alert SosAlert @relation(fields:[alertId],references:[id])
   @@unique([alertId, helperId])

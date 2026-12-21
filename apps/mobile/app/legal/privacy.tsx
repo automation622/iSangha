@@ -13,28 +13,32 @@ export default function PrivacyScreen() {
       <LegalHeader title="Privacy policy" updated="Last updated December 2026" />
       <View style={{ gap: 16, paddingBottom: 32, maxWidth: 640, alignSelf: 'center', width: '100%' }}>
         <Text variant="footnote" tone="tertiary">
-          Placeholder copy for review. This is not final legal text.
+          A plain-language preview for review — not final legal text yet. We would rather say that honestly than dress it up.
         </Text>
         <Text variant="headline">Anonymous first</Text>
         <Text variant="body" tone="secondary">
-          You appear under an alias in rooms. Your real name is never shown to other members. You
-          choose what to share, and camera stays off until you turn it on.
+          You appear under an alias in circles. Your real name is never shown to other members.
+          You choose what to share, in your own time, and your camera stays off until you turn
+          it on.
         </Text>
         <Text variant="headline">What we store</Text>
         <Text variant="body" tone="secondary">
-          Account contact details, the content you create, and the minimum technical data needed to
-          run the service. Session preferences stay on your device. Chat with another member only
-          unlocks after you share a room and both choose to stay in touch.
+          Account contact details, the content you create, and the minimum technical data needed
+          to run the service. Session preferences stay on your device. 1-on-1 chat begins only
+          after a shared circle, and only when both of you choose to stay in touch — either of
+          you can close it anytime.
         </Text>
         <Text variant="headline">What we never do</Text>
         <Text variant="body" tone="secondary">
-          We do not sell your data. We do not show public scores or follower counts. Reflections
-          gate the next room, nothing else.
+          We do not sell your data, and giving never changes your access. We do not show public
+          scores or follower counts. A short reflection is asked for before your next circle, to
+          keep circles safe — nothing else is held back.
         </Text>
         <Text variant="headline">Safety</Text>
         <Text variant="body" tone="secondary">
-          Reports and SOS events are handled by the safety process described in the app. In an
-          emergency, contact local emergency services.
+          Reports and SOS events are handled through the safety process described in the app,
+          and reporting never counts against you. iSangha is peer support, not emergency care:
+          in an emergency, please contact your local emergency services.
         </Text>
       </View>
     </Screen>

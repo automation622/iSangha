@@ -33,7 +33,7 @@ export default function CoursesList() {
 
   return (
     <Screen entrance title="Courses" subtitle="Short lessons for steadier days" header="large">
-      <CinematicHero image={cinematic.heroDawn} eyebrow="Learn" title="Wisdom, in small lessons" subtitle="Three minutes at a time, with your sangha" height={224} />
+      <CinematicHero image={cinematic.heroDawn} eyebrow="Learn" title="Wisdom, in small lessons" subtitle="Three minutes at a time, free with your sangha" height={224} />
       {loading ? (
         <>
           <SkeletonCard />
@@ -54,7 +54,7 @@ export default function CoursesList() {
           ) : null}
           <SectionHeader title="All courses" />
           {courses.length === 0 ? (
-            <CinematicEmpty title="No courses yet" body="New teachings are being prepared. Practice and rooms are open meanwhile." />
+            <CinematicEmpty title="No courses yet" body="New teachings are being prepared with care. Practice and circles are open meanwhile, free as always." />
           ) : null}
           <View style={{ gap: 12 }}>
             {courses.map((c, i) => {

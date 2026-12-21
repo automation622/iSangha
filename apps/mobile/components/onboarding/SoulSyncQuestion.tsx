@@ -92,21 +92,21 @@ export function SoulSyncQuestion({
       >
         {needMore > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-            <Ionicons name="lock-closed-outline" size={14} color={colors.textSecondary as string} />
+            <Ionicons name="heart-outline" size={14} color={colors.textSecondary as string} />
             <Text variant="footnote" tone="secondary">
-              {`Answer ${needMore} more to unlock rooms`}
+              {`${needMore} more ${needMore === 1 ? 'answer' : 'answers'} helps us suggest a circle`}
             </Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-            <Ionicons name="lock-open-outline" size={14} color={colors.success as string} />
+            <Ionicons name="checkmark-circle-outline" size={14} color={colors.success as string} />
             <Text variant="footnote" tone="success">
-              Rooms unlocked
+              Thank you — that's enough to suggest circles
             </Text>
           </View>
         )}
         {onSkip ? (
-          <GhostButton title="Skip" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
+          <GhostButton title="Skip for now" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
         ) : (
           <View />
         )}

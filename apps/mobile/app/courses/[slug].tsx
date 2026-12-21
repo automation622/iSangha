@@ -54,12 +54,12 @@ export default function CourseDetail() {
       title={course.title}
       footer={
         complete ? (
-          <SecondaryButton title="Review course" onPress={() => openLesson(course.lessons[0]!.id)} />
+          <SecondaryButton title="Sit with it again" onPress={() => openLesson(course.lessons[0]!.id)} />
         ) : (
           <PrimaryButton
             title={
               done === 0
-                ? 'Start course'
+                ? 'Begin the first lesson'
                 : `Continue: ${nextLesson?.title ?? 'Next lesson'}`
             }
             onPress={() => nextLesson && openLesson(nextLesson.id)}
@@ -82,7 +82,9 @@ export default function CourseDetail() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <ProgressRing value={progress} size={48} label="Course progress" />
           <Text variant="bodyStrong">
-            {done} of {course.lessons.length} lessons complete
+            {done === 0
+              ? 'Begin with the first lesson, whenever you are ready'
+              : `${done} of ${course.lessons.length} lessons sat with — pick up where you left off, no catching up needed`}
           </Text>
         </View>
       </GlassCard>

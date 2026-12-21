@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { SecondaryButton } from '@isangha/ui';
+import { SecondaryButton, Text } from '@isangha/ui';
 
 export interface SocialButtonsProps {
   onSuccess: () => void;
@@ -21,11 +21,12 @@ export function SocialButtons({ onSuccess }: SocialButtonsProps) {
   };
 
   return (
+    <View style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <SecondaryButton
         title="Apple"
         icon="logo-apple"
-        accessibilityLabel="Continue with Apple"
+        accessibilityLabel="Continue with Apple (preview only)"
         fullWidth
         style={{ flex: 1 }}
         loading={appleLoading}
@@ -35,13 +36,17 @@ export function SocialButtons({ onSuccess }: SocialButtonsProps) {
       <SecondaryButton
         title="Google"
         icon="logo-google"
-        accessibilityLabel="Continue with Google"
+        accessibilityLabel="Continue with Google (preview only)"
         fullWidth
         style={{ flex: 1 }}
         loading={googleLoading}
         disabled={appleLoading || googleLoading}
         onPress={() => run('google')}
       />
+    </View>
+      <Text variant="caption" tone="tertiary" style={{ textAlign: 'center' }}>
+        Preview only — Apple and Google sign-in aren't connected yet.
+      </Text>
     </View>
   );
 }

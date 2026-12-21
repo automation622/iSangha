@@ -83,7 +83,7 @@ export default function CreateFeed() {
       addFeedPost(question.trim(), { type: 'poll', pollOptions });
     }
     feedback('bloom');
-    showToast({ title: 'Shared with the community' });
+    showToast({ title: 'Shared with your sangha — thank you' });
     router.back();
   };
 
@@ -117,7 +117,7 @@ export default function CreateFeed() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Ionicons name="people-outline" size={14} color={colors.textTertiary as string} />
             <Text variant="footnote" tone="tertiary">
-              Visible to the community
+              Shared with your sangha
             </Text>
           </View>
         </View>
@@ -194,14 +194,14 @@ export default function CreateFeed() {
             />
           ) : null}
           <Text variant="footnote" tone="tertiary">
-            Polls stay open for 3 days.
+            Polls stay open for 3 days. There is no winning answer — only what helps.
           </Text>
         </View>
       )}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Ionicons name="heart-outline" size={14} color={colors.textTertiary as string} />
         <Text variant="footnote" tone="tertiary">
-          Be gentle. Posts are visible to everyone in iSangha.
+          Share what is true and kind. Everyone in iSangha can read this, free as always.
         </Text>
       </View>
     </Screen>
