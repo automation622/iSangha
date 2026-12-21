@@ -10,9 +10,12 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
+  interpolate,
+  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { Text } from './Text';
@@ -23,6 +26,10 @@ import type { IconName } from '../theme/types';
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   hideLabel?: boolean;
+  /** Label rests inside the field, then floats up on focus or when filled. */
+  floatingLabel?: boolean;
+  /** Shows a spring-popped tick when the current value is valid. */
+  valid?: boolean;
   helperText?: string;
   error?: string;
   optional?: boolean;
@@ -41,6 +48,8 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
   {
     label,
     hideLabel,
+    floatingLabel,
+    valid,
     helperText,
     error,
     optional,
@@ -52,6 +61,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
     containerStyle,
     style,
     maxLength,
+    placeholder,
     value,
     onFocus,
     onBlur,
@@ -63,43 +73,78 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
 ) {
   const { colors, radius, space, motion, reduceMotion } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderW = useSharedValue(1.5);
+  const focusProgress = useSharedValue(0);
+  const labelProgress = useSharedValue(0);
+  const validScale = useSharedValue(valid ? 1 : 0);
   const shakeX = useSharedValue(0);
   const len = typeof value === 'string' ? value.length : 0;
+  const filled = len > 0;
+  const floated = !!floatingLabel && (focused || filled);
 
   useEffect(() => {
-    const w = error ? 1.5 : focused ? 2 : 1.5;
-    borderW.value = reduceMotion
-      ? w
-      : withTiming(w, { duration: motion.duration.fast, easing: bezierEasing('standard') });
-  }, [borderW, error, focused, motion.duration.fast, motion.easing.standard, reduceMotion]);
+    focusProgress.value = reduceMotion
+      ? focused
+        ? 1
+        : 0
+      : withSpring(focused ? 1 : 0, motion.spring.snappy);
+  }, [focusProgress, focused, motion.spring.snappy, reduceMotion]);
+
+  useEffect(() => {
+    labelProgress.value = reduceMotion
+      ? floated
+        ? 1
+        : 0
+      : withSpring(floated ? 1 : 0, motion.spring.snappy);
+  }, [floated, labelProgress, motion.spring.snappy, reduceMotion]);
+
+  useEffect(() => {
+    validScale.value = reduceMotion
+      ? valid
+        ? 1
+        : 0
+      : withSpring(valid ? 1 : 0, motion.spring.bouncy);
+  }, [motion.spring.bouncy, reduceMotion, valid, validScale]);
 
   useEffect(() => {
     if (shakeKey == null || shakeKey === 0) return;
     if (reduceMotion) return;
     shakeX.value = withSequence(
-      withTiming(-8, { duration: 47 }),
-      withTiming(8, { duration: 47 }),
-      withTiming(-5, { duration: 47 }),
-      withTiming(5, { duration: 47 }),
-      withTiming(0, { duration: 92 }),
+      withTiming(-8, { duration: 55 }),
+      withTiming(7, { duration: 55 }),
+      withTiming(-5, { duration: 55 }),
+      withTiming(3, { duration: 55 }),
+      withTiming(0, { duration: 100 }),
     );
   }, [reduceMotion, shakeKey, shakeX]);
 
   const shellStyle = useAnimatedStyle(() => ({
-    borderWidth: borderW.value,
     transform: [{ translateX: shakeX.value }],
+    borderColor: error
+      ? (colors.danger as string)
+      : interpolateColor(
+          focusProgress.value,
+          [0, 1],
+          [colors.controlBorder as string, colors.accent as string],
+        ),
+    shadowOpacity: interpolate(focusProgress.value, [0, 1], [0, 0.35]),
+    shadowRadius: interpolate(focusProgress.value, [0, 1], [0, 12]),
   }));
 
-  const borderColor = error
-    ? (colors.danger as string)
-    : focused
-      ? (colors.accent as string)
-      : (colors.controlBorder as string);
+  const labelStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: interpolate(labelProgress.value, [0, 1], [0, -16]) },
+      { scale: interpolate(labelProgress.value, [0, 1], [1, 0.8]) },
+    ],
+  }));
+
+  const validStyle = useAnimatedStyle(() => ({
+    opacity: validScale.value,
+    transform: [{ scale: validScale.value }],
+  }));
 
   return (
     <View style={containerStyle}>
-      {!hideLabel ? (
+      {!hideLabel && !floatingLabel ? (
         <Text variant="label">
           {label}
           {optional ? (
@@ -114,19 +159,41 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
         style={[
           {
             marginTop: space[2],
-            minHeight: multiline ? 24 * minRows + 28 : 52,
+            minHeight: multiline ? 24 * minRows + 28 : floatingLabel ? 56 : 52,
             borderRadius: radius.md,
-            borderColor,
+            borderWidth: 1.5,
             backgroundColor: colors.glassFillStrong as string,
             flexDirection: 'row',
             alignItems: multiline ? 'flex-start' : 'center',
             paddingHorizontal: 16,
             paddingVertical: multiline ? 12 : 0,
             gap: 12,
+            shadowColor: colors.accent as string,
+            shadowOffset: { width: 0, height: 0 },
+            elevation: 0,
           },
           shellStyle,
         ]}
       >
+        {floatingLabel ? (
+          <Animated.Text
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                left: leadingIcon ? 48 : 16,
+                top: multiline ? 12 : 18,
+                transformOrigin: 'left top',
+                fontFamily: 'Barlow_400Regular',
+                fontSize: 16,
+                color: floated ? (colors.textAccent as string) : (colors.textTertiary as string),
+              },
+              labelStyle,
+            ]}
+          >
+            {label}
+          </Animated.Text>
+        ) : null}
         {leadingIcon ? (
           <Ionicons name={leadingIcon} size={20} color={colors.textSecondary as string} />
         ) : null}
@@ -134,12 +201,14 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           // @ts-expect-error RN 0.88 TextInput ref typing
           ref={ref}
           value={value}
+          placeholder={floatingLabel ? (floated ? placeholder : undefined) : placeholder}
           placeholderTextColor={colors.textTertiary as string}
           style={[
             {
               flex: 1,
               minWidth: 0,
               width: '100%',
+              paddingTop: floatingLabel && !multiline ? 16 : 0,
               ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
               fontFamily: 'Barlow_400Regular',
               fontSize: 16,
@@ -171,9 +240,14 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           }}
           multiline={multiline}
           maxLength={maxLength}
-          accessibilityLabel={hideLabel ? label : undefined}
+          accessibilityLabel={hideLabel || floatingLabel ? label : undefined}
           accessibilityInvalid={!!error}
         />
+        {valid ? (
+          <Animated.View style={validStyle} pointerEvents="none">
+            <Ionicons name="checkmark-circle" size={18} color={colors.success as string} />
+          </Animated.View>
+        ) : null}
         {trailing}
       </Animated.View>
       <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>

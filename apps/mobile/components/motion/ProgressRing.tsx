@@ -51,7 +51,7 @@ export function CountdownRing({
   onDark,
   label = 'Session countdown',
 }: CountdownRingProps) {
-  const { colors, immersive, reduceMotion } = useTheme();
+  const { colors, immersive, motion, reduceMotion } = useTheme();
   const stroke = 8;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -66,10 +66,10 @@ export function CountdownRing({
       return;
     }
     progress.value = withTiming(target, {
-      duration: 180,
+      duration: motion.duration.fast,
       easing: Easing.bezier(0.2, 0, 0, 1),
     });
-  }, [progress, reduceMotion, target]);
+  }, [motion.duration.fast, progress, reduceMotion, target]);
 
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: c * (1 - progress.value),

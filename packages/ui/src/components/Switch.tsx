@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { Pressable } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { haptic } from '../haptics';
 import { useTheme } from '../theme';
-
-const SWITCH_SPRING = { damping: 20, stiffness: 260, mass: 0.8 };
 
 const TRACK_W = 51;
 const TRACK_H = 31;
@@ -21,7 +24,7 @@ export interface SwitchProps {
 }
 
 export function Switch({ value, onValueChange, accessibilityLabel, disabled, testID }: SwitchProps) {
-  const { colors, reduceMotion } = useTheme();
+  const { colors, motion, reduceMotion } = useTheme();
   const progress = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {
@@ -29,15 +32,19 @@ export function Switch({ value, onValueChange, accessibilityLabel, disabled, tes
       ? value
         ? 1
         : 0
-      : withSpring(value ? 1 : 0, SWITCH_SPRING);
-  }, [progress, reduceMotion, value]);
+      : withSpring(value ? 1 : 0, motion.spring.snappy);
+  }, [motion.spring.snappy, progress, reduceMotion, value]);
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: progress.value * TRAVEL }],
   }));
 
   const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: progress.value > 0.5 ? (colors.accent as string) : (colors.controlBorder as string),
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.controlBorder as string, colors.accent as string],
+    ),
   }));
 
   return (

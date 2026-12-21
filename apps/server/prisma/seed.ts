@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client';
-import { seedContent } from './content-seed';
+import { seedContent } from '../src/content-seed';
 
 const prisma = new PrismaClient();
 

@@ -1,33 +1,14 @@
-import { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Line } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 
 export interface IntroArtProps {
   slide: 0 | 1 | 2;
-  active?: boolean;
 }
 
-export function IntroArt({ slide, active = true }: IntroArtProps) {
-  const { colors, reduceMotion } = useTheme();
-  const scale = useSharedValue(active ? 1 : 0.96);
-  const opacity = useSharedValue(active ? 1 : 0.6);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      scale.value = 1;
-      opacity.value = 1;
-      return;
-    }
-    scale.value = withTiming(active ? 1 : 0.96, { duration: 280 });
-    opacity.value = withTiming(active ? 1 : 0.6, { duration: 280 });
-  }, [active, opacity, reduceMotion, scale]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
+/** Presentational art. The surrounding slide owns all motion. */
+export function IntroArt({ slide }: IntroArtProps) {
+  const { colors } = useTheme();
 
   const stroke = colors.illustrationStroke as string;
   const fillA = colors.illustrationFillA as string;
@@ -36,8 +17,8 @@ export function IntroArt({ slide, active = true }: IntroArtProps) {
   const accent = colors.accent as string;
 
   return (
-    <Animated.View
-      style={[{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center' }, animStyle]}
+    <View
+      style={{ width: 240, height: 240, alignItems: 'center', justifyContent: 'center' }}
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
@@ -92,6 +73,6 @@ export function IntroArt({ slide, active = true }: IntroArtProps) {
         ) : null}
       </Svg>
       <View style={{ position: 'absolute', width: 240, height: 240 }} />
-    </Animated.View>
+    </View>
   );
 }

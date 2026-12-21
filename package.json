@@ -6,6 +6,7 @@
   "scripts": {
     "build": "pnpm -r run build",
     "lint": "pnpm -r run lint",
+    "verify": "pnpm --filter @isangha/design-tokens build && pnpm --filter @isangha/shared build && pnpm --filter @isangha/server db:generate && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "dev:mobile": "pnpm --filter @isangha/mobile dev",

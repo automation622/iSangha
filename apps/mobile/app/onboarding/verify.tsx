@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { GhostButton, OTPInput, PrimaryButton, Text, haptic } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
+import { StepBar } from '../../components/onboarding/StepBar';
+import { useCountdown } from '../../components/motion/useCountdown';
 import { useToast } from '../../components/shell/Toast';
 import { maskContact } from '../../lib/format';
 import { useApp } from '../../lib/AppContext';
+
+const RESEND_SECONDS = 30;
 
 function formatCountdown(secs: number): string {
   const m = Math.floor(secs / 60);
@@ -24,27 +28,23 @@ export default function VerifyScreen() {
   const [error, setError] = useState(false);
   const [verified, setVerified] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [countdown, setCountdown] = useState(30);
-
-  useEffect(() => {
-    if (countdown <= 0) return undefined;
-    const t = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
-    return () => clearInterval(t);
-  }, [countdown]);
+  const [countdown, setCountdown] = useState(RESEND_SECONDS);
+  const { reset } = useCountdown(RESEND_SECONDS, setCountdown);
 
   const rawContact = Array.isArray(contact) ? String(contact[0] ?? '') : contactStr;
   const masked = maskContact(rawContact).replace(/[^a-zA-Z0-9@._+\-]+$/g, '');
   const subtitle = 'Enter the 6-digit code we sent you.';
+  const isSignup = mode === 'signup';
 
   const finish = useCallback(() => {
-    if (mode === 'signup') {
+    if (isSignup) {
       /* name already set at signup */
     } else if (!displayName?.trim()) {
       setDisplayName('Robert Fox');
     }
     completeOnboarding();
     router.replace('/onboarding/guidelines');
-  }, [completeOnboarding, displayName, mode, router, setDisplayName]);
+  }, [completeOnboarding, displayName, isSignup, router, setDisplayName]);
 
   const onVerify = () => {
     if (code.length < 6) return;
@@ -87,14 +87,15 @@ export default function VerifyScreen() {
         />
       }
     >
+      {isSignup ? <StepBar steps={['Details', 'Verify']} active={1} /> : null}
       {masked ? (
-        <Text variant="callout" tone="secondary">
+        <Text variant="callout" tone="secondary" style={{ marginBottom: 12 }}>
           {`Sent to ${masked}`}
         </Text>
       ) : null}
       <OTPInput value={code} onChange={onCodeChange} error={error} verified={verified} autoFocus />
       {error ? (
-        <Text variant="footnote" tone="danger">
+        <Text variant="footnote" tone="danger" style={{ marginTop: 8 }}>
           That code didn't work. Check it and try again.
         </Text>
       ) : null}
@@ -108,8 +109,9 @@ export default function VerifyScreen() {
             title="Resend code"
             size="sm"
             onPress={() => {
+              reset(RESEND_SECONDS);
+              setCountdown(RESEND_SECONDS);
               toast.show({ title: 'We sent a new code' });
-              setCountdown(30);
             }}
           />
         )}

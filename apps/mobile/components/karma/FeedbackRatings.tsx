@@ -17,7 +17,7 @@ const STAGGER_MS = 40;
 const STAGGER_MAX = 6;
 
 export function FeedbackRatings({ scores, onChange }: Props) {
-  const { colors, reduceMotion } = useTheme();
+  const { colors, motion, reduceMotion } = useTheme();
   return (
     <GlassCard>
       {karmaDimensions.map((d, i) => (
@@ -27,10 +27,9 @@ export function FeedbackRatings({ scores, onChange }: Props) {
             reduceMotion
               ? undefined
               : FadeInDown.delay(Math.min(i, STAGGER_MAX - 1) * STAGGER_MS)
-                  .duration(200)
                   .springify()
-                  .damping(20)
-                  .stiffness(200)
+                  .damping(motion.spring.snappy.damping)
+                  .stiffness(motion.spring.snappy.stiffness)
           }
         >
           {i > 0 ? <Divider style={{ marginVertical: 20 }} /> : null}

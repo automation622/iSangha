@@ -1,22 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  Platform,
-  ScrollView,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
-  FadeIn,
-  SlideInRight,
-  SlideOutLeft,
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
+  withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
-import { easeStandard } from '../../lib/motion';
 import { GhostButton, PrimaryButton, Text, useFrame } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { Screen } from '../../components/Screen';
@@ -46,8 +41,10 @@ const slides = [
   },
 ];
 
+const COPY_MIN_HEIGHT = 176;
+
 function ProgressDot({ active }: { active: boolean }) {
-  const { colors, radius, reduceMotion } = useTheme();
+  const { colors, radius, motion, reduceMotion } = useTheme();
   const width = useSharedValue(active ? 24 : 8);
 
   useEffect(() => {
@@ -55,11 +52,8 @@ function ProgressDot({ active }: { active: boolean }) {
       ? active
         ? 24
         : 8
-      : withTiming(active ? 24 : 8, {
-          duration: 240,
-          easing: easeStandard,
-        });
-  }, [active, reduceMotion, width]);
+      : withSpring(active ? 24 : 8, motion.spring.snappy);
+  }, [active, motion.spring.snappy, reduceMotion, width]);
 
   const style = useAnimatedStyle(() => ({
     width: width.value,
@@ -79,6 +73,68 @@ function ProgressDot({ active }: { active: boolean }) {
   );
 }
 
+function Slide({
+  index,
+  width,
+  scrollX,
+  slide,
+}: {
+  index: number;
+  width: number;
+  scrollX: SharedValue<number>;
+  slide: (typeof slides)[number];
+}) {
+  const artStyle = useAnimatedStyle(() => {
+    const x = width > 0 ? scrollX.value / width : index;
+    const range = [index - 1, index, index + 1];
+    return {
+      transform: [
+        { translateY: interpolate(x, range, [24, 0, -24], Extrapolation.CLAMP) },
+        { scale: interpolate(x, range, [0.94, 1, 0.94], Extrapolation.CLAMP) },
+      ],
+      opacity: interpolate(x, range, [0.5, 1, 0.5], Extrapolation.CLAMP),
+    };
+  });
+
+  const titleStyle = useAnimatedStyle(() => {
+    const x = width > 0 ? scrollX.value / width : index;
+    const range = [index - 0.7, index, index + 0.7];
+    return {
+      opacity: interpolate(x, range, [0, 1, 0], Extrapolation.CLAMP),
+      transform: [{ translateY: interpolate(x, range, [16, 0, -16], Extrapolation.CLAMP) }],
+    };
+  });
+
+  const bodyStyle = useAnimatedStyle(() => {
+    const x = width > 0 ? scrollX.value / width : index;
+    const range = [index - 0.45, index, index + 0.45];
+    return {
+      opacity: interpolate(x, range, [0, 1, 0], Extrapolation.CLAMP),
+      transform: [{ translateY: interpolate(x, range, [16, 0, -16], Extrapolation.CLAMP) }],
+    };
+  });
+
+  return (
+    <View style={{ width, alignItems: 'center', paddingTop: 32 }}>
+      <Animated.View style={artStyle}>
+        <IntroArt slide={slide.slide} />
+      </Animated.View>
+      <View style={{ marginTop: 32, gap: 12, maxWidth: 320, minHeight: COPY_MIN_HEIGHT }}>
+        <Animated.View style={titleStyle}>
+          <Text variant="title1" style={{ textAlign: 'center' }}>
+            {slide.title}
+          </Text>
+        </Animated.View>
+        <Animated.View style={bodyStyle}>
+          <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
+            {slide.body}
+          </Text>
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
 export default function IntroScreen() {
   const [index, setIndex] = useState(0);
   const router = useRouter();
@@ -87,6 +143,8 @@ export default function IntroScreen() {
   const scrollRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
   const { reduceMotion } = useTheme();
   const slideWidth = pageWidth > 0 ? pageWidth : frameWidth;
+  const scrollX = useSharedValue(0);
+  const lastIndex = useSharedValue(0);
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -100,24 +158,25 @@ export default function IntroScreen() {
     if (w > 0 && Math.abs(w - pageWidth) > 0.5) setPageWidth(w);
   };
 
-  const syncIndex = useCallback(
-    (x: number) => {
-      if (slideWidth <= 0) return;
-      const next = Math.round(x / slideWidth);
-      if (next >= 0 && next < slides.length) setIndex(next);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      'worklet';
+      scrollX.value = e.contentOffset.x;
     },
-    [slideWidth],
+  });
+
+  useAnimatedReaction(
+    () => (slideWidth > 0 ? Math.round(scrollX.value / slideWidth) : 0),
+    (next) => {
+      'worklet';
+      if (next >= 0 && next < slides.length && next !== lastIndex.value) {
+        lastIndex.value = next;
+        runOnJS(setIndex)(next);
+      }
+    },
   );
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    syncIndex(e.nativeEvent.contentOffset.x);
-  };
-
-  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    syncIndex(e.nativeEvent.contentOffset.x);
-  };
-
-  const onPrimary = () => {
+  const onPrimary = useCallback(() => {
     if (index < slides.length - 1) {
       const next = index + 1;
       scrollRef.current?.scrollTo({ x: next * slideWidth, animated: !reduceMotion });
@@ -125,10 +184,7 @@ export default function IntroScreen() {
     } else {
       router.push('/onboarding/signup');
     }
-  };
-
-  const entering = reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260);
-  const exiting = reduceMotion ? undefined : SlideOutLeft.duration(260);
+  }, [index, reduceMotion, router, slideWidth]);
 
   return (
     <Screen header="none" background="onboarding" scroll={false} showSos={false} contentInsets={false}>
@@ -138,7 +194,7 @@ export default function IntroScreen() {
           right={<SosButton />}
         />
 
-        <ScrollView
+        <Animated.ScrollView
           // @ts-expect-error Expo Router / RN ScrollView ref typing
           ref={scrollRef}
           horizontal
@@ -146,41 +202,18 @@ export default function IntroScreen() {
           showsHorizontalScrollIndicator={false}
           onLayout={onCarouselLayout}
           onScroll={onScroll}
-          onMomentumScrollEnd={onMomentumEnd}
           scrollEventThrottle={16}
+          decelerationRate="fast"
+          snapToInterval={slideWidth > 0 ? slideWidth : undefined}
+          snapToAlignment="start"
+          disableIntervalMomentum
           style={{ flex: 1 }}
           contentContainerStyle={{ alignItems: 'flex-start' }}
         >
           {slides.map((slide, i) => (
-            <View
-              key={slide.title}
-              style={{ width: slideWidth, alignItems: 'center', paddingTop: 32 }}
-            >
-              <IntroArt slide={slide.slide} active={index === i} />
-              {index === i ? (
-                <Animated.View
-                  key={`copy-${i}`}
-                  entering={entering}
-                  exiting={exiting}
-                  style={{ marginTop: 32, gap: 12, maxWidth: 320, alignItems: 'center' }}
-                >
-                  <Text variant="title1" style={{ textAlign: 'center' }}>
-                    {slide.title}
-                  </Text>
-                  <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>
-                    {slide.body}
-                  </Text>
-                </Animated.View>
-              ) : (
-                <View style={{ marginTop: 32, gap: 12, maxWidth: 320, alignItems: 'center', opacity: 0 }}>
-                  <Text variant="title1" style={{ textAlign: 'center' }}>
-                    {slide.title}
-                  </Text>
-                </View>
-              )}
-            </View>
+            <Slide key={slide.title} index={i} width={slideWidth} scrollX={scrollX} slide={slide} />
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
 
         <View style={{ paddingTop: 8, gap: 8 }}>
           <View
@@ -192,12 +225,7 @@ export default function IntroScreen() {
               <ProgressDot key={i} active={i === index} />
             ))}
           </View>
-          <PrimaryButton
-            title={slides[index].primary}
-            size="lg"
-            fullWidth
-            onPress={onPrimary}
-          />
+          <PrimaryButton title={slides[index]!.primary} size="lg" fullWidth onPress={onPrimary} />
           <GhostButton
             title="I already have an account"
             size="md"

@@ -19,7 +19,7 @@ import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
 import { useTheme } from '../theme';
 
-const SHEET_SPRING = { damping: 30, stiffness: 260, mass: 1 };
+const SHEET_SPRING = { damping: 24, stiffness: 220, mass: 1 };
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -301,7 +301,9 @@ export function AnimatedFilterChips({
   const { reduceMotion } = useTheme();
   const chipLayout = reduceMotion
     ? undefined
-    : LinearTransition.springify().damping(24).stiffness(220);
+    : LinearTransition.springify()
+        .damping(SHEET_SPRING.damping)
+        .stiffness(SHEET_SPRING.stiffness);
 
   return (
     <Animated.View

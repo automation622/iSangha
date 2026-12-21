@@ -1,7 +1,13 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { useTheme } from '../theme';
 
@@ -22,9 +28,23 @@ export function GlowOrb({ size = 160, mode = 'static', progress, tone = 'accent'
   const accent = tone === 'immersive' ? (colors.accent as string) : (colors.accent as string);
   const edge = tone === 'immersive' ? CORE_EDGE_IMMERSIVE : CORE_EDGE_LIGHT;
 
+  const idleScale = useSharedValue(1);
+
+  useEffect(() => {
+    if (mode !== 'idle' || reduceMotion) {
+      idleScale.value = 1;
+      return;
+    }
+    idleScale.value = withRepeat(
+      withTiming(1.04, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
+      -1,
+      true,
+    );
+  }, [idleScale, mode, reduceMotion]);
+
   const animatedStyle = useAnimatedStyle(() => {
     if (mode !== 'breathe' || !progress) {
-      return { transform: [{ scale: mode === 'idle' && !reduceMotion ? 1 : 1 }] };
+      return { transform: [{ scale: idleScale.value }] };
     }
     const s = 0.82 + 0.18 * progress.value;
     return { transform: [{ scale: s }] };

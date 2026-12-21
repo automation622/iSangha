@@ -438,17 +438,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void loadMockSession().then((session) => {
-      setOnboardingDone(session.onboardingDone);
-      setSoulSyncAnswers(session.soulSyncAnswers);
-      if (session.displayName) setDisplayName(session.displayName);
-      if (session.useDemoDataset) applyDemoDataset();
-      setUseDemoDataset(session.useDemoDataset);
-      if (session.connections?.length) setConnections(session.connections);
-      if (session.stayInTouchOpts?.length) setStayInTouchOpts(session.stayInTouchOpts);
-      if (session.chatMessages?.length) setChatMessages(session.chatMessages);
-      setHydrated(true);
-    });
+    let alive = true;
+    void loadMockSession()
+      .then((session) => {
+        if (!alive) return;
+        setOnboardingDone(session.onboardingDone);
+        setSoulSyncAnswers(session.soulSyncAnswers);
+        if (session.displayName) setDisplayName(session.displayName);
+        if (session.useDemoDataset) applyDemoDataset();
+        setUseDemoDataset(session.useDemoDataset);
+        if (session.connections?.length) setConnections(session.connections);
+        if (session.stayInTouchOpts?.length) setStayInTouchOpts(session.stayInTouchOpts);
+        if (session.chatMessages?.length) setChatMessages(session.chatMessages);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        // Storage failure must never leave the app on the boot screen.
+        if (alive) setHydrated(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, [applyDemoDataset]);
 
   useEffect(() => {

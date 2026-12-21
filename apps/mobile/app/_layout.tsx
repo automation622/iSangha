@@ -78,18 +78,39 @@ function RootStack() {
       ? ({ animationDuration: 0 } as const)
       : null;
   const onboardingFade = Platform.OS === 'web' ? ('none' as const) : ('fade' as const);
+  /** iOS-only tweak; the stack is the single owner of route transitions. */
+  const nativeDuration = (ms: number) =>
+    Platform.OS === 'ios' ? ({ animationDuration: ms } as const) : null;
   return (
     <>
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
       <GlobalWebStyles />
       <Stack screenOptions={{ ...rootScreenOptions, ...webStackOpts }}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
-        <Stack.Screen name="onboarding/splash" options={{ animation: onboardingFade, gestureEnabled: false }} />
-        <Stack.Screen name="onboarding/intro" options={{ animation: onboardingFade, gestureEnabled: false }} />
-        <Stack.Screen name="onboarding/login" options={{ animation: routeAnim, gestureEnabled: true }} />
-        <Stack.Screen name="onboarding/signup" options={{ animation: routeAnim, gestureEnabled: true }} />
-        <Stack.Screen name="onboarding/verify" options={{ animation: routeAnim, gestureEnabled: true }} />
-        <Stack.Screen name="onboarding/guidelines" options={{ gestureEnabled: false, animation: routeAnim }} />
+        <Stack.Screen
+          name="onboarding/splash"
+          options={{ animation: onboardingFade, gestureEnabled: false, ...nativeDuration(240) }}
+        />
+        <Stack.Screen
+          name="onboarding/intro"
+          options={{ animation: onboardingFade, gestureEnabled: false, ...nativeDuration(240) }}
+        />
+        <Stack.Screen
+          name="onboarding/login"
+          options={{ animation: routeAnim, gestureEnabled: true, ...nativeDuration(260) }}
+        />
+        <Stack.Screen
+          name="onboarding/signup"
+          options={{ animation: routeAnim, gestureEnabled: true, ...nativeDuration(260) }}
+        />
+        <Stack.Screen
+          name="onboarding/verify"
+          options={{ animation: routeAnim, gestureEnabled: true, ...nativeDuration(260) }}
+        />
+        <Stack.Screen
+          name="onboarding/guidelines"
+          options={{ gestureEnabled: false, animation: routeAnim, ...nativeDuration(260) }}
+        />
         <Stack.Screen name="(tabs)" options={{ animation: fadeAnim }} />
         <Stack.Screen name="rooms/waiting" options={{ animation: fadeAnim }} />
         <Stack.Screen name="rooms/call" options={{ animation: fadeAnim, gestureEnabled: false }} />

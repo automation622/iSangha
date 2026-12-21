@@ -1,23 +1,29 @@
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Text } from '@isangha/ui';
 
-const TERMS_URL = 'https://isangha.app/terms';
-const PRIVACY_URL = 'https://isangha.app/privacy';
-
 export function LegalFooterText() {
-  const open = (url: string) => {
-    void Linking.openURL(url).catch(() => {});
-  };
+  const router = useRouter();
+  const linkStyle = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined;
+
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline', gap: 4 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+        alignItems: 'baseline',
+        gap: 4,
+      }}
+    >
       <Text variant="caption" tone="tertiary">
         By continuing, you agree to our
       </Text>
       <Pressable
-        onPress={() => open(TERMS_URL)}
+        onPress={() => router.push('/legal/terms')}
         accessibilityRole="link"
         hitSlop={8}
-        style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined}
+        style={linkStyle}
       >
         <Text
           variant="caption"
@@ -31,10 +37,10 @@ export function LegalFooterText() {
         and
       </Text>
       <Pressable
-        onPress={() => open(PRIVACY_URL)}
+        onPress={() => router.push('/legal/privacy')}
         accessibilityRole="link"
         hitSlop={8}
-        style={Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined}
+        style={linkStyle}
       >
         <Text
           variant="caption"

@@ -9,7 +9,7 @@ import {
 } from '@isangha/shared';
 import { z } from 'zod';
 import { awardKarmaPoints } from './karma-ledger';
-import { seedContent } from '../prisma/content-seed';
+import { seedContent } from './content-seed';
 import {
   isKarmaFeedbackComplete,
   evaluateAchievements,

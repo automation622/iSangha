@@ -628,9 +628,9 @@
     "duration": {
       "instant": 90,
       "fast": 160,
-      "base": 200,
-      "slow": 360,
-      "slower": 520
+      "base": 260,
+      "slow": 300,
+      "slower": 480
     },
     "easing": {
       "standard": [
@@ -661,28 +661,33 @@
     "spring": {
       "press": {
         "damping": 18,
-        "stiffness": 320,
-        "mass": 0.6
+        "stiffness": 300,
+        "mass": 1
       },
       "snappy": {
-        "damping": 20,
-        "stiffness": 260,
-        "mass": 0.8
+        "damping": 18,
+        "stiffness": 300,
+        "mass": 1
       },
       "gentle": {
-        "damping": 24,
-        "stiffness": 160,
+        "damping": 22,
+        "stiffness": 140,
+        "mass": 1
+      },
+      "bouncy": {
+        "damping": 14,
+        "stiffness": 260,
         "mass": 1
       },
       "sheet": {
-        "damping": 30,
-        "stiffness": 260,
+        "damping": 24,
+        "stiffness": 220,
         "mass": 1
       },
       "celebrate": {
-        "damping": 12,
-        "stiffness": 140,
-        "mass": 0.9
+        "damping": 14,
+        "stiffness": 260,
+        "mass": 1
       }
     },
     "press": {

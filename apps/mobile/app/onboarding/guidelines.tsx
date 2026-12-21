@@ -1,14 +1,11 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { PrimaryButton, Text, type IconName } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
+import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
-
-const STAGGER_MS = 40;
-const MAX_STAGGER = 6;
 
 const GUIDELINES: { icon: IconName; title: string; body: string }[] = [
   {
@@ -30,7 +27,7 @@ const GUIDELINES: { icon: IconName; title: string; body: string }[] = [
 
 export default function GuidelinesScreen() {
   const router = useRouter();
-  const { colors, reduceMotion } = useTheme();
+  const { colors } = useTheme();
   const { soulSyncBlocked } = useApp();
 
   const onAgree = () => {
@@ -46,17 +43,9 @@ export default function GuidelinesScreen() {
       }
     >
       <View style={{ gap: 16 }}>
-        {GUIDELINES.map((row, i) => {
-          const entering =
-            reduceMotion || i >= MAX_STAGGER
-              ? FadeIn.duration(90)
-              : FadeInDown.delay(i * STAGGER_MS).duration(240);
-          return (
-            <Animated.View
-              key={row.title}
-              entering={entering}
-              style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}
-            >
+        {GUIDELINES.map((row, i) => (
+          <StaggeredFadeIn key={row.title} index={i}>
+            <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
               <View
                 style={{
                   width: 40,
@@ -75,14 +64,14 @@ export default function GuidelinesScreen() {
                   {row.body}
                 </Text>
               </View>
-            </Animated.View>
-          );
-        })}
-        <Animated.View entering={reduceMotion ? FadeIn.duration(90) : FadeInDown.delay(120).duration(240)}>
+            </View>
+          </StaggeredFadeIn>
+        ))}
+        <StaggeredFadeIn index={3}>
           <Text variant="footnote" tone="tertiary">
             Breaking guidelines can pause room access. What's shared in circles stays in circles.
           </Text>
-        </Animated.View>
+        </StaggeredFadeIn>
       </View>
     </OnboardingLayout>
   );

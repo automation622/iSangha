@@ -1,6 +1,5 @@
 import { ReactNode, useCallback, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Platform,
   RefreshControl,
   ScrollView,
@@ -9,6 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
 import { useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, Text, type AuroraVariant } from '@isangha/ui';
@@ -207,14 +207,20 @@ export function Screen({
     </View>
   );
 
-  if (keyboardAware) {
-    return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        {shell}
-      </KeyboardAvoidingView>
-    );
+  if (keyboardAware && Platform.OS !== 'web') {
+    return <KeyboardLift>{shell}</KeyboardLift>;
   }
   return shell;
+}
+
+/**
+ * UI-thread keyboard lift. The animated padding tracks the native keyboard
+ * curve instead of the instant KeyboardAvoidingView squeeze.
+ */
+function KeyboardLift({ children }: { children: ReactNode }) {
+  const keyboard = useAnimatedKeyboard();
+  const style = useAnimatedStyle(() => ({ paddingBottom: keyboard.height.value }));
+  return <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({

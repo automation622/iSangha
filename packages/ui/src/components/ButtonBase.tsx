@@ -1,10 +1,22 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  View,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import Animated, {
+  Easing,
+  interpolate,
+  useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
@@ -38,7 +50,71 @@ const sizes = {
   lg: { h: 56, px: 24, icon: 20, minW: 120, box: 56 },
 } as const;
 
-const MORPH_MS = 180;
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const CHECK_LENGTH = 24;
+
+/** Checkmark that draws itself, with a soft halo, on success. */
+function DrawCheck({ color, size, play }: { color: string; size: number; play: boolean }) {
+  const { reduceMotion } = useTheme();
+  const draw = useSharedValue(play ? 1 : 0);
+  const halo = useSharedValue(0);
+
+  React.useEffect(() => {
+    if (!play) {
+      draw.value = 0;
+      halo.value = 0;
+      return;
+    }
+    if (reduceMotion) {
+      draw.value = 1;
+      halo.value = 0;
+      return;
+    }
+    draw.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) });
+    halo.value = withSequence(
+      withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: 160 }),
+    );
+  }, [draw, halo, play, reduceMotion]);
+
+  const drawProps = useAnimatedProps(() => ({
+    strokeDashoffset: CHECK_LENGTH * (1 - draw.value),
+  }));
+
+  const haloStyle = useAnimatedStyle(() => ({
+    opacity: halo.value * 0.35,
+    transform: [{ scale: 0.8 + halo.value * 0.6 }],
+  }));
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: color,
+          },
+          haloStyle,
+        ]}
+      />
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <AnimatedPath
+          d="M5 13l4 4L19 7"
+          stroke={color}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          strokeDasharray={CHECK_LENGTH}
+          animatedProps={drawProps}
+        />
+      </Svg>
+    </View>
+  );
+}
 
 export function ButtonBase({
   title,
@@ -53,19 +129,20 @@ export function ButtonBase({
   tone = 'accent',
   haptic: hp = 'light',
   accessibilityLabel,
+  accessibilityHint,
   style,
   variant,
 }: ButtonProps & { variant: 'primary' | 'secondary' | 'ghost' }) {
   const theme = useTheme();
   const s = sizes[size];
   const colors = theme.colors;
-  const { reduceMotion } = theme;
+  const { motion, reduceMotion } = theme;
   const labelOpacity = useSharedValue(loading || success ? 0 : 1);
   const spinnerOpacity = useSharedValue(loading ? 1 : 0);
   const successOpacity = useSharedValue(success ? 1 : 0);
 
   React.useEffect(() => {
-    const timing = { duration: MORPH_MS, easing: bezierEasing('standard') };
+    const timing = { duration: motion.duration.fast, easing: bezierEasing('standard') };
     if (reduceMotion) {
       labelOpacity.value = loading || success ? 0 : 1;
       spinnerOpacity.value = loading ? 1 : 0;
@@ -75,7 +152,16 @@ export function ButtonBase({
     labelOpacity.value = withTiming(loading || success ? 0 : 1, timing);
     spinnerOpacity.value = withTiming(loading ? 1 : 0, timing);
     successOpacity.value = withTiming(success ? 1 : 0, timing);
-  }, [labelOpacity, loading, reduceMotion, spinnerOpacity, success, successOpacity, theme.motion.easing.standard]);
+  }, [
+    labelOpacity,
+    loading,
+    motion.duration.fast,
+    reduceMotion,
+    spinnerOpacity,
+    success,
+    successOpacity,
+    theme.motion.easing.standard,
+  ]);
 
   const labelColor =
     variant === 'primary'
@@ -92,13 +178,16 @@ export function ButtonBase({
 
   const labelStyle = useAnimatedStyle(() => ({
     opacity: labelOpacity.value,
+    transform: [{ translateY: interpolate(labelOpacity.value, [0, 1], [-6, 0]) }],
   }));
   const spinnerStyle = useAnimatedStyle(() => ({
     opacity: spinnerOpacity.value,
+    transform: [{ scale: interpolate(spinnerOpacity.value, [0, 1], [0.6, 1]) }],
     position: 'absolute' as const,
   }));
   const successStyle = useAnimatedStyle(() => ({
     opacity: successOpacity.value,
+    transform: [{ scale: interpolate(successOpacity.value, [0, 1], [0.6, 1]) }],
     position: 'absolute' as const,
   }));
 
@@ -120,7 +209,7 @@ export function ButtonBase({
             ? (colors.glassFillStrong as string)
             : variant === 'ghost'
               ? 'transparent'
-              : disabled
+              : disabled && !success
                 ? (colors.accentDisabled as string)
                 : tone === 'danger'
                   ? (colors.dangerSolid as string)
@@ -131,7 +220,7 @@ export function ButtonBase({
         overflow: 'hidden',
       }}
     >
-      {variant === 'primary' && !disabled ? (
+      {variant === 'primary' && (!disabled || success) ? (
         <LinearGradient
           colors={[colors.accentGradientTop as string, colors.accentGradientBottom as string]}
           style={StyleSheet.absoluteFill}
@@ -141,7 +230,7 @@ export function ButtonBase({
         <ActivityIndicator color={labelColor} />
       </Animated.View>
       <Animated.View style={successStyle} pointerEvents="none">
-        <Ionicons name="checkmark" size={s.icon + 4} color={labelColor} />
+        {success ? <DrawCheck color={labelColor} size={s.icon + 8} play={success} /> : null}
       </Animated.View>
       <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, labelStyle]}>
         {!loading && !success && icon ? <Ionicons name={icon} size={s.icon} color={labelColor} /> : null}
@@ -160,6 +249,7 @@ export function ButtonBase({
       haptic={hp === 'none' ? 'none' : hp}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       testID={undefined}
       style={style}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ThemeProvider as UIThemeProvider, useTheme as useUITheme } from '@isangha/ui';
+import { safeGetItem, safeSetItem } from './safeStorage';
 import type { ColorScheme, ThemeContextValue, ThemeMode } from '@isangha/ui';
 
 export type { ThemeMode, ColorScheme, ThemeContextValue };
@@ -12,15 +12,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((v) => {
-      if (v === 'light' || v === 'dark' || v === 'system') setModeState(v);
-      setReady(true);
-    });
+    let alive = true;
+    safeGetItem(STORAGE_KEY)
+      .then((v) => {
+        if (!alive) return;
+        if (v === 'light' || v === 'dark' || v === 'system') setModeState(v);
+      })
+      .finally(() => {
+        if (alive) setReady(true);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const setMode = (m: ThemeMode) => {
     setModeState(m);
-    void AsyncStorage.setItem(STORAGE_KEY, m);
+    void safeSetItem(STORAGE_KEY, m);
   };
 
   return (

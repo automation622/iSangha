@@ -12,8 +12,7 @@ import { Text } from './Text';
 import { haptic } from '../haptics';
 import { useTheme } from '../theme';
 
-const RATING_SPRING = { damping: 16, stiffness: 280 };
-const LABEL_MS = 160;
+const LABEL_MS = 120;
 
 const VALUE_HINTS: Record<number, string> = {
   0: 'Not yet',
@@ -55,7 +54,7 @@ function RatingDot({
   reduceMotion: boolean;
   onPress: () => void;
 }) {
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, motion } = useTheme();
   const scale = useSharedValue(isSel ? 1.08 : 1);
 
   useEffect(() => {
@@ -63,8 +62,8 @@ function RatingDot({
       scale.value = isSel ? 1.04 : 1;
       return;
     }
-    scale.value = withSpring(isSel ? 1.08 : 1, RATING_SPRING);
-  }, [isSel, reduceMotion, scale]);
+    scale.value = withSpring(isSel ? 1.08 : 1, motion.spring.bouncy);
+  }, [isSel, motion.spring.bouncy, reduceMotion, scale]);
 
   const dotStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

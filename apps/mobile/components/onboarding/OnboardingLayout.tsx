@@ -35,8 +35,15 @@ export function OnboardingLayout({
   const centered = !!art;
 
   return (
-    <Screen header="none" background="onboarding" keyboardAware scroll={false} showSos={false} contentInsets={false}>
-      <OnboardingScreenInset>
+    <Screen
+      header="none"
+      background="onboarding"
+      keyboardAware
+      contentInsets={false}
+      contentStyle={{ flexGrow: 1 }}
+      showSos={false}
+    >
+      <OnboardingScreenInset scrollMode>
         <OnboardingTopBar
           left={
             back ? (
@@ -51,11 +58,16 @@ export function OnboardingLayout({
           right={topRight}
         />
 
+        {/* Splits spare height above and below the title + card so short screens
+            stay balanced instead of collecting all the gap at the bottom. */}
+        <View style={{ flexGrow: 1, minHeight: 0 }} />
+
         <View
           style={{
             gap: ONBOARDING_TITLE_BLOCK_GAP,
             alignItems: centered ? 'center' : undefined,
             marginBottom: ONBOARDING_SECTION_GAP,
+            flexShrink: 0,
           }}
         >
           {art ? <View style={{ marginBottom: 4 }}>{art}</View> : null}
@@ -74,9 +86,12 @@ export function OnboardingLayout({
           ) : null}
         </View>
 
-        <GlassCard>{children}</GlassCard>
+        <GlassCard style={{ flexShrink: 0 }}>{children}</GlassCard>
 
-        {footer ? <View style={{ paddingTop: 16, gap: 12 }}>{footer}</View> : null}
+        {/* Absorbs spare height on tall phones and keeps the footer above the fold. */}
+        <View style={{ flexGrow: 1, minHeight: 16 }} />
+
+        {footer ? <View style={{ paddingTop: 16, gap: 12, flexShrink: 0 }}>{footer}</View> : null}
       </OnboardingScreenInset>
     </Screen>
   );

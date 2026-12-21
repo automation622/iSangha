@@ -22,7 +22,7 @@
     "@isangha/design-tokens": "workspace:*",
     "@isangha/shared": "workspace:*",
     "@isangha/ui": "workspace:*",
-    "@react-native-async-storage/async-storage": "^3.1.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native/normalize-colors": "^0.88.1",
     "debug": "^4.4.3",
     "expo": "~58.1.0",

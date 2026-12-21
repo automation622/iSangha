@@ -1,15 +1,31 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { LinearTransition, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import Animated, {
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
 export function FaqItem({ question, answer }: { question: string; answer: string }) {
-  const { colors } = useTheme();
+  const { colors, motion, reduceMotion } = useTheme();
   const [open, setOpen] = useState(false);
+  const rotation = useSharedValue(0);
+
+  useEffect(() => {
+    rotation.value = reduceMotion
+      ? open
+        ? 1
+        : 0
+      : withTiming(open ? 1 : 0, { duration: motion.duration.fast });
+  }, [motion.duration.fast, open, reduceMotion, rotation]);
+
   const chevron = useAnimatedStyle(() => ({
-    transform: [{ rotate: withTiming(open ? '180deg' : '0deg', { duration: 200 }) }],
+    transform: [{ rotate: `${rotation.value * 180}deg` }],
   }));
 
   return (
@@ -18,7 +34,7 @@ export function FaqItem({ question, answer }: { question: string; answer: string
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
     >
-      <Animated.View layout={LinearTransition.duration(200)}>
+      <Animated.View layout={LinearTransition.duration(motion.duration.fast)}>
         <View style={{ paddingVertical: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text variant="bodyStrong" style={{ flex: 1 }}>

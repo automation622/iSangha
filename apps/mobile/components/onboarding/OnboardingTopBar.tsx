@@ -17,6 +17,7 @@ export function OnboardingTopBar({
         justifyContent: 'space-between',
         height: ONBOARDING_TOP_BAR_HEIGHT,
         width: '100%',
+        flexShrink: 0,
       }}
     >
       <View style={{ flex: 1, alignItems: 'flex-start', justifyContent: 'center' }}>{left}</View>

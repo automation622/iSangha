@@ -16,7 +16,6 @@ import { useTheme } from '../../lib/theme';
 
 export type CoachVoiceOrbState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
-const VOICE_SPRING = { damping: 22, stiffness: 140, mass: 1 };
 const IDLE_BREATH_MS = 4000;
 
 export interface BreathingOrbProps {
@@ -79,7 +78,7 @@ export interface CoachVoiceOrbProps {
 
 /** AI coach voice orb — calm state machine with Android / reduced-motion fallbacks. */
 export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
-  const { colors, reduceMotion } = useTheme();
+  const { colors, motion, reduceMotion } = useTheme();
   const scale = useSharedValue(1);
   const ringScale = useSharedValue(1);
   const ringOpacity = useSharedValue(0.45);
@@ -91,9 +90,9 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   useEffect(() => {
     scale.value = withSpring(
       state === 'listening' ? 1.06 : state === 'speaking' ? 1.04 : state === 'thinking' ? 0.98 : 1,
-      VOICE_SPRING,
+      motion.spring.gentle,
     );
-  }, [scale, state]);
+  }, [motion.spring.gentle, scale, state]);
 
   useEffect(() => {
     if (calm) {
@@ -116,8 +115,10 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
       pulseOpacity.value = 0.5;
       return;
     }
-    ringScale.value = withSpring(state === 'speaking' ? 1.08 : 1.02, VOICE_SPRING);
-    ringOpacity.value = withTiming(state === 'thinking' ? 0.25 : 0.5, { duration: 200 });
+    ringScale.value = withSpring(state === 'speaking' ? 1.08 : 1.02, motion.spring.gentle);
+    ringOpacity.value = withTiming(state === 'thinking' ? 0.25 : 0.5, {
+      duration: motion.duration.fast,
+    });
     if (state === 'speaking' || state === 'listening') {
       pulseOpacity.value = withRepeat(
         withSequence(

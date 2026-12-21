@@ -1,18 +1,44 @@
 import React, { useEffect } from 'react';
 import { type ViewProps } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { staggerDelay } from '../../lib/motion';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
+import { stagger, staggerDelay } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
 
+/**
+ * Entrance for a list or form item: fade + 8px rise on the canonical spring,
+ * 40ms stagger capped at 6.
+ *
+ * Deliberately not a layout animation (`entering=`): those take the item out of
+ * flow on web, which collapses cards and overlaps absolutely positioned art.
+ * This animates only opacity and transform, so layout is stable everywhere.
+ */
 export function StaggeredFadeIn({
   index,
   children,
+  style,
   ...rest
 }: ViewProps & { index: number; children: React.ReactNode }) {
-  const { reduceMotion } = useTheme();
-  if (reduceMotion) return <Animated.View {...rest}>{children}</Animated.View>;
+  const { motion, reduceMotion } = useTheme();
+  const progress = useSharedValue(reduceMotion ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = reduceMotion
+      ? 1
+      : withDelay(staggerDelay(index, false), withSpring(1, motion.spring.snappy));
+  }, [index, motion.spring.snappy, progress, reduceMotion]);
+
+  const anim = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * stagger.translateY }],
+  }));
+
   return (
-    <Animated.View entering={FadeInDown.delay(staggerDelay(index, false)).springify()} {...rest}>
+    <Animated.View style={[style, anim]} {...rest}>
       {children}
     </Animated.View>
   );

@@ -16,7 +16,6 @@ import { GhostButton, PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { useApp } from '../../lib/AppContext';
 
-const PILL_SPRING = { damping: 24, stiffness: 220, mass: 0.9 };
 const LIVE_PULSE_MS = 1600;
 
 function LivePulseDot({ reduceMotion }: { reduceMotion: boolean }) {
@@ -92,7 +91,7 @@ function LivePulseDot({ reduceMotion }: { reduceMotion: boolean }) {
 export function LiveRoomPill() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, radius, scheme, reduceMotion, glassMode } = useTheme();
+  const { colors, radius, scheme, reduceMotion, glassMode, motion } = useTheme();
   const { activeCallRoom, activeCallSessionId, endCall } = useApp();
   const [expanded, setExpanded] = useState(false);
 
@@ -105,7 +104,9 @@ export function LiveRoomPill() {
 
   const layoutTransition = reduceMotion
     ? undefined
-    : LinearTransition.springify().damping(PILL_SPRING.damping).stiffness(PILL_SPRING.stiffness);
+    : LinearTransition.springify()
+        .damping(motion.spring.sheet.damping)
+        .stiffness(motion.spring.sheet.stiffness);
 
   const goToCall = () => {
     router.push(`/rooms/call?roomId=${activeCallRoom.id}`);

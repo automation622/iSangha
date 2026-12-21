@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { safeGetItem, safeRemoveItem, safeSetItem } from './safeStorage';
 import type { FeedComment, FeedPost, Room } from './seed';
 import type { ChatMessage, Connection, KarmaLedgerEntry, KarmaRating } from '@isangha/shared';
 
@@ -58,7 +58,7 @@ const defaultSnapshot: MockSessionSnapshot = {
 
 export async function loadMockSession(): Promise<MockSessionSnapshot> {
   try {
-    const raw = await AsyncStorage.getItem(KEY);
+    const raw = await safeGetItem(KEY);
     if (!raw) return defaultSnapshot;
     const parsed = JSON.parse(raw) as MockSessionSnapshot;
     const merged = { ...defaultSnapshot, ...parsed };
@@ -70,9 +70,9 @@ export async function loadMockSession(): Promise<MockSessionSnapshot> {
 }
 
 export async function saveMockSession(snapshot: MockSessionSnapshot): Promise<void> {
-  await AsyncStorage.setItem(KEY, JSON.stringify(snapshot));
+  await safeSetItem(KEY, JSON.stringify(snapshot));
 }
 
 export async function clearMockSession(): Promise<void> {
-  await AsyncStorage.removeItem(KEY);
+  await safeRemoveItem(KEY);
 }
