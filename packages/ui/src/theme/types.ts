@@ -1,7 +1,8 @@
 import type { Ionicons } from '@expo/vector-icons';
 
 export type ColorScheme = 'light' | 'dark';
-export type ThemeMode = 'system' | 'light' | 'dark';
+/** auto = dynamic dawn/dusk by local time (dawn/day light, dusk/night dark). */
+export type ThemeMode = 'auto' | 'system' | 'light' | 'dark';
 export type GlassMode = 'blur' | 'solid';
 export type TypeVariant =
   | 'display'

@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { cinematic, cinematicAt, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
 import {
   GhostButton,
   GlassCard,
@@ -13,6 +16,8 @@ import { Screen } from '../../components/Screen';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { SosSheet } from '../../components/SosSheet';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { CinematicError, CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
+import { SkeletonCard } from '@isangha/ui';
 import { DemoMenuSheet } from '../../components/shell/DemoMenuSheet';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
@@ -21,12 +26,16 @@ import { AnimatedChatComposer } from '../../components/chat/AnimatedChatComposer
 import { ChatMessageBubble } from '../../components/chat/ChatMessageBubble';
 import { TypingIndicator } from '../../components/chat/TypingIndicator';
 import { CoachVoiceOrb, type CoachVoiceOrbState } from '../../components/motion/BreathingOrb';
+import { aiCoach, type DailyPractice, type ReflectionInsight } from '../../lib/aiCoach';
+import { PrimaryButton } from '@isangha/ui';
+import { RitualCoachCard } from '../../components/wow/WowCards';
 
-const MOOD_OPTIONS: { value: MoodValue; label: string }[] = [
-  { value: 'low', label: 'Low' },
-  { value: 'okay', label: 'Okay' },
-  { value: 'good', label: 'Good' },
+const MOOD_OPTIONS: { value: MoodValue; label: string; icon: 'cloud-outline'|'partly-sunny-outline'|'sunny-outline' }[] = [
+  { value: 'low', label: 'Low', icon: 'cloud-outline' },
+  { value: 'okay', label: 'Okay', icon: 'partly-sunny-outline' },
+  { value: 'good', label: 'Good', icon: 'sunny-outline' },
 ];
+const PROMPTS = ['I feel anxious','Help me sleep','2-minute calm','Gratitude practice'];
 
 const TYPING_MS = 140 * 3;
 
@@ -34,7 +43,7 @@ export default function CoachTab() {
   const router = useRouter();
   const toast = useToast();
   const { colors, radius } = useTheme();
-  const { hydrated, moodCheckIns, coachMessages, logMood, sendCoachMessage } = useApp();
+  const { hydrated, moodCheckIns, coachMessages, logMood, sendCoachMessage, displayName, practiceStreak, completedPracticeDays, completedLessons, karmaBalance } = useApp();
 
   const [draft, setDraft] = useState('');
   const [sosOpen, setSosOpen] = useState(false);
@@ -42,6 +51,10 @@ export default function CoachTab() {
   const [coachTyping, setCoachTyping] = useState(false);
   const [voiceState, setVoiceState] = useState<CoachVoiceOrbState>('idle');
   const [speakingPulse, setSpeakingPulse] = useState(false);
+  const [daily, setDaily] = useState<DailyPractice | null>(null);
+  const [insight, setInsight] = useState<ReflectionInsight | null>(null);
+  const [coachCards, setCoachCards] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [coachRetry, setCoachRetry] = useState(0);
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const todayMood = useMemo(() => {
@@ -50,6 +63,31 @@ export default function CoachTab() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return todays[0]?.mood ?? null;
   }, [moodCheckIns, todayKey]);
+
+  useEffect(() => {
+    let live = true;
+    const ctx = {
+      displayName,
+      mood: todayMood,
+      practiceStreak,
+      completedPracticeDays: completedPracticeDays.size,
+      completedLessons: completedLessons.size,
+      karmaBalance,
+      recentMessages: coachMessages.map((m) => ({ role: m.role, body: m.body })),
+    };
+    setCoachCards((prev) => (prev === 'ready' ? prev : 'loading'));
+    Promise.all([aiCoach.dailyPractice(ctx), aiCoach.reflectionInsight(ctx)])
+      .then(([d, i]) => {
+        if (!live) return;
+        setDaily(d);
+        setInsight(i);
+        setCoachCards('ready');
+      })
+      .catch(() => {
+        if (live) setCoachCards('error');
+      });
+    return () => { live = false; };
+  }, [coachMessages, coachRetry, completedLessons.size, completedPracticeDays.size, displayName, karmaBalance, practiceStreak, todayMood]);
 
   const sortedMessages = useMemo(
     () => coachMessages.slice().sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -101,16 +139,38 @@ export default function CoachTab() {
     });
   };
 
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [];
+    },
+    [],
+  );
+
+  // Speaking lasts as long as the reply would take to say: ~45ms per
+  // character of the latest coach message, clamped to a calm range.
+  useEffect(() => {
+    if (!speakingPulse) return;
+    const latestCoach = [...sortedMessages].reverse().find((m) => m.role === 'coach');
+    const chars = latestCoach?.body.length ?? 0;
+    const speakingMs = Math.min(6000, Math.max(1200, chars * 45));
+    const t = setTimeout(() => setSpeakingPulse(false), speakingMs);
+    timersRef.current.push(t);
+    return () => clearTimeout(t);
+  }, [sortedMessages, speakingPulse]);
+
   const send = () => {
     const result = sendCoachMessage(draft);
     setDraft('');
     setCoachTyping(true);
     setSpeakingPulse(false);
-    setTimeout(() => {
+    const t = setTimeout(() => {
       setCoachTyping(false);
       setSpeakingPulse(true);
-      setTimeout(() => setSpeakingPulse(false), 900);
     }, TYPING_MS);
+    timersRef.current.push(t);
     if (result.crisis) setSosOpen(true);
   };
 
@@ -118,7 +178,19 @@ export default function CoachTab() {
     <>
       <Screen
         title="Coach"
-        subtitle="A quiet companion for your day"
+        hero={
+          <CinematicHero
+            image={cinematic.soundHealing}
+            eyebrow="A quiet companion for your day"
+            title="Together in wisdom"
+            height={TAB_HERO_HEIGHT}
+            align="center"
+          >
+            <View accessible accessibilityLabel={`Coach voice, ${voiceState}`}>
+              <CoachVoiceOrb size={112} state={voiceState} />
+            </View>
+          </CinematicHero>
+        }
         showTabs
         keyboardAware
         headerLeft={
@@ -128,9 +200,7 @@ export default function CoachTab() {
           <AnimatedChatComposer value={draft} onChangeText={setDraft} onSend={send} />
         }
       >
-        <View style={{ alignItems: 'center', paddingVertical: 8 }} accessibilityLabel="Coach voice">
-          <CoachVoiceOrb size={120} state={voiceState} />
-        </View>
+        <RitualCoachCard index={0} onUsePrompt={(prompt) => setDraft(prompt)} />
 
         <GlassCard>
           <Text variant="headline">How are you today?</Text>
@@ -166,6 +236,7 @@ export default function CoachTab() {
                       paddingHorizontal: 8,
                     }}
                   >
+                    <Ionicons name={opt.icon} size={22} color={selected ? (colors.textAccent as string) : (colors.textSecondary as string)} style={{ marginBottom: 6 }} />
                     <Text
                       variant="title3"
                       style={{ color: selected ? (colors.textAccent as string) : (colors.text as string) }}
@@ -179,6 +250,52 @@ export default function CoachTab() {
           </View>
         </GlassCard>
 
+        {coachCards === 'loading' && !daily ? (
+          <View accessible accessibilityLabel="Loading today's practice" accessibilityState={{ busy: true }}>
+            <SkeletonCard />
+          </View>
+        ) : null}
+
+        {coachCards === 'error' ? (
+          <CinematicError
+            title="Coach cards could not load"
+            body="Your check-in and messages still work. Try loading today's practice again."
+            onRetry={() => setCoachRetry((n) => n + 1)}
+          />
+        ) : null}
+
+        {daily ? (
+          <GlassCard padding={0} radius="xl">
+            <View style={{ height: 104, backgroundColor: '#0F1E4B' }} accessible={false}>
+              <Image source={cinematicAt('breathing', 1)} resizeMode="cover" style={{ width:'100%', height:'100%' }} />
+              <LinearGradient colors={[...NAVY_SCRIM]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
+              <View style={{position:'absolute',left:16,bottom:12,right:16}}>
+                <Text variant="overline" tone="immersiveTertiary">Today's practice · AI coach</Text>
+              </View>
+            </View>
+            <View style={{ padding: 16 }}>
+            <Text variant="overline" tone="accent">For you, today</Text>
+            <Text variant="title3" style={{ marginTop: 8 }}>{daily.title} · {daily.minutes} min</Text>
+            <Text variant="callout" tone="secondary" style={{ marginTop: 4, marginBottom: 12 }}>{daily.guidance}</Text>
+            <PrimaryButton title="Begin" onPress={() => router.push(daily.route as never)} />
+            </View>
+          </GlassCard>
+        ) : null}
+
+        {insight ? (
+          <GlassCard>
+            <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
+              <View style={{width:56,height:56,borderRadius:16,overflow:'hidden',backgroundColor:'#0F1E4B'}} accessible={false}>
+                <Image source={cinematic.journalTea} resizeMode="cover" style={{width:'100%',height:'100%'}} />
+              </View>
+              <Text variant="overline" tone="accent">Reflection</Text>
+            </View>
+            <Text variant="title3" style={{ marginTop: 8 }}>{insight.headline}</Text>
+            <Text variant="callout" tone="secondary" style={{ marginTop: 4 }}>{insight.body}</Text>
+            <Text variant="callout" style={{ marginTop: 8 }}>{insight.nextStep}</Text>
+          </GlassCard>
+        ) : null}
+
         <View style={{ marginTop: 8, marginBottom: 4 }}>
           <GhostButton
             title="What Coach remembers"
@@ -188,8 +305,20 @@ export default function CoachTab() {
           />
         </View>
 
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+          {PROMPTS.map((prompt) => (
+            <PressableScale key={prompt} onPress={() => setDraft(prompt)} haptic="selection" scaleTo={0.96} accessibilityRole="button" accessibilityLabel={prompt}>
+              <View style={{ paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, backgroundColor: colors.glassFillStrong as string, borderWidth: 1, borderColor: colors.glassBorder as string, ...PIXEL.navyShadowSoft }}>
+                <Text variant="footnote">{prompt}</Text>
+              </View>
+            </PressableScale>
+          ))}
+        </ScrollView>
+
         {!hydrated ? (
-          <View style={{ minHeight: 120 }} accessibilityLabel="Loading coach" />
+          <View accessible accessibilityLabel="Loading coach" accessibilityState={{ busy: true }}>
+            <SkeletonCard withAvatar />
+          </View>
         ) : visibleMessages.length === 0 && !coachTyping ? (
           <EmptyState
             illustration="coach"

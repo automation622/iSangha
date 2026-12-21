@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   View,
   type PressableProps,
@@ -56,7 +57,7 @@ const CHECK_LENGTH = 24;
 /** Checkmark that draws itself, with a soft halo, on success. */
 function DrawCheck({ color, size, play }: { color: string; size: number; play: boolean }) {
   const { reduceMotion } = useTheme();
-  const draw = useSharedValue(play ? 1 : 0);
+  const draw = useSharedValue(0);
   const halo = useSharedValue(0);
 
   React.useEffect(() => {
@@ -70,6 +71,8 @@ function DrawCheck({ color, size, play }: { color: string; size: number; play: b
       halo.value = 0;
       return;
     }
+    draw.value = 0;
+    halo.value = 0.001; // first frame: halo present at start, not after a tick
     draw.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) });
     halo.value = withSequence(
       withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }),
@@ -203,7 +206,7 @@ export function ButtonBase({
         flexDirection: 'row',
         gap: 8,
         borderRadius: theme.radius.pill,
-        opacity: disabled ? 0.85 : 1,
+        opacity: 1,
         backgroundColor:
           variant === 'secondary'
             ? (colors.glassFillStrong as string)
@@ -216,21 +219,32 @@ export function ButtonBase({
                   : undefined,
         borderWidth: variant === 'secondary' ? 1 : 0,
         borderColor: tone === 'danger' ? (colors.sosBorder as string) : (colors.accentBorder as string),
-        boxShadow: variant === 'primary' && !disabled ? (theme.elevation.glow as unknown as string) : undefined,
-        overflow: 'hidden',
+        boxShadow:
+          Platform.OS === 'web' && variant === 'primary' && !disabled
+            ? (theme.elevation.glow as unknown as string)
+            : undefined,
+        ...(Platform.OS !== 'web' && variant === 'primary' && !disabled
+          ? {
+              shadowColor: colors.accent as string,
+              shadowOpacity: 0.35,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 6,
+            }
+          : null),
       }}
     >
       {variant === 'primary' && (!disabled || success) ? (
         <LinearGradient
           colors={[colors.accentGradientTop as string, colors.accentGradientBottom as string]}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, { borderRadius: theme.radius.pill }]}
         />
       ) : null}
       <Animated.View style={spinnerStyle} pointerEvents="none">
         <ActivityIndicator color={labelColor} />
       </Animated.View>
       <Animated.View style={successStyle} pointerEvents="none">
-        {success ? <DrawCheck color={labelColor} size={s.icon + 8} play={success} /> : null}
+        <DrawCheck color={labelColor} size={s.icon + 8} play={!!success} />
       </Animated.View>
       <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, labelStyle]}>
         {!loading && !success && icon ? <Ionicons name={icon} size={s.icon} color={labelColor} /> : null}

@@ -1,6 +1,6 @@
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSurface, IconButton, Text } from '@isangha/ui';
+import { IconButton, Text } from '@isangha/ui';
 import { SosButton } from '../SosButton';
 import { NAV_BAR_HEIGHT } from './layout';
 
@@ -42,14 +42,7 @@ export function ScreenHeader({
       }}
       pointerEvents="box-none"
     >
-      <GlassSurface
-        level="chrome"
-        blur="chrome"
-        radius={0}
-        elevation="e0"
-        padding={0}
-        style={{ flex: 1, opacity: chromeOpacity ?? 1 }}
-      >
+      <View style={{ flex: 1, opacity: chromeOpacity ?? 1 }}>
         <View
           style={{
             flex: 1,
@@ -58,27 +51,29 @@ export function ScreenHeader({
             alignItems: 'center',
             paddingLeft: padX,
             paddingRight: padX,
-            gap: 8,
+            gap: 6,
           }}
         >
           {showBack ? (
-            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={40} variant="glass" />
+            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={32} variant="glass" />
           ) : (
             headerLeft
           )}
           <View style={{ flex: 1, alignItems: 'center', opacity: compactTitleOpacity ?? 1 }}>
             {title ? (
-              <Text variant="headline" numberOfLines={1}>
-                {title}
-              </Text>
+              <View style={{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999, backgroundColor: 'rgba(247,249,255,0.72)', borderWidth: 0.5, borderColor: 'rgba(48,93,199,0.10)', shadowColor: '#0F1E4B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }}>
+                <Text variant="headline" numberOfLines={1} style={{ fontSize: 15, lineHeight: 19 }}>
+                  {title}
+                </Text>
+              </View>
             ) : null}
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             {headerRight}
             {showSos ? <SosButton sessionId={sessionId} testID="sos-button" /> : null}
           </View>
         </View>
-      </GlassSurface>
+      </View>
     </View>
   );
 }

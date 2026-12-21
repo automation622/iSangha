@@ -7,10 +7,10 @@ import Animated, {
   LinearTransition,
   runOnJS,
   useAnimatedStyle,
+  withSequence,
   useSharedValue,
   withSpring,
   withTiming,
-  ZoomIn,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './Glass';
@@ -18,8 +18,6 @@ import { Chip } from './Chip';
 import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
 import { useTheme } from '../theme';
-
-const SHEET_SPRING = { damping: 24, stiffness: 220, mass: 1 };
 
 export interface BottomSheetProps {
   visible: boolean;
@@ -81,6 +79,36 @@ export function BottomSheet({
   const translateY = useSharedValue(frame.height);
   const dragY = useSharedValue(0);
   const scrimOpacity = useSharedValue(0);
+  const badgeScale = useSharedValue(1);
+  const badgeOpacity = useSharedValue(1);
+  const [displayedCount, setDisplayedCount] = useState(resultCount);
+  const prevCount = React.useRef(resultCount);
+
+  // Result badge: pop in place (no remount) + 120ms count crossfade.
+  useEffect(() => {
+    if (resultCount === prevCount.current) return;
+    const firstCount = prevCount.current == null;
+    prevCount.current = resultCount;
+    if (reduceMotion || firstCount) {
+      setDisplayedCount(resultCount);
+      return;
+    }
+    badgeScale.value = withSequence(
+      withSpring(1.25, motion.spring.bouncy),
+      withSpring(1, motion.spring.bouncy),
+    );
+    badgeOpacity.value = withTiming(0, { duration: 60 });
+    const t = setTimeout(() => {
+      setDisplayedCount(resultCount);
+      badgeOpacity.value = withTiming(1, { duration: 60 });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [badgeOpacity, badgeScale, motion.spring.bouncy, reduceMotion, resultCount]);
+
+  const badgeStyle = useAnimatedStyle(() => ({
+    opacity: badgeOpacity.value,
+    transform: [{ scale: badgeScale.value }],
+  }));
 
   const closeSheet = useCallback(() => {
     onClose();
@@ -111,7 +139,7 @@ export function BottomSheet({
       scrimOpacity.value = withTiming(0, { duration: motion.duration.fast });
       return;
     }
-    translateY.value = reduceMotion ? 0 : withSpring(0, SHEET_SPRING);
+    translateY.value = reduceMotion ? 0 : withSpring(0, motion.spring.sheet);
     scrimOpacity.value = withTiming(1, { duration: motion.duration.base });
     dragY.value = 0;
   }, [dragY, frame.height, motion.duration.base, motion.duration.fast, reduceMotion, scrimOpacity, translateY, visible]);
@@ -119,7 +147,14 @@ export function BottomSheet({
   const pan = Gesture.Pan()
     .enabled(draggable && dismissible)
     .onUpdate((e) => {
-      dragY.value = Math.max(0, e.translationY);
+      // Rubber-band beyond bounds: above the top detent, and past the
+      // lowest detent / dismiss travel, drag follows at 0.35x.
+      const snapOffsets = sortedSnaps.map((snap) => Math.max(0, (sheetHeight || snap) - snap));
+      const maxDrag = snapOffsets.length > 1 ? Math.max(...snapOffsets) + 120 : 240;
+      const t = e.translationY;
+      if (t < 0) dragY.value = t * 0.35;
+      else if (t > maxDrag) dragY.value = maxDrag + (t - maxDrag) * 0.35;
+      else dragY.value = t;
     })
     .onEnd((e) => {
       if (reduceMotion) {
@@ -131,10 +166,12 @@ export function BottomSheet({
         runOnJS(closeSheet)();
         return;
       }
+      // Velocity-projected snap target: where the sheet would land.
+      const projected = translateY.value + dragY.value + e.velocityY * 0.12;
       translateY.value = translateY.value + dragY.value;
       dragY.value = 0;
       if (sortedSnaps.length > 1) {
-        const lifted = translateY.value;
+        const lifted = projected;
         const snapOffsets = sortedSnaps.map((snap) => Math.max(0, (sheetHeight || snap) - snap));
         let best = 0;
         let bestDist = Infinity;
@@ -145,9 +182,9 @@ export function BottomSheet({
             best = offset;
           }
         }
-        translateY.value = withSpring(best, SHEET_SPRING);
+        translateY.value = withSpring(best, motion.spring.sheet);
       } else {
-        translateY.value = withSpring(0, SHEET_SPRING);
+        translateY.value = withSpring(0, motion.spring.sheet);
       }
     });
 
@@ -168,7 +205,9 @@ export function BottomSheet({
 
   const chipLayout = reduceMotion
     ? undefined
-    : LinearTransition.springify().damping(SHEET_SPRING.damping).stiffness(SHEET_SPRING.stiffness);
+    : LinearTransition.springify()
+        .damping(motion.spring.sheet.damping)
+        .stiffness(motion.spring.sheet.stiffness);
 
   return (
     <Modal
@@ -253,22 +292,23 @@ export function BottomSheet({
                     </View>
                     {resultCount != null ? (
                       <Animated.View
-                        key={String(resultCount)}
-                        entering={reduceMotion ? undefined : ZoomIn.duration(motion.duration.fast).springify()}
                         layout={chipLayout}
-                        style={{
-                          minWidth: 36,
-                          paddingHorizontal: 10,
-                          paddingVertical: 6,
-                          borderRadius: radius.pill,
-                          backgroundColor: colors.accent as string,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
+                        style={[
+                          {
+                            minWidth: 36,
+                            paddingHorizontal: 10,
+                            paddingVertical: 6,
+                            borderRadius: radius.pill,
+                            backgroundColor: colors.accent as string,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          },
+                          badgeStyle,
+                        ]}
                         accessibilityLabel={`${resultCount} results`}
                       >
-                        <Text variant="caption" style={{ color: colors.textOnAccent as string }}>
-                          {resultCount}
+                        <Text variant="caption" tabular style={{ color: colors.textOnAccent as string }}>
+                          {displayedCount}
                         </Text>
                       </Animated.View>
                     ) : null}
@@ -298,12 +338,12 @@ export function AnimatedFilterChips({
   onToggle,
   accessibilityLabel = 'Filters',
 }: AnimatedFilterChipsProps) {
-  const { reduceMotion } = useTheme();
+  const { motion, reduceMotion } = useTheme();
   const chipLayout = reduceMotion
     ? undefined
     : LinearTransition.springify()
-        .damping(SHEET_SPRING.damping)
-        .stiffness(SHEET_SPRING.stiffness);
+        .damping(motion.spring.sheet.damping)
+        .stiffness(motion.spring.sheet.stiffness);
 
   return (
     <Animated.View

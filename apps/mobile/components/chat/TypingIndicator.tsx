@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
   useAnimatedStyle,
@@ -12,12 +13,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 
-const STAGGER_MS = 140;
-const CYCLE_MS = 1200;
+const STAGGER_MS = 120;
+const WAVE_MS = 420;
 
 function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boolean }) {
   const { colors } = useTheme();
   const o = useSharedValue(reduceMotion ? 1 : 0.35);
+  const y = useSharedValue(0);
 
   useEffect(() => {
     if (reduceMotion) {
@@ -28,16 +30,31 @@ function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boole
       index * STAGGER_MS,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: STAGGER_MS, easing: Easing.out(Easing.quad) }),
-          withTiming(0.35, { duration: STAGGER_MS, easing: Easing.in(Easing.quad) }),
+          withTiming(1, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
+          withTiming(0.35, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
         ),
         -1,
         false,
       ),
     );
-  }, [index, o, reduceMotion]);
+    y.value = withDelay(
+      index * STAGGER_MS,
+      withRepeat(
+        withSequence(
+          withTiming(-3, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
+        ),
+        -1,
+        false,
+      ),
+    );
+    return () => {
+      cancelAnimation(o);
+      cancelAnimation(y);
+    };
+  }, [index, o, reduceMotion, y]);
 
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  const style = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: y.value }] }));
 
   return (
     <Animated.View

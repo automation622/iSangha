@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo } from 'react';
 import { Modal, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { GlassCard, GlowOrb, Text, useFrame } from '@isangha/ui';
+import { GlassCard, Text, useFrame } from '@isangha/ui';
+import { LotusBloom } from './LotusBloom';
 import { useTheme } from '../../lib/theme';
 
 type Props = {
@@ -30,7 +30,6 @@ export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Prop
 
   useEffect(() => {
     if (!visible) return;
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     const ms = reduceMotion ? 1800 : 2400;
     const t = setTimeout(onDismiss, ms);
     return () => clearTimeout(t);
@@ -70,7 +69,7 @@ export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Prop
                   />
                 ))
               : null}
-            <GlowOrb size={96} mode="idle" />
+            <LotusBloom size={128} celebrate playKey={visible ? 1 : 0} />
             <Text variant="title1" align="center">
               {title}
             </Text>

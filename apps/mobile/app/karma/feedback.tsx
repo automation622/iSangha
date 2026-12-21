@@ -1,6 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import {
   Banner,
@@ -29,6 +36,85 @@ import { useApp } from '../../lib/AppContext';
 import { firstName } from '../../lib/format';
 import { useTheme } from '../../lib/theme';
 import { defaultFeatureFlags } from '../../lib/featureFlags';
+
+
+function QuickReflectionChip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const { colors, radius, reduceMotion } = useTheme();
+  const progress = useSharedValue(selected ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = reduceMotion
+      ? selected
+        ? 1
+        : 0
+      : withTiming(selected ? 1 : 0, { duration: 160 });
+  }, [progress, reduceMotion, selected]);
+
+  const chipStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.separator as string, colors.accent as string],
+    ),
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.glassFillStrong as string, colors.accentSoft as string],
+    ),
+  }));
+
+  const labelStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.text as string, colors.textAccent as string],
+    ),
+  }));
+
+  return (
+    <PressableScale
+      onPress={onPress}
+      haptic="selection"
+      scaleTo={0.985}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+    >
+      <Animated.View
+        style={[
+          {
+            minHeight: 56,
+            paddingHorizontal: 18,
+            paddingVertical: 14,
+            borderRadius: radius.lg,
+            // Border width reserved at 1.5 in both states: no layout shift.
+            borderWidth: 1.5,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          chipStyle,
+        ]}
+      >
+        <Animated.Text
+          style={[
+            labelStyle,
+            { fontFamily: 'Barlow_600SemiBold', fontSize: 17, lineHeight: 22 },
+          ]}
+        >
+          {label}
+        </Animated.Text>
+      </Animated.View>
+    </PressableScale>
+  );
+}
 
 export default function KarmaFeedback() {
   const router = useRouter();
@@ -182,52 +268,25 @@ export default function KarmaFeedback() {
       ) : null}
 
       <View style={{ gap: 10 }}>
-        {QUICK_REFLECTION_VALUES.map((value, chipIndex) => {
-          const selected = quick === value;
-          return (
-            <Animated.View
-              key={value}
-              entering={
-                reduceMotion
-                  ? undefined
-                  : FadeInDown.delay(Math.min(chipIndex, 5) * 40)
-                      .duration(200)
-                      .springify()
-                      .damping(18)
-                      .stiffness(220)
-              }
-            >
-              <PressableScale
-                onPress={() => setQuick(value)}
-                haptic="selection"
-                scaleTo={0.985}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={QUICK_REFLECTION_LABELS[value]}
-              >
-                <View
-                  style={{
-                    minHeight: 56,
-                    paddingHorizontal: 18,
-                    paddingVertical: 14,
-                    borderRadius: radius.lg,
-                    borderWidth: selected ? 1.5 : 1,
-                    borderColor: selected ? (colors.accent as string) : (colors.separator as string),
-                    backgroundColor: selected
-                      ? (colors.accentSoft as string)
-                      : (colors.glassFillStrong as string),
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Text variant="headline" tone={selected ? 'accent' : 'primary'}>
-                    {QUICK_REFLECTION_LABELS[value]}
-                  </Text>
-                </View>
-              </PressableScale>
-            </Animated.View>
-          );
-        })}
+        {QUICK_REFLECTION_VALUES.map((value, chipIndex) => (
+          <Animated.View
+            key={value}
+            entering={
+              reduceMotion
+                ? undefined
+                : FadeInDown.delay(Math.min(chipIndex, 5) * 40)
+                    .springify()
+                    .damping(18)
+                    .stiffness(300)
+            }
+          >
+            <QuickReflectionChip
+              label={QUICK_REFLECTION_LABELS[value]}
+              selected={quick === value}
+              onPress={() => setQuick(value)}
+            />
+          </Animated.View>
+        ))}
       </View>
 
       {quick === 'concern' ? (
@@ -254,7 +313,7 @@ export default function KarmaFeedback() {
       ) : null}
 
       {showDetail ? (
-        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(160)}>
           <FeedbackRatings
             scores={scores}
             onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
@@ -265,7 +324,7 @@ export default function KarmaFeedback() {
       )}
 
       {showDetail && !legacyDetail ? (
-        <Pressable onPress={() => setShowDetail(false)} accessibilityRole="button">
+        <Pressable onPress={() => setShowDetail(false)} accessibilityRole="button" accessibilityLabel="Hide detail" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text variant="footnote" tone="tertiary" align="center">
             Hide detail
           </Text>

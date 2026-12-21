@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Checkbox, Divider, GhostButton, PrimaryButton, Text, TextField } from '@isangha/ui';
@@ -9,6 +15,55 @@ import { SocialButtons } from '../../components/onboarding/SocialButtons';
 import { contactError, isValidContact } from '../../components/onboarding/contactValidation';
 import { useApp } from '../../lib/AppContext';
 import { LegalFooterText } from '../../components/onboarding/LegalFooterText';
+import { useTheme } from '../../lib/theme';
+import { easeStandard } from '../../lib/motion';
+import { cinematic } from '../../lib/cinematic';
+import { LogoMark } from '../../components/brand/LogoMark';
+
+/**
+ * Continue CTA enable motion: the disabled and enabled buttons crossfade
+ * (160ms, token duration.fast) while the whole pill scales 0.98 -> 1 on
+ * the canonical bouncy spring, instead of the background snapping.
+ */
+function SignupCta({ valid, onPress }: { valid: boolean; onPress: () => void }) {
+  const { motion, reduceMotion } = useTheme();
+  const progress = useSharedValue(valid ? 1 : 0);
+  const scale = useSharedValue(valid ? 1 : 0.98);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      progress.value = valid ? 1 : 0;
+      scale.value = 1;
+      return;
+    }
+    progress.value = withTiming(valid ? 1 : 0, {
+      duration: motion.duration.fast,
+      easing: easeStandard,
+    });
+    scale.value = withSpring(valid ? 1 : 0.98, motion.spring.bouncy);
+  }, [motion.duration.fast, motion.spring.bouncy, progress, reduceMotion, scale, valid]);
+
+  const wrapStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+  const disabledStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
+  const enabledStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+
+  return (
+    <Animated.View style={wrapStyle}>
+      <Animated.View style={disabledStyle} pointerEvents="none" accessibilityElementsHidden>
+        <PrimaryButton title="Continue" size="lg" fullWidth disabled onPress={onPress} />
+      </Animated.View>
+      <Animated.View
+        style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, enabledStyle]}
+        pointerEvents={valid ? 'auto' : 'none'}
+        accessibilityElementsHidden={!valid}
+      >
+        <PrimaryButton title="Continue" size="lg" fullWidth disabled={!valid} onPress={onPress} />
+      </Animated.View>
+    </Animated.View>
+  );
+}
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -30,11 +85,16 @@ export default function SignupScreen() {
   return (
     <OnboardingLayout
       back
+      heroImage={cinematic.community}
+      heroHeight={272}
+      heroChips={['Free forever', 'Donation-based', 'All languages']}
+      eyebrow="iSangha · Together in Wisdom"
       title="Create your account"
-      subtitle="It takes less than a minute."
+      subtitle="It takes less than a minute. Free forever."
+      art={<LogoMark variant="onDark" size={48} />}
       footer={
         <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
             <Text variant="body">Already have an account?</Text>
             <GhostButton title="Sign in" size="sm" onPress={() => router.push('/onboarding/login')} />
           </View>
@@ -43,7 +103,7 @@ export default function SignupScreen() {
       }
     >
       <StepBar steps={['Details', 'Verify']} active={0} />
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: 12, marginTop: 16 }}>
         <StaggeredFadeIn index={0}>
           <TextField
             floatingLabel
@@ -80,11 +140,8 @@ export default function SignupScreen() {
           />
         </StaggeredFadeIn>
         <StaggeredFadeIn index={3}>
-          <PrimaryButton
-            title="Continue"
-            size="lg"
-            fullWidth
-            disabled={!valid}
+          <SignupCta
+            valid={valid}
             onPress={() => {
               setDisplayName(name.trim());
               router.push({

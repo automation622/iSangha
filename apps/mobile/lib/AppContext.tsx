@@ -73,6 +73,8 @@ import {
 } from './demoRiya';
 import { matchRooms } from './matching';
 import { clearMockSession, loadMockSession, saveMockSession } from './mockSession';
+import { coreApi } from './coreApi';
+import { loadFeedLocalState, saveFeedLocalState } from './reflectionFeed';
 
 type Celebration = { visible: boolean; title: string; subtitle?: string };
 
@@ -140,6 +142,9 @@ export type AppContextValue = {
   practices: PracticeProgram[];
   courses: Course[];
   loading: boolean;
+  /** Last fetch/hydration failure, null when healthy. Screens show retry, never dead-end. */
+  fetchError: string | null;
+  clearFetchError: () => void;
   lastSessionId: string | null;
   sessionParticipants: string[];
   /** Live call tiles (excludes people removed mid-call). Reflection still uses sessionParticipants. */
@@ -241,7 +246,10 @@ export type AppContextValue = {
   addComment: (postId: string, body: string) => void;
   pollVotes: Record<string, number>;
   votePoll: (postId: string, optionIndex: number) => void;
-  addFeedPost: (body: string, opts?: { type?: 'text' | 'poll'; pollOptions?: string[] }) => string;
+  addFeedPost: (body: string, opts?: { type?: 'text' | 'poll' | 'image'; pollOptions?: string[]; mood?: string; topic?: string; photoUri?: string; voiceUri?: string; voiceDurationSec?: number }) => string;
+  reportedPostIds: string[];
+  reportPost: (postId: string, reason?: string) => void;
+  deleteOwnPost: (postId: string) => void;
   bio: string;
   setBio: (bio: string) => void;
   memberSince: string;
@@ -381,6 +389,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [roomsCompleted, setRoomsCompleted] = useState(0);
   const [feedbackSessionsCompleted, setFeedbackSessionsCompleted] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [celebration, setCelebration] = useState<Celebration>({ visible: false, title: '' });
   const [roomReminders, setRoomReminders] = useState(new Set<string>());
   const [practitionerReminders, setPractitionerReminders] = useState(new Set<string>());
@@ -392,6 +401,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, {}),
   );
   const [pollVotes, setPollVotes] = useState<Record<string, number>>({});
+  const [reportedPostIds, setReportedPostIds] = useState<string[]>([]);
+  const [feedHydrated, setFeedHydrated] = useState(false);
   const [bio, setBioState] = useState('');
   const [memberSince] = useState(
     new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
@@ -440,7 +451,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     void loadMockSession()
-      .then((session) => {
+      .then(async (session) => {
         if (!alive) return;
         setOnboardingDone(session.onboardingDone);
         setSoulSyncAnswers(session.soulSyncAnswers);
@@ -450,11 +461,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (session.connections?.length) setConnections(session.connections);
         if (session.stayInTouchOpts?.length) setStayInTouchOpts(session.stayInTouchOpts);
         if (session.chatMessages?.length) setChatMessages(session.chatMessages);
+        const feedLocal = await loadFeedLocalState();
+        if (!alive) return;
+        if (feedLocal.createdPosts.length) setFeeds((prev) => [...feedLocal.createdPosts, ...prev.filter((x) => !feedLocal.createdPosts.some((c) => c.id === x.id))]);
+        if (Object.keys(feedLocal.comments).length) setComments((prev) => { const next = { ...prev }; for (const [k, v] of Object.entries(feedLocal.comments)) next[k] = [...(next[k] ?? []), ...v.filter((c) => !(next[k] ?? []).some((x) => x.id === c.id))]; return next; });
+        if (feedLocal.likedPosts.length) setLikedPosts(new Set(feedLocal.likedPosts));
+        if (feedLocal.savedPosts.length) setSavedPosts(new Set(feedLocal.savedPosts));
+        if (feedLocal.blockedUserIds.length) setBlockedUserIds(feedLocal.blockedUserIds);
+        if (feedLocal.reportedPostIds.length) setReportedPostIds(feedLocal.reportedPostIds);
+        setFeedHydrated(true);
       })
-      .catch(() => undefined)
+      .catch(() => { if (alive) setFetchError('Could not load your saved journey. Showing what is on this device.'); })
       .finally(() => {
         // Storage failure must never leave the app on the boot screen.
-        if (alive) setHydrated(true);
+        if (alive) { setHydrated(true); setFeedHydrated(true); }
       });
     return () => {
       alive = false;
@@ -482,6 +502,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     stayInTouchOpts,
     chatMessages,
   ]);
+
+  useEffect(() => {
+    if (!feedHydrated) return;
+    void saveFeedLocalState({
+      createdPosts: feeds.filter((x) => x.authorId === CURRENT_USER_ID && !seedFeeds.some((sd) => sd.id === x.id)),
+      comments: Object.fromEntries(Object.entries(comments).map(([k, v]) => [k, v.filter((c) => !seedComments.some((sd) => sd.id === c.id))])),
+      likedPosts: [...likedPosts], savedPosts: [...savedPosts], blockedUserIds, reportedPostIds,
+    });
+  }, [feedHydrated, feeds, comments, likedPosts, savedPosts, blockedUserIds, reportedPostIds]);
 
   const soulSyncPercent = soulSyncCompletionPercent(
     Object.keys(soulSyncAnswers).length,
@@ -1097,6 +1126,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       practices: seedPracticePrograms,
       courses: seedCourses,
       loading,
+      fetchError,
+      clearFetchError: () => setFetchError(null),
       lastSessionId,
       sessionParticipants,
       liveCallParticipantIds,
@@ -1569,6 +1600,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const id = room.id ?? `r-${Date.now()}`;
         const created = { ...room, id, hostId: CURRENT_USER_ID };
         setRooms((prev) => [created, ...prev]);
+        void coreApi.createRoom({ hostId: CURRENT_USER_ID, title: room.title, description: (room as any).description, category: (room as any).category });
         setCreatedRooms((prev) => [created, ...prev]);
         return id;
       },
@@ -1588,9 +1620,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           saves: 0,
           comments: 0,
           pollOptions: opts?.pollOptions,
+          mood: opts?.mood, topic: opts?.topic, photoUri: opts?.photoUri,
+          voiceUri: opts?.voiceUri, voiceDurationSec: opts?.voiceDurationSec,
+          coverVariant: opts?.type === 'image' ? 'dawn' : undefined,
           postedAt: new Date().toISOString(),
         };
         setFeeds((prev) => [post, ...prev]);
+        void coreApi.createPost({ authorId: CURRENT_USER_ID, type: opts?.voiceUri ? 'voice' : post.type, body, mood: opts?.mood, topic: opts?.topic, mediaUrl: opts?.photoUri, voiceDurationSec: opts?.voiceDurationSec, pollOptions: opts?.pollOptions });
         return id;
       },
       addMockFeedPost: (body) => {
@@ -1605,13 +1641,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         };
         setFeeds((prev) => [post, ...prev]);
       },
+      reportedPostIds,
+      reportPost: (postId) => setReportedPostIds((prev) => (prev.includes(postId) ? prev : [...prev, postId])),
+      deleteOwnPost: (postId) => setFeeds((prev) => prev.filter((x) => !(x.id === postId && x.authorId === CURRENT_USER_ID))),
       startCall: (roomId, asHost) => {
         seatCall(roomId, asHost);
       },
       refresh: async () => {
         setLoading(true);
-        await new Promise((r) => setTimeout(r, 600));
-        setLoading(false);
+        try {
+          const base = process.env.EXPO_PUBLIC_API_URL;
+          if (base) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 8000);
+            try {
+              const r = await fetch(`${base}/health`, { signal: ctrl.signal });
+              if (!r.ok) throw new Error(String(r.status));
+            } finally { clearTimeout(timer); }
+          } else {
+            await new Promise((r) => setTimeout(r, 600));
+          }
+          setFetchError(null);
+        } catch {
+          setFetchError('Could not reach iSangha. Your rooms and practice on this device still work.');
+        } finally {
+          setLoading(false);
+        }
       },
       todaysPractice,
       completePracticeDay: (dayId, programId) => {
@@ -1705,6 +1760,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       rooms,
       feeds,
       loading,
+      fetchError,
       lastSessionId,
       sessionParticipants,
       liveCallParticipantIds,
@@ -1745,6 +1801,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       practitionerReminders,
       isSupporter,
       comments,
+      reportedPostIds,
       pollVotes,
       bio,
       memberSince,

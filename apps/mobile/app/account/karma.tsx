@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { GlassCard, SectionHeader, SegmentedControl, Text } from '@isangha/ui';
 import { karmaDimensions } from '@isangha/design-tokens';
 import { Screen } from '../../components/Screen';
+import { CinematicHero } from '../../components/product/Cinematic';
+import { cinematic } from '../../lib/cinematic';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
@@ -47,7 +49,7 @@ export default function KarmaInsights() {
 
   if (!hasData) {
     return (
-      <Screen title="Karma insights" subtitle="How you see yourself, and how others see you" header="large">
+      <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how others see you" height={224} />}>
         <EmptyState
           illustration="insights"
           title="Insights appear after your first room"
@@ -60,7 +62,7 @@ export default function KarmaInsights() {
   }
 
   return (
-    <Screen title="Karma insights" subtitle="How you see yourself, and how others see you" header="large">
+    <Screen title="Karma insights" hero={<CinematicHero image={cinematic.journalTea} eyebrow="Private to you · no clout" title="Karma insights" subtitle="How you see yourself, and how others see you" height={224} />}>
       <SegmentedControl
         options={PERIOD_OPTIONS}
         value={period}

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import {
   GlassCard,
   IconButton,
@@ -22,7 +24,12 @@ import { DemoMenuSheet } from '../../components/shell/DemoMenuSheet';
 import { useToast } from '../../components/shell/Toast';
 import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
+import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
+import { cinematic, cinematicAt, cinematicForId, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { SharedElementSource } from '../../components/motion/SharedElement';
 import { roomToMatchable } from '../../lib/matching';
+import { SoulSyncExplainCard } from '../../components/wow/WowCards';
 
 /**
  * Rooms list: Skeleton while `loading`, EmptyState when filtered lists are empty.
@@ -31,6 +38,14 @@ import { roomToMatchable } from '../../lib/matching';
 export default function RoomsHome() {
   const router = useRouter();
   const toast = useToast();
+  const { motion, reduceMotion } = useTheme();
+  const entering = (index: number) =>
+    reduceMotion
+      ? undefined
+      : FadeInUp.delay(Math.min(index, 5) * 40)
+          .springify()
+          .damping(motion.spring.snappy.damping)
+          .stiffness(motion.spring.snappy.stiffness);
   const [filter, setFilter] = useState<RoomFilterId>('All');
   const [demoOpen, setDemoOpen] = useState(false);
   const {
@@ -40,6 +55,7 @@ export default function RoomsHome() {
     roomReminders,
     toggleRoomReminder,
     matchForRoom,
+    soulSyncAnswers,
     coreSyncAnswers,
     soulSyncBlocked,
     pendingFeedbackSession,
@@ -111,8 +127,15 @@ export default function RoomsHome() {
     <>
     <Screen
       title="Rooms"
-      subtitle="Small circles, live and upcoming"
-      header="large"
+      hero={
+        <CinematicHero
+          image={cinematic.roomCircle}
+          eyebrow="Live circles"
+          title="Sit together, wherever you are"
+          subtitle="Small rooms, kind voices, shared silence"
+          height={TAB_HERO_HEIGHT}
+        />
+      }
       showTabs
       refreshable
       headerLeft={
@@ -136,20 +159,37 @@ export default function RoomsHome() {
       }
     >
       <GateBanner />
-
-      <SectionHeader title="Room highlights" first />
-      <View style={{ gap: 8 }}>
-        {seedRoomHighlights.map((highlight) => (
-          <GlassCard key={highlight.id} compact>
-            <View style={{ gap: 4 }}>
-              <Text variant="caption" tone="accent">
-                {highlight.topic}
-              </Text>
-              <Text variant="callout">{highlight.body}</Text>
+      <SectionHeader title="Room highlights" />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4, paddingRight: 4 }}>
+        {seedRoomHighlights.map((highlight, index) => (
+          <Animated.View key={highlight.id} entering={entering(index)} style={{ width: 248 }}>
+            <View style={{ height: 148, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', ...PIXEL.navyShadowSoft }}>
+              <Image source={cinematicAt('rooms', index + 2)} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }} />
+              <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
+                <Text variant="overline" tone="immersiveTertiary">{highlight.topic}</Text>
+                <Text variant="callout" tone="immersive" numberOfLines={2}>{highlight.body}</Text>
+              </View>
             </View>
-          </GlassCard>
+          </Animated.View>
         ))}
-      </View>
+      </ScrollView>
+
+      {(() => {
+        const best = [...rooms]
+          .map((room) => ({ room, match: matchForRoom(room.id) }))
+          .filter((x) => x.match?.eligible)
+          .sort((a, b) => (b.match?.percent ?? 0) - (a.match?.percent ?? 0))[0];
+        return best ? (
+          <SoulSyncExplainCard
+            answers={soulSyncAnswers}
+            room={best.room}
+            match={best.match}
+            index={1}
+            onOpenRoom={() => router.push(`/rooms/${best.room.id}`)}
+          />
+        ) : null;
+      })()}
 
       <PrimaryButton
         title="Find my room"
@@ -164,10 +204,10 @@ export default function RoomsHome() {
 
       <SectionHeader title="Live now" count={live.length} />
       {loading ? (
-        <>
+        <View accessible accessibilityLabel="Loading live rooms" accessibilityState={{ busy: true }} style={{ gap: 12 }}>
           <SkeletonCard height={196} />
           <SkeletonCard height={196} />
-        </>
+        </View>
       ) : live.length === 0 ? (
         <EmptyState
           compact
@@ -179,18 +219,24 @@ export default function RoomsHome() {
         />
       ) : (
         <View style={{ gap: 12 }}>
-          {live.map((room) => {
+          {live.map((room, index) => {
             const match = matchById.get(room.id);
             return (
+              <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
+              <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
+                {(open) => (
               <RoomCard
-                key={room.id}
+                index={index + 1}
                 room={room}
                 variant="live"
                 getUser={getUser}
                 matchPercent={match?.percent}
                 matchWhy={match?.why}
-                onPress={() => router.push(`/rooms/${room.id}`)}
+                onPress={open}
               />
+                )}
+              </SharedElementSource>
+              </Animated.View>
             );
           })}
         </View>
@@ -198,23 +244,28 @@ export default function RoomsHome() {
 
       <SectionHeader title="Coming up" count={upcoming.length} />
       {loading ? (
-        <>
+        <View accessible accessibilityLabel="Loading upcoming rooms" accessibilityState={{ busy: true }} style={{ gap: 12 }}>
           <SkeletonCard height={120} />
           <SkeletonCard height={120} />
-        </>
+        </View>
       ) : upcoming.length === 0 ? (
         <EmptyState
           compact
           title="Nothing scheduled yet"
           body="New rooms appear here as hosts plan them."
+          actionLabel="Create a room"
+          onAction={() => router.push('/rooms/create')}
         />
       ) : (
         <View style={{ gap: 12 }}>
-          {upcoming.map((room) => {
+          {upcoming.map((room, index) => {
             const match = matchById.get(room.id);
             return (
+              <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
+              <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index + 2), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
+                {(open) => (
               <RoomCard
-                key={room.id}
+                index={index + 2}
                 room={room}
                 variant="upcoming"
                 getUser={getUser}
@@ -228,8 +279,11 @@ export default function RoomsHome() {
                     tone: 'neutral',
                   });
                 }}
-                onPress={() => router.push(`/rooms/${room.id}`)}
+                onPress={open}
               />
+                )}
+              </SharedElementSource>
+              </Animated.View>
             );
           })}
         </View>
@@ -237,18 +291,22 @@ export default function RoomsHome() {
 
       <SectionHeader title="Your rooms" />
       <ListGroup>
+        <Animated.View entering={entering(0)}>
         <ListRow
           title="Rooms you host"
           leading="mic-outline"
           value={String(hostingCount)}
           onPress={() => router.push('/rooms/my?tab=hosting')}
         />
+        </Animated.View>
+        <Animated.View entering={entering(1)}>
         <ListRow
           title="Joined and reminders"
           leading="alarm-outline"
           value={String(joinedCount)}
           onPress={() => router.push('/rooms/my?tab=joined')}
         />
+        </Animated.View>
       </ListGroup>
     </Screen>
     <DemoMenuSheet visible={demoOpen} onClose={() => setDemoOpen(false)} />

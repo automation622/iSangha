@@ -8,7 +8,7 @@ export type { ThemeMode, ColorScheme, ThemeContextValue };
 const STORAGE_KEY = 'isangha-theme-mode';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [mode, setModeState] = useState<ThemeMode>('auto');
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -16,7 +16,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     safeGetItem(STORAGE_KEY)
       .then((v) => {
         if (!alive) return;
-        if (v === 'light' || v === 'dark' || v === 'system') setModeState(v);
+        if (v === 'light' || v === 'dark' || v === 'system' || v === 'auto') setModeState(v);
       })
       .finally(() => {
         if (alive) setReady(true);
@@ -32,7 +32,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <UIThemeProvider mode={ready ? mode : 'system'} onModeChange={setMode}>
+    <UIThemeProvider mode={ready ? mode : 'auto'} onModeChange={setMode}>
       {children}
     </UIThemeProvider>
   );

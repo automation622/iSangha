@@ -23,6 +23,7 @@ import {
 import { HELPLINES } from '../lib/content';
 import { useApp } from '../lib/AppContext';
 import { useToast } from './shell/Toast';
+import { NEARBY_HELPERS_DEMO } from '../lib/vision';
 
 type Props = {
   visible: boolean;
@@ -141,6 +142,12 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           <Text variant="body" tone="secondary" style={{ marginBottom: 12 }}>
             If you are in immediate danger, call your local emergency number now.
           </Text>
+          <SectionHeader title="Nearby community" />
+          <ListGroup>
+            {NEARBY_HELPERS_DEMO.map((h) => (
+              <ListRow key={h.id} title={`${h.name} · ~${h.minutesAway} min away`} subtitle={h.can} leading="people-outline" trailing="none" />
+            ))}
+          </ListGroup>
           <SectionHeader title="Crisis lines" />
           <HelplineList />
           {flow.phase === 'resources' ? (

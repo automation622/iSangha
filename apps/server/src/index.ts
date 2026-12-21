@@ -9,6 +9,9 @@ import {
 } from '@isangha/shared';
 import { z } from 'zod';
 import { awardKarmaPoints } from './karma-ledger';
+import { registerAiRoutes } from './ai/routes';
+import { registerMarketplaceRoutes } from './marketplace';
+import { registerCoreRoutes } from './core';
 import { seedContent } from './content-seed';
 import {
   isKarmaFeedbackComplete,
@@ -35,6 +38,9 @@ const karmaSchema = z.object({
 });
 
 app.get('/health', async () => ({ ok: true }));
+registerAiRoutes(app);
+registerMarketplaceRoutes(app, prisma);
+registerCoreRoutes(app, prisma);
 
 app.post('/auth/login', async (req, reply) => {
   const body = z

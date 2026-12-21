@@ -1,22 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
   Easing,
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AppBackground,
   Badge,
   GlassCard,
-  GlassSurface,
   IconButton,
   ListGroup,
   ListRow,
@@ -27,24 +21,25 @@ import {
 import { WarningCard } from '../components/safety/WarningCard';
 import { ConfirmSheet } from '../components/shell/ConfirmSheet';
 import { SosSheet } from '../components/SosSheet';
-import { NAV_BAR_HEIGHT } from '../components/shell/layout';
+import { CollapsingHeader } from '../components/account/CollapsingHeader';
+import { StaggeredFadeIn } from '../components/motion/StaggeredFadeIn';
 import { useApp } from '../lib/AppContext';
 import { useTheme, type ThemeMode } from '../lib/theme';
 import { useToast } from '../components/shell/Toast';
+import { LanguagePicker, WarningStepsCard } from '../components/vision/VisionCards';
+import { CinematicHero } from '../components/product/Cinematic';
+import { cinematic } from '../lib/cinematic';
+import { useI18n } from '../lib/i18n';
 
-const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' }[] = [
+const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' | 'partly-sunny-outline' }[] = [
+  { value: 'auto', label: 'Dawn/Dusk', icon: 'partly-sunny-outline' },
   { value: 'system', label: 'System', icon: 'contrast-outline' },
   { value: 'light', label: 'Light', icon: 'sunny-outline' },
   { value: 'dark', label: 'Dark', icon: 'moon-outline' },
 ];
 
-const HEADER_COLLAPSE = 80;
 const ROW_PRESS_SCALE = 0.985;
 const ICON_MORPH_MS = 260;
-
-function useAndroidLegacyGlass(): boolean {
-  return Platform.OS === 'android' && Platform.Version < 31;
-}
 
 function ThemeSunMoonPill({
   isDark,
@@ -176,106 +171,6 @@ function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
   return <ListRow {...props} />;
 }
 
-function SettingsScroll({
-  title,
-  onBack,
-  children,
-}: {
-  title: string;
-  onBack: () => void;
-  children: ReactNode;
-}) {
-  const { colors, layout, reduceMotion } = useTheme();
-  const insets = useSafeAreaInsets();
-  const legacyGlass = useAndroidLegacyGlass();
-  const scrollY = useSharedValue(0);
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
-  });
-
-  const largeTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
-    return {
-      opacity: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [1, 0], Extrapolation.CLAMP),
-      transform: [
-        {
-          translateY: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [0, -10], Extrapolation.CLAMP),
-        },
-      ],
-    };
-  });
-
-  const compactTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 0 };
-    return {
-      opacity: interpolate(scrollY.value, [32, HEADER_COLLAPSE], [0, 1], Extrapolation.CLAMP),
-    };
-  });
-
-  const padTop = insets.top + NAV_BAR_HEIGHT;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg as string }}>
-      <AppBackground variant="default" />
-      <Animated.ScrollView
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        contentContainerStyle={{
-          paddingTop: padTop + 16,
-          paddingHorizontal: layout.gutter,
-          paddingBottom: 48,
-          gap: layout.contentGap,
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Animated.View style={largeTitleStyle}>
-          <Text variant="largeTitle">{title}</Text>
-        </Animated.View>
-        {children}
-      </Animated.ScrollView>
-      <View
-        pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: padTop + 4, zIndex: 5 }}
-      >
-        <GlassSurface
-          level="chrome"
-          blur={legacyGlass ? false : 'chrome'}
-          radius={0}
-          elevation="e0"
-          padding={0}
-          style={{
-            flex: 1,
-            backgroundColor: legacyGlass ? (colors.glassChromeSolid as string) : undefined,
-          }}
-        >
-          <View
-            style={{
-              flex: 1,
-              paddingTop: insets.top,
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 12,
-              gap: 8,
-            }}
-          >
-            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={40} variant="glass" />
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Animated.View style={compactTitleStyle}>
-                <Text variant="headline" numberOfLines={1}>
-                  {title}
-                </Text>
-              </Animated.View>
-            </View>
-            <View style={{ width: 40 }} />
-          </View>
-        </GlassSurface>
-      </View>
-    </View>
-  );
-}
-
 export default function Settings() {
   const router = useRouter();
   const { mode, setMode, resolved } = useTheme();
@@ -291,9 +186,12 @@ export default function Settings() {
   const { show: showToast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
+  const { locale: language, setLocale: setLanguage, t } = useI18n();
 
   const appearanceNote =
-    mode === 'system'
+    mode === 'auto'
+      ? `Dawn/dusk auto: ${resolved} now, follows your local time.`
+      : mode === 'system'
       ? `Using ${resolved} appearance to match your device.`
       : mode === 'light'
         ? 'Using light appearance.'
@@ -307,8 +205,16 @@ export default function Settings() {
 
   return (
     <>
-      <SettingsScroll title="Settings" onBack={() => router.back()}>
+      <CollapsingHeader
+        title="Settings"
+        bottomPadding={48}
+        headerLeft={
+          <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={() => router.back()} size={40} variant="glass" />
+        }
+      >
+          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title={t('settings.title')} subtitle="Calm controls for appearance, language, safety and support" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
+          <StaggeredFadeIn index={0}>
           <ListGroup title="Appearance">
             <GlassCard compact>
               <ThemeSunMoonPill isDark={isDarkResolved} onToggle={toggleCalmTheme} />
@@ -324,7 +230,10 @@ export default function Settings() {
               </Text>
             </GlassCard>
           </ListGroup>
+          </StaggeredFadeIn>
+          <StaggeredFadeIn index={1}>
           <ListGroup title="Notifications" footer="You can change these anytime.">
+            <TactileListRow title="All notification preferences" subtitle="Quiet hours, SOS, coach and more" leading="notifications-outline" onPress={() => router.push('/notifications')} />
             <ListRow
               title="Room reminders"
               subtitle="Before rooms you've saved"
@@ -339,13 +248,20 @@ export default function Settings() {
             />
             <ListRow
               title="Community activity"
-              subtitle="Replies and likes on your posts"
+              subtitle="Replies in your topic feeds — no clout metrics"
               switchValue={notificationPrefs.communityActivity}
               onSwitchChange={(v) => setNotificationPref('communityActivity', v)}
             />
           </ListGroup>
+          </StaggeredFadeIn>
+          <LanguagePicker value={language} onChange={setLanguage} index={2} />
+          <WarningStepsCard index={2} />
+          <StaggeredFadeIn index={2}>
           <ListGroup title="Support">
             <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
+            <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} />
+            <TactileListRow title="Local community SOS" leading="people-outline" leadingTone="sos" onPress={() => router.push('/sos')} />
+            <TactileListRow title="Donations & free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
             <TactileListRow
               title="Crisis resources"
               leading="heart-circle-outline"
@@ -353,9 +269,13 @@ export default function Settings() {
               onPress={() => setSosOpen(true)}
             />
           </ListGroup>
+          </StaggeredFadeIn>
+          <StaggeredFadeIn index={3}>
           <ListGroup title="About">
             <TactileListRow title="Version" value="1.0.0" trailing="none" />
           </ListGroup>
+          </StaggeredFadeIn>
+          <StaggeredFadeIn index={4}>
           <ListGroup title="Sample data" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Load sample data"
@@ -378,6 +298,8 @@ export default function Settings() {
               onPress={() => setResetOpen(true)}
             />
           </ListGroup>
+          </StaggeredFadeIn>
+          <StaggeredFadeIn index={5}>
           <ListGroup title="Demo safety" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Simulate warning on me"
@@ -390,7 +312,7 @@ export default function Settings() {
             />
             <TactileListRow
               title="Simulate warning on peer (Sam)"
-              subtitle="Adds a strike for Sam Rivera"
+              subtitle="Adds a strike for Diego Alvarez"
               leading="flag-outline"
               onPress={() => {
                 simulateAiModeratorStrike('u4');
@@ -398,7 +320,8 @@ export default function Settings() {
               }}
             />
           </ListGroup>
-      </SettingsScroll>
+          </StaggeredFadeIn>
+      </CollapsingHeader>
       <ConfirmSheet
         visible={resetOpen}
         title="Reset onboarding?"

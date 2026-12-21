@@ -19,10 +19,10 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="rooms" options={{ title: 'Rooms' }} />
+        <Tabs.Screen name="home" options={{ title: 'Today' }} />
+        <Tabs.Screen name="feeds" options={{ title: 'Feeds' }} />
         <Tabs.Screen name="coach" options={{ title: 'Coach' }} />
         <Tabs.Screen name="account" options={{ title: 'Me' }} />
-        <Tabs.Screen name="home" options={{ href: null, title: 'Home' }} />
-        <Tabs.Screen name="feeds" options={{ href: null, title: 'Feeds' }} />
         <Tabs.Screen name="karma" options={{ href: null }} />
       </Tabs>
       <LiveRoomPill />

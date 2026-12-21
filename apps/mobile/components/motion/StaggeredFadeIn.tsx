@@ -19,18 +19,19 @@ import { useTheme } from '../../lib/theme';
  */
 export function StaggeredFadeIn({
   index,
+  delayMs,
   children,
   style,
   ...rest
-}: ViewProps & { index: number; children: React.ReactNode }) {
+}: ViewProps & { index: number; delayMs?: number; children: React.ReactNode }) {
   const { motion, reduceMotion } = useTheme();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
 
   useEffect(() => {
     progress.value = reduceMotion
       ? 1
-      : withDelay(staggerDelay(index, false), withSpring(1, motion.spring.snappy));
-  }, [index, motion.spring.snappy, progress, reduceMotion]);
+      : withDelay(delayMs ?? staggerDelay(index, false), withSpring(1, motion.spring.snappy));
+  }, [delayMs, index, motion.spring.snappy, progress, reduceMotion]);
 
   const anim = useAnimatedStyle(() => ({
     opacity: progress.value,

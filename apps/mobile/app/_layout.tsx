@@ -22,10 +22,14 @@ import { ThemeProvider, useTheme } from '../lib/theme';
 import { WebFrame } from '../components/shell/WebFrame';
 import { NavThemeBridge } from '../components/shell/NavThemeBridge';
 import { ToastProvider } from '../components/shell/Toast';
+import { SharedElementProvider } from '../components/motion/SharedElement';
 import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
 import { bootstrapBackground } from '../lib/bootstrapBg';
+import { initTelemetry } from '../lib/telemetry';
+import { I18nProvider } from '../lib/i18n';
 SplashScreen.preventAutoHideAsync();
+initTelemetry();
 
 /** iPhone-like insets so web / Playwright toasts clear the status bar. */
 const WEB_SAFE_AREA = {
@@ -146,15 +150,17 @@ export default function RootLayout() {
       <WebInsetFloor>
         <ThemeProvider>
           <ThemedGestureRoot>
-            <AppProvider>
+            <I18nProvider><AppProvider>
               <NavThemeBridge>
                 <WebFrame>
                   <ToastProvider>
-                    <RootStack />
+                    <SharedElementProvider>
+                      <RootStack />
+                    </SharedElementProvider>
                   </ToastProvider>
                 </WebFrame>
               </NavThemeBridge>
-            </AppProvider>
+            </AppProvider></I18nProvider>
           </ThemedGestureRoot>
         </ThemeProvider>
       </WebInsetFloor>

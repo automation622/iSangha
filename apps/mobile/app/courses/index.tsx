@@ -6,6 +6,9 @@ import { useApp } from '../../lib/AppContext';
 import { CourseCard } from '../../components/courses/CourseCard';
 import { CourseContinueCard } from '../../components/courses/CourseContinueCard';
 import type { Course } from '../../lib/content';
+import { CinematicEmpty, CinematicHero } from '../../components/product/Cinematic';
+import { cinematic, cinematicForId } from '../../lib/cinematic';
+import { SharedElementSource } from '../../components/motion/SharedElement';
 
 function findContinue(
   courses: Course[],
@@ -30,6 +33,7 @@ export default function CoursesList() {
 
   return (
     <Screen title="Courses" subtitle="Short lessons for steadier days" header="large">
+      <CinematicHero image={cinematic.heroDawn} eyebrow="Learn" title="Wisdom, in small lessons" subtitle="Three minutes at a time, with your sangha" height={224} />
       {loading ? (
         <>
           <SkeletonCard />
@@ -49,20 +53,26 @@ export default function CoursesList() {
             />
           ) : null}
           <SectionHeader title="All courses" />
+          {courses.length === 0 ? (
+            <CinematicEmpty title="No courses yet" body="New teachings are being prepared. Practice and rooms are open meanwhile." />
+          ) : null}
           <View style={{ gap: 12 }}>
-            {courses.map((c) => {
+            {courses.map((c, i) => {
               const done = c.lessons.filter((l) => completedLessons.has(l.id)).length;
               const minutes = c.lessons.reduce((s, l) => s + l.minutes, 0);
               return (
+                <SharedElementSource key={c.id} payload={{ image: cinematicForId(c.id, 'courses', i + 1), title: c.title, subtitle: c.summary }} onNavigate={() => router.push(`/courses/${c.slug}`)}>
+                  {(open) => (
                 <CourseCard
-                  key={c.id}
                   course={c}
                   progress={courseProgress(c.id)}
                   doneLessons={done}
                   totalLessons={c.lessons.length}
                   totalMinutes={minutes}
-                  onPress={() => router.push(`/courses/${c.slug}`)}
+                  onPress={open}
                 />
+                  )}
+                </SharedElementSource>
               );
             })}
           </View>

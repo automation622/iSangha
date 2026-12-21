@@ -15,7 +15,7 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
 
 export function PressableScale({
   scaleTo = 0.97,
-  haptic: hapticKind = 'none',
+  haptic: hapticKind = 'light',
   style,
   focusRadius = 12,
   onPressIn,

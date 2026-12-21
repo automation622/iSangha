@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, View, type ViewProps } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, {
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 import { haptic } from '../haptics';
 import { useTheme } from '../theme';
+import { bezierEasing } from '../theme/tokens';
 import type { IconName } from '../theme/types';
 
 export interface SegmentOption<T extends string> {
@@ -26,6 +33,40 @@ export interface SegmentedControlProps<T extends string> {
   style?: ViewProps['style'];
 }
 
+const TRACK_PADDING = 4;
+
+const AnimatedText = Animated.createAnimatedComponent(Text);
+
+/** Label whose colour crossfades over `duration.fast` (160ms) on selection. */
+function SegmentLabel({ label, selected }: { label: string; selected: boolean }) {
+  const { colors, motion, reduceMotion } = useTheme();
+  const progress = useSharedValue(selected ? 1 : 0);
+
+  useEffect(() => {
+    progress.value = reduceMotion
+      ? selected
+        ? 1
+        : 0
+      : withTiming(selected ? 1 : 0, {
+          duration: motion.duration.fast,
+          easing: bezierEasing('standard'),
+        });
+  }, [motion.duration.fast, progress, reduceMotion, selected]);
+
+  const labelStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(progress.value, [0, 1], [
+      colors.textSecondary as string,
+      colors.text as string,
+    ]),
+  }));
+
+  return (
+    <AnimatedText variant="subhead" style={labelStyle}>
+      {label}
+    </AnimatedText>
+  );
+}
+
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -37,33 +78,48 @@ export function SegmentedControl<T extends string>({
   style,
 }: SegmentedControlProps<T>) {
   const { colors, radius, motion, reduceMotion } = useTheme();
-  const [width, setWidth] = useState(0);
-  const index = options.findIndex((o) => o.value === value);
+  const [trackWidth, setTrackWidth] = useState(0);
+  const measuredWidth = useRef(0);
+  const index = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+  // Options are equal-width (flex: 1), so one measured track width fixes the
+  // thumb width statically; only translateX ever animates.
+  const optionWidth =
+    trackWidth > 0 && options.length > 0
+      ? (trackWidth - TRACK_PADDING * 2) / options.length
+      : 0;
+  const targetX = index * optionWidth;
   const thumbX = useSharedValue(0);
-  const thumbW = useSharedValue(0);
+
+  // The thumb follows the controlled value, so external value changes animate
+  // too, not just presses. On a resize/rotation `onLayout` below has already
+  // snapped thumbX to the recomputed target, so this spring starts and ends
+  // at the same place — the thumb stays under the selection, no slide.
+  useEffect(() => {
+    if (optionWidth <= 0) return;
+    thumbX.value = reduceMotion ? targetX : withSpring(targetX, motion.spring.snappy);
+  }, [motion.spring.snappy, optionWidth, reduceMotion, targetX, thumbX]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;
-    setWidth(w);
-    const itemW = w / options.length;
-    thumbW.value = itemW - 8;
-    thumbX.value = index * itemW + 4;
+    if (Math.abs(w - measuredWidth.current) < 0.5) return;
+    measuredWidth.current = w;
+    setTrackWidth(w);
+    if (options.length > 0) {
+      // Recompute position for the new geometry without animation.
+      thumbX.value = index * ((w - TRACK_PADDING * 2) / options.length);
+    }
   };
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: thumbX.value }],
-    width: thumbW.value,
   }));
 
-  const select = (v: T, i: number) => {
+  const select = (v: T) => {
     haptic('selection');
     onChange(v);
-    if (width > 0) {
-      const itemW = width / options.length;
-      thumbX.value = reduceMotion
-        ? i * itemW + 4
-        : withSpring(i * itemW + 4, motion.spring.snappy);
-    }
   };
 
   const h = size === 'sm' ? 36 : 44;
@@ -78,7 +134,7 @@ export function SegmentedControl<T extends string>({
           flexDirection: 'row',
           backgroundColor: colors.controlTrack as string,
           borderRadius: radius.pill,
-          padding: 4,
+          padding: TRACK_PADDING,
           minHeight: h,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
         },
@@ -90,28 +146,30 @@ export function SegmentedControl<T extends string>({
         style={[
           {
             position: 'absolute',
-            top: 4,
-            bottom: 4,
+            left: TRACK_PADDING,
+            top: TRACK_PADDING,
+            bottom: TRACK_PADDING,
+            width: optionWidth,
             borderRadius: radius.pill,
             backgroundColor: colors.glassFillStrong as string,
           },
           thumbStyle,
         ]}
       />
-      {options.map((opt, i) => {
+      {options.map((opt) => {
         const selected = opt.value === value;
         return (
           <PressableScale
             key={opt.value}
             accessibilityRole="tab"
+            accessibilityLabel={opt.label}
             accessibilityState={{ selected }}
-            onPress={() => select(opt.value, i)}
+            hitSlop={{ top: 4, bottom: 4 }}
+            onPress={() => select(opt.value)}
             haptic="none"
-            style={{ flex: fullWidth ? 1 : undefined, minWidth: 72, minHeight: h - 8, justifyContent: 'center', alignItems: 'center' }}
+            style={{ flex: 1, minWidth: 72, minHeight: h - 8, justifyContent: 'center', alignItems: 'center' }}
           >
-            <Text variant="subhead" tone={selected ? 'primary' : 'secondary'}>
-              {opt.label}
-            </Text>
+            <SegmentLabel label={opt.label} selected={selected} />
           </PressableScale>
         );
       })}

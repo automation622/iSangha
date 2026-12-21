@@ -122,9 +122,10 @@ export default function SearchRooms() {
             </View>
             <SectionHeader title="Live now" />
             <ListGroup>
-              {live.map((room) => (
+              {live.map((room, index) => (
                 <RoomCard
                   key={room.id}
+                  index={index}
                   room={room}
                   variant="row"
                   getUser={getUser}
@@ -149,9 +150,10 @@ export default function SearchRooms() {
               {results.length} rooms
             </Text>
             <ListGroup>
-              {results.map((room) => (
+              {results.map((room, index) => (
                 <RoomCard
                   key={room.id}
+                  index={index}
                   room={room}
                   variant="row"
                   getUser={getUser}

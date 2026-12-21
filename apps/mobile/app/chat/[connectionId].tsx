@@ -17,6 +17,8 @@ import { useApp } from '../../lib/AppContext';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { AnimatedChatComposer } from '../../components/chat/AnimatedChatComposer';
 import { ChatMessageBubble } from '../../components/chat/ChatMessageBubble';
+import { ConsentGateCard } from '../../components/vision/VisionCards';
+import { consentGateState } from '../../lib/vision';
 
 export default function ChatScreen() {
   const router = useRouter();
@@ -50,6 +52,14 @@ export default function ChatScreen() {
         .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     [chatMessages, connectionId],
   );
+
+  const gateState = connection
+    ? consentGateState({
+        sharedRoom: Boolean(connection.sharedSessionId),
+        youOpened: true,
+        peerOpened: true,
+      })
+    : 'locked-no-room';
 
   if (!connection || !peer) {
     return (
@@ -94,6 +104,7 @@ export default function ChatScreen() {
           />
         }
       >
+        <ConsentGateCard state={gateState} peerName={peer.name} index={0} />
         {messages.length === 0 ? (
           <View style={{ paddingVertical: 24, gap: 8 }}>
             <Text variant="callout" tone="secondary" align="center">

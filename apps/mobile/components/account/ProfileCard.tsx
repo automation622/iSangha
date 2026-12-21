@@ -32,7 +32,9 @@ export function ProfileCard() {
               <PressableScale
                 onPress={() => router.push('/account/verify-identity')}
                 accessibilityRole="button"
-                accessibilityLabel="Not verified"
+                accessibilityLabel="Not verified. Verify your identity"
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                style={{ alignSelf: 'flex-start' }}
               >
                 <Badge label={verifyLabel} tone={verifyTone} size="sm" />
               </PressableScale>

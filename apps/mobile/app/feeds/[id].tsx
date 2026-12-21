@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { View, type ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { GlassCard, IconButton, SectionHeader, TextField } from '@isangha/ui';
+import { Chip, GlassCard, IconButton, SecondaryButton, SectionHeader, TextField } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { EmptyState, ErrorState } from '../../components/ui/EmptyState';
 import { PostCard } from '../../components/feeds/PostCard';
@@ -48,7 +48,7 @@ export default function FeedPostDetail() {
     if (!body) return;
     addComment(post.id, body);
     setText('');
-    showToast({ title: 'Comment posted' });
+    showToast({ title: 'Reply shared kindly' });
     requestAnimationFrame(() => {
       const node = scrollRef.current as { scrollToEnd?: (o: { animated: boolean }) => void } | null;
       node?.scrollToEnd?.({ animated: true });
@@ -66,10 +66,10 @@ export default function FeedPostDetail() {
           <View style={{ flex: 1 }}>
             <TextField
               hideLabel
-              label="Add a comment"
+              label="Add a reply"
               multiline
               maxLength={300}
-              placeholder="Add a supportive comment…"
+              placeholder="Reply with kindness…"
               value={text}
               onChangeText={setText}
               onSubmitEditing={submit}
@@ -79,7 +79,7 @@ export default function FeedPostDetail() {
             icon="arrow-up"
             variant="solid"
             size={32}
-            accessibilityLabel="Post comment"
+            accessibilityLabel="Post reply"
             disabled={!text.trim()}
             onPress={submit}
           />
@@ -96,12 +96,21 @@ export default function FeedPostDetail() {
         votedIndex={pollVotes[post.id]}
         onVote={(index) => votePoll(post.id, index)}
       />
-      <SectionHeader title="Comments" count={postComments.length} first />
+      <SecondaryButton
+        title="Make a share card"
+        onPress={() => router.push({ pathname: '/reflection/share-card', params: { text: post.body, mood: post.mood ?? '' } })}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {['Thank you for sharing', 'I hear you', 'Sending warmth'].map((q) => (
+          <Chip key={q} label={q} variant="choice" onPress={() => setText(q)} />
+        ))}
+      </View>
+      <SectionHeader title="Replies" count={postComments.length} first />
       {postComments.length === 0 ? (
         <EmptyState
           compact
           illustration="comments"
-          title="No comments yet"
+          title="No replies yet"
           body="Offer a few kind words."
           inCard={false}
         />

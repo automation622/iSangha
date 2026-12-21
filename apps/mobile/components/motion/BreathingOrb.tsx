@@ -3,9 +3,12 @@ import { Platform, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
+  type SharedValue,
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withSpring,
@@ -13,6 +16,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GlowOrb, Text, useBreathCycle, type BreathPattern } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { LogoMark } from '../brand/LogoMark';
+import { SkiaCoachOrb } from './SkiaCoachOrb';
 
 export type CoachVoiceOrbState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -24,6 +29,11 @@ export interface BreathingOrbProps {
   running: boolean;
   paused: boolean;
   complete?: boolean;
+  /** External session clock: when supplied, breath is driven by the
+   *  caller's single frame clock instead of an internal cycle. */
+  externalProgress?: SharedValue<number>;
+  externalPhase?: string;
+  externalSecondsLeft?: number;
 }
 
 const PHASE_LABEL: Record<string, string> = {
@@ -32,10 +42,15 @@ const PHASE_LABEL: Record<string, string> = {
   exhale: 'Breathe out',
 };
 
-export function BreathingOrb({ size = 240, pattern, running, paused, complete }: BreathingOrbProps) {
+export function BreathingOrb({ size = 240, pattern, running, paused, complete, externalProgress, externalPhase, externalSecondsLeft }: BreathingOrbProps) {
   const { immersive, reduceMotion } = useTheme();
   const active = running && !paused && !complete;
-  const { progress, phase, secondsLeft } = useBreathCycle(pattern, active);
+  const internal = useBreathCycle(pattern, active && !externalProgress);
+  const progress = externalProgress ?? internal.progress;
+  const phase = externalPhase ?? internal.phase;
+  const secondsLeft = externalSecondsLeft ?? internal.secondsLeft;
+
+  useEffect(() => () => { if (!externalProgress) cancelAnimation(progress); }, [externalProgress, progress]);
   const label = paused ? 'Paused' : complete ? '' : PHASE_LABEL[phase] ?? '';
 
   return (
@@ -76,6 +91,105 @@ export interface CoachVoiceOrbProps {
   state: CoachVoiceOrbState;
 }
 
+
+const WAVE_BARS = 5;
+const WAVE_BASE_HEIGHT = 4;
+const WAVE_STAGGER_MS = 80;
+
+function WaveformBar({
+  index,
+  state,
+  calm,
+  color,
+}: {
+  index: number;
+  state: CoachVoiceOrbState;
+  calm: boolean;
+  color: string;
+}) {
+  const scaleY = useSharedValue(1);
+  const opacity = useSharedValue(0.35);
+
+  useEffect(() => {
+    if (calm || (state !== 'speaking' && state !== 'listening')) {
+      cancelAnimation(scaleY);
+      cancelAnimation(opacity);
+      scaleY.value = withTiming(1, { duration: 160 });
+      opacity.value = withTiming(state === 'thinking' ? 0.25 : 0.35, { duration: 160 });
+      return;
+    }
+    const speaking = state === 'speaking';
+    // Speaking: 4 -> 18px over a 600ms loop. Listening: 4 -> 8px over 1200ms.
+    const peak = speaking ? 18 / WAVE_BASE_HEIGHT : 8 / WAVE_BASE_HEIGHT;
+    const half = speaking ? 300 : 600;
+    scaleY.value = withDelay(
+      index * WAVE_STAGGER_MS,
+      withRepeat(
+        withSequence(
+          withTiming(peak, { duration: half, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1, { duration: half, easing: Easing.inOut(Easing.quad) }),
+        ),
+        -1,
+        false,
+      ),
+    );
+    opacity.value = withTiming(1, { duration: 160 });
+    return () => {
+      cancelAnimation(scaleY);
+      cancelAnimation(opacity);
+    };
+  }, [calm, index, opacity, scaleY, state]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scaleY: scaleY.value }],
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          width: 3,
+          height: WAVE_BASE_HEIGHT,
+          borderRadius: 2,
+          backgroundColor: color,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+function CoachWaveform({
+  state,
+  calm,
+  color,
+}: {
+  state: CoachVoiceOrbState;
+  calm: boolean;
+  color: string;
+}) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        height: 18,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+      }}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {Array.from({ length: WAVE_BARS }, (_, i) => (
+        <WaveformBar key={i} index={i} state={state} calm={calm} color={color} />
+      ))}
+    </View>
+  );
+}
+
 /** AI coach voice orb — calm state machine with Android / reduced-motion fallbacks. */
 export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   const { colors, motion, reduceMotion } = useTheme();
@@ -83,6 +197,8 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   const ringScale = useSharedValue(1);
   const ringOpacity = useSharedValue(0.45);
   const pulseOpacity = useSharedValue(0.55);
+  const ring2Scale = useSharedValue(1);
+  const ring2Opacity = useSharedValue(0.3);
 
   const lowEnd = isLowEndAndroid();
   const calm = reduceMotion || lowEnd;
@@ -97,7 +213,9 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   useEffect(() => {
     if (calm) {
       ringScale.value = 1;
-      ringOpacity.value = state === 'idle' ? 0.35 : 0.55;
+      ringOpacity.value = state === 'thinking' ? 0.25 : state === 'idle' ? 0.35 : 0.55;
+      ring2Scale.value = 1;
+      ring2Opacity.value = state === 'thinking' ? 0.25 : 0.3;
       pulseOpacity.value = 0.5;
       return;
     }
@@ -112,13 +230,42 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
         -1,
         true,
       );
+      ring2Scale.value = withDelay(
+        600,
+        withRepeat(
+          withTiming(1.12, { duration: IDLE_BREATH_MS / 2, easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
+          -1,
+          true,
+        ),
+      );
+      ring2Opacity.value = withDelay(
+        600,
+        withRepeat(
+          withTiming(0.12, { duration: IDLE_BREATH_MS / 2, easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
+          -1,
+          true,
+        ),
+      );
       pulseOpacity.value = 0.5;
-      return;
+      return () => {
+        cancelAnimation(ring2Scale);
+        cancelAnimation(ring2Opacity);
+      };
     }
     ringScale.value = withSpring(state === 'speaking' ? 1.08 : 1.02, motion.spring.gentle);
     ringOpacity.value = withTiming(state === 'thinking' ? 0.25 : 0.5, {
-      duration: motion.duration.fast,
+      duration: state === 'thinking' ? 800 : motion.duration.fast,
     });
+    ring2Scale.value = withDelay(
+      600,
+      withSpring(state === 'speaking' ? 1.14 : state === 'listening' ? 1.08 : 1.02, motion.spring.gentle),
+    );
+    ring2Opacity.value = withDelay(
+      600,
+      withTiming(state === 'thinking' ? 0.25 : 0.35, {
+        duration: state === 'thinking' ? 800 : motion.duration.fast,
+      }),
+    );
     if (state === 'speaking' || state === 'listening') {
       pulseOpacity.value = withRepeat(
         withSequence(
@@ -131,7 +278,36 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
     } else {
       pulseOpacity.value = withTiming(0.4, { duration: 200 });
     }
-  }, [calm, pulseOpacity, ringOpacity, ringScale, state]);
+    return () => {
+      cancelAnimation(ringScale);
+      cancelAnimation(ringOpacity);
+      cancelAnimation(ring2Scale);
+      cancelAnimation(ring2Opacity);
+      cancelAnimation(pulseOpacity);
+    };
+  }, [
+    calm,
+    motion.duration.fast,
+    motion.spring.gentle,
+    pulseOpacity,
+    ring2Opacity,
+    ring2Scale,
+    ringOpacity,
+    ringScale,
+    state,
+  ]);
+
+  useEffect(
+    () => () => {
+      cancelAnimation(scale);
+      cancelAnimation(ringScale);
+      cancelAnimation(ringOpacity);
+      cancelAnimation(ring2Scale);
+      cancelAnimation(ring2Opacity);
+      cancelAnimation(pulseOpacity);
+    },
+    [pulseOpacity, ring2Opacity, ring2Scale, ringOpacity, ringScale, scale],
+  );
 
   const coreStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -140,6 +316,11 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: ringScale.value }],
     opacity: ringOpacity.value,
+  }));
+
+  const ring2Style = useAnimatedStyle(() => ({
+    transform: [{ scale: ring2Scale.value }],
+    opacity: ring2Opacity.value,
   }));
 
   const pulseStyle = useAnimatedStyle(() => ({
@@ -177,7 +358,10 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
             },
             coreStyle,
           ]}
-        />
+        >
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }} accessible={false}><LogoMark size={size * 0.38} variant="onDark" /></View>
+        </Animated.View>
+        <CoachWaveform state={state} calm={calm} color="#FFFFFF" />
       </View>
     );
   }
@@ -195,6 +379,19 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
             borderColor: accent,
           },
           ringStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            width: size * 0.9,
+            height: size * 0.9,
+            borderRadius: size * 0.45,
+            borderWidth: 1,
+            borderColor: accent,
+          },
+          ring2Style,
         ]}
       />
       {!lowEnd ? (
@@ -222,7 +419,13 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
           </Defs>
           <Circle cx={size / 2} cy={size / 2} r={size * 0.38} fill="url(#voiceCore)" />
         </Svg>
+        <View style={{ width: size * 0.76, height: size * 0.76, borderRadius: size * 0.38, borderWidth: 1, borderColor: 'rgba(191,208,255,0.65)', backgroundColor: 'rgba(15,30,75,0.72)', alignItems: 'center', justifyContent: 'center' }} accessible={false}><LogoMark size={size * 0.52} variant="onDark" /></View>
       </Animated.View>
+      {Platform.OS !== 'web' ? (
+        <SkiaCoachOrb size={size} state={state} />
+      ) : (
+        <CoachWaveform state={state} calm={calm} color="#FFFFFF" />
+      )}
     </View>
   );
 }

@@ -54,6 +54,7 @@ function OtpCell({
   useEffect(() => {
     if (!digit.trim() || digit === prevDigit) return;
     if (reduceMotion) return;
+    digitScale.value = 0.7;
     digitScale.value = withSequence(
       withSpring(1.08, motion.spring.bouncy),
       withSpring(1, motion.spring.bouncy),
@@ -143,7 +144,14 @@ export function OTPInput({
   const inputRef = useRef<TextInput | null>(null);
   const [focused, setFocused] = useState(autoFocus);
   const [available, setAvailable] = useState(0);
-  const prevDigits = useRef<string[]>(Array(length).fill(''));
+  const [prevDigits, setPrevDigits] = useState<string[]>(Array(length).fill(''));
+  const digitsNow = value.padEnd(length, ' ').slice(0, length).split('');
+  useEffect(() => {
+    setPrevDigits((prev) =>
+      prev.every((d, i) => d === digitsNow[i]) ? prev : digitsNow,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
   const usableWidth = available || frameWidth - layout.gutter * 2;
   const cellW = Math.max(32, Math.min(48, (usableWidth - (length - 1) * CELL_GAP) / length));
   const rowWidth = length * cellW + (length - 1) * CELL_GAP;
@@ -186,10 +194,8 @@ export function OTPInput({
       halo.value = 0;
       return;
     }
-    halo.value = withSequence(
-      withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }),
-      withTiming(0, { duration: 160 }),
-    );
+    halo.value = 0;
+    halo.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.quad) });
   }, [halo, reduceMotion, verified]);
 
   useEffect(() => {
@@ -208,8 +214,8 @@ export function OTPInput({
   }));
 
   const haloStyle = useAnimatedStyle(() => ({
-    opacity: halo.value * 0.4,
-    transform: [{ scale: 1 + halo.value * 0.08 }],
+    opacity: verified ? 0.5 * (1 - halo.value) : 0,
+    transform: [{ scale: 0.8 + halo.value * 0.6 }],
   }));
 
   return (
@@ -248,8 +254,7 @@ export function OTPInput({
           ]}
         />
         {digits.map((d, i) => {
-          const prev = prevDigits.current[i] ?? '';
-          prevDigits.current[i] = d;
+          const prev = prevDigits[i] ?? '';
           return (
             <OtpCell
               key={i}

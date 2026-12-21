@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { LegalHeader } from '../../components/legal/LegalHeader';
 
 /**
  * Placeholder legal copy. NOT legal advice and NOT final.
@@ -9,7 +10,8 @@ import { Screen } from '../../components/Screen';
 export default function PrivacyScreen() {
   return (
     <Screen title="Privacy policy" back>
-      <View style={{ gap: 16, paddingBottom: 32 }}>
+      <LegalHeader title="Privacy policy" updated="Last updated December 2026" />
+      <View style={{ gap: 16, paddingBottom: 32, maxWidth: 640, alignSelf: 'center', width: '100%' }}>
         <Text variant="footnote" tone="tertiary">
           Placeholder copy for review. This is not final legal text.
         </Text>

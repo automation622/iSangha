@@ -9,6 +9,7 @@ import { contactError, isValidContact } from '../../components/onboarding/contac
 import { LogoMark } from '../../components/brand/LogoMark';
 import { LegalFooterText } from '../../components/onboarding/LegalFooterText';
 import { useApp } from '../../lib/AppContext';
+import { cinematic } from '../../lib/cinematic';
 
 const AUTH_MS = 480;
 const SUCCESS_HOLD_MS = 420;
@@ -65,16 +66,20 @@ export default function LoginScreen() {
   return (
     <OnboardingLayout
       back
+      heroImage={cinematic.heroDawn}
+      heroHeight={300}
+      heroChips={['Small kind rooms', 'No clout']}
+      eyebrow="iSangha · Together in Wisdom"
       title="Welcome back"
       subtitle="Sign in to continue your practice."
       art={
-        <StaggeredFadeIn index={0}>
-          <LogoMark variant="glass" size={48} />
+        <StaggeredFadeIn index={0} delayMs={0}>
+          <LogoMark variant="onDark" size={56} />
         </StaggeredFadeIn>
       }
       footer={
         <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
             <Text variant="body">New to iSangha?</Text>
             <GhostButton
               title="Create an account"
@@ -87,7 +92,7 @@ export default function LoginScreen() {
       }
     >
       <View style={{ gap: 12 }}>
-        <StaggeredFadeIn index={1}>
+        <StaggeredFadeIn index={3} delayMs={120}>
           <TextField
             floatingLabel
             valid={isValidContact(contact)}
@@ -108,7 +113,7 @@ export default function LoginScreen() {
             shakeKey={shakeKey}
           />
         </StaggeredFadeIn>
-        <StaggeredFadeIn index={2}>
+        <StaggeredFadeIn index={4} delayMs={160}>
           <PrimaryButton
             title="Continue"
             size="lg"
@@ -119,7 +124,7 @@ export default function LoginScreen() {
             onPress={continueToVerify}
           />
         </StaggeredFadeIn>
-        <StaggeredFadeIn index={3}>
+        <StaggeredFadeIn index={5} delayMs={200}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 4 }}>
             <Divider style={{ flex: 1 }} />
             <Text variant="footnote" tone="tertiary">
@@ -128,7 +133,7 @@ export default function LoginScreen() {
             <Divider style={{ flex: 1 }} />
           </View>
         </StaggeredFadeIn>
-        <StaggeredFadeIn index={4}>
+        <StaggeredFadeIn index={6} delayMs={240}>
           <SocialButtons onSuccess={afterAuth} />
         </StaggeredFadeIn>
       </View>

@@ -26,6 +26,7 @@ import type { IconName } from '../theme/types';
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   hideLabel?: boolean;
+  hideHelper?: boolean;
   /** Label rests inside the field, then floats up on focus or when filled. */
   floatingLabel?: boolean;
   /** Shows a spring-popped tick when the current value is valid. */
@@ -48,6 +49,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
   {
     label,
     hideLabel,
+    hideHelper,
     floatingLabel,
     valid,
     helperText,
@@ -75,7 +77,8 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
   const [focused, setFocused] = useState(false);
   const focusProgress = useSharedValue(0);
   const labelProgress = useSharedValue(0);
-  const validScale = useSharedValue(valid ? 1 : 0);
+  const labelColorProgress = useSharedValue(0);
+  const validScale = useSharedValue(0);
   const shakeX = useSharedValue(0);
   const len = typeof value === 'string' ? value.length : 0;
   const filled = len > 0;
@@ -96,6 +99,14 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
         : 0
       : withSpring(floated ? 1 : 0, motion.spring.snappy);
   }, [floated, labelProgress, motion.spring.snappy, reduceMotion]);
+
+  useEffect(() => {
+    labelColorProgress.value = reduceMotion
+      ? floated
+        ? 1
+        : 0
+      : withTiming(floated ? 1 : 0, { duration: 160 });
+  }, [floated, labelColorProgress, reduceMotion]);
 
   useEffect(() => {
     validScale.value = reduceMotion
@@ -131,8 +142,13 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
   }));
 
   const labelStyle = useAnimatedStyle(() => ({
+    color: interpolateColor(
+      labelColorProgress.value,
+      [0, 1],
+      [colors.textTertiary as string, colors.textAccent as string],
+    ),
     transform: [
-      { translateY: interpolate(labelProgress.value, [0, 1], [0, -16]) },
+      { translateY: interpolate(labelProgress.value, [0, 1], [0, -18]) },
       { scale: interpolate(labelProgress.value, [0, 1], [1, 0.8]) },
     ],
   }));
@@ -158,8 +174,9 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
       <Animated.View
         style={[
           {
-            marginTop: space[2],
-            minHeight: multiline ? 24 * minRows + 28 : floatingLabel ? 56 : 52,
+            marginTop: floatingLabel ? 0 : space[2],
+            minHeight: multiline ? 24 * minRows + 28 : floatingLabel ? 60 : 52,
+            height: floatingLabel && !multiline ? 60 : undefined,
             borderRadius: radius.md,
             borderWidth: 1.5,
             backgroundColor: colors.glassFillStrong as string,
@@ -182,11 +199,10 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
               {
                 position: 'absolute',
                 left: leadingIcon ? 48 : 16,
-                top: multiline ? 12 : 18,
+                top: multiline ? 12 : 20,
                 transformOrigin: 'left top',
                 fontFamily: 'Barlow_400Regular',
                 fontSize: 16,
-                color: floated ? (colors.textAccent as string) : (colors.textTertiary as string),
               },
               labelStyle,
             ]}
@@ -208,7 +224,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
               flex: 1,
               minWidth: 0,
               width: '100%',
-              paddingTop: floatingLabel && !multiline ? 16 : 0,
+              paddingTop: floatingLabel && !multiline ? 20 : 0,
               ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
               fontFamily: 'Barlow_400Regular',
               fontSize: 16,
@@ -243,14 +259,16 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           accessibilityLabel={hideLabel || floatingLabel ? label : undefined}
           accessibilityInvalid={!!error}
         />
-        {valid ? (
-          <Animated.View style={validStyle} pointerEvents="none">
-            <Ionicons name="checkmark-circle" size={18} color={colors.success as string} />
-          </Animated.View>
-        ) : null}
+        <Animated.View
+          style={[{ width: 18, height: 18, alignItems: 'center', justifyContent: 'center' }, validStyle]}
+          pointerEvents="none"
+        >
+          <Ionicons name="checkmark-circle" size={18} color={colors.success as string} />
+        </Animated.View>
         {trailing}
       </Animated.View>
-      <View style={{ marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+      {hideHelper ? null : (
+      <View style={{ marginTop: 6, minHeight: 18, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         {error ? (
           <Text variant="footnote" tone="danger">
             {error}
@@ -268,6 +286,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           </Text>
         ) : null}
       </View>
+      )}
     </View>
   );
 });

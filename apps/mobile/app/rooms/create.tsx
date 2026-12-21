@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Banner,
+  Checkbox,
   Chip,
   GhostButton,
   ListRow,
@@ -15,11 +16,13 @@ import { Screen } from '../../components/Screen';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
+import { saveLocal } from '../../lib/localStore';
+import { APP_LANGUAGES } from '../../lib/vision';
 
-const TOPICS = ['Anxiety', 'Stress', 'Grief', 'Loneliness', 'Burnout'] as const;
+const TOPICS = ['Anxiety', 'Stress', 'Grief', 'Loneliness', 'Burnout', 'Recovery', 'Parenting', 'Study'] as const;
 const LENGTHS = [30, 45, 60, 90] as const;
 const SEATS = [4, 6, 8, 12] as const;
-const LANGS = ['English', 'Hindi', 'Spanish', 'French'] as const;
+const LANGS = APP_LANGUAGES.map((l) => l.label);
 
 export default function CreateRoom() {
   const { title: titleParam } = useLocalSearchParams<{ title?: string }>();
@@ -38,6 +41,9 @@ export default function CreateRoom() {
   const [seats, setSeats] = useState(6);
   const [langs, setLangs] = useState<string[]>(['English']);
   const [approval, setApproval] = useState(false);
+  const [mode, setMode] = useState<'video' | 'audio'>('video');
+  const [local, setLocal] = useState(false);
+  const [guidelines, setGuidelines] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const dirty =
@@ -61,6 +67,8 @@ export default function CreateRoom() {
     title.trim().length >= 3 &&
     topic != null &&
     (when === 'now' || (dayChip && timeChip)) &&
+    guidelines &&
+    langs.length > 0 &&
     verificationStatus === 'verified';
 
   const onSubmit = () => {
@@ -78,6 +86,7 @@ export default function CreateRoom() {
       capacity: seats,
       recurrence,
     });
+    saveLocal(`room-extra-${id}`, { mode, local });
     toast.show({ title: 'Room created', tone: 'success' });
     if (when === 'now') {
       startCall(id, true);
@@ -208,6 +217,19 @@ export default function CreateRoom() {
         ))}
       </View>
 
+      <SegmentedControl
+        accessibilityLabel="Room mode"
+        options={[{ value: 'video', label: 'Video room' }, { value: 'audio', label: 'Audio only' }]}
+        value={mode}
+        onChange={(v) => setMode(v as 'video' | 'audio')}
+      />
+      <ListRow
+        title="Local room"
+        subtitle="Prefer people near you (coarse area only)."
+        switchValue={local}
+        onSwitchChange={setLocal}
+        trailing="none"
+      />
       <ListRow
         title="Require host approval"
         subtitle="You'll let each person in yourself."
@@ -216,6 +238,13 @@ export default function CreateRoom() {
         trailing="none"
       />
 
+      <Checkbox
+        checked={guidelines}
+        onChange={setGuidelines}
+        label="I will host with kindness"
+        description="Zero bullying. AI monitors voice for safety; warning cards apply. Small room, everyone heard."
+      />
+      <Banner tone="info" title="Room summary" message={`${seats} seats · ${length} min · ${mode === 'video' ? 'Video' : 'Audio only'}${local ? ' · Local' : ''} · ${langs.join(', ')}`} />
       <ConfirmSheet
         visible={discardOpen}
         title="Discard this room?"

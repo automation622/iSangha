@@ -1,5 +1,7 @@
 import { View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import { GlassSurface, Text } from '@isangha/ui';
+import { useTheme } from '../../lib/theme';
 
 const QUOTES = [
   'Rest is part of the practice.',
@@ -12,12 +14,23 @@ const QUOTES = [
 ];
 
 export function DailyIntention() {
+  const { motion, reduceMotion } = useTheme();
   const day = new Date().getDay();
   const quote = QUOTES[day] ?? QUOTES[0];
   return (
+    <Animated.View
+      entering={
+        reduceMotion
+          ? undefined
+          : FadeInUp.delay(Math.min(5, 5) * 40)
+              .springify()
+              .damping(motion.spring.snappy.damping)
+              .stiffness(motion.spring.snappy.stiffness)
+      }
+    >
     <GlassSurface level="subtle" radius="xl" padding={20}>
       <Text variant="overline" tone="tertiary">
-        A THOUGHT FOR TODAY
+        A thought for today
       </Text>
       <View style={{ marginTop: 8 }}>
         <Text variant="title3" tone="secondary">
@@ -25,5 +38,6 @@ export function DailyIntention() {
         </Text>
       </View>
     </GlassSurface>
+    </Animated.View>
   );
 }

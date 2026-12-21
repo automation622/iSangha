@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { type DimensionValue, View, type ViewProps } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme';
 import type { RadiusToken, TypeVariant } from '../theme/types';
 
@@ -34,19 +35,34 @@ export function Skeleton({ width = '100%', height = 16, radius = 'sm', style }: 
       return;
     }
     o.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.ease) }), -1, true);
+    return () => cancelAnimation(o);
   }, [reduceMotion, o]);
   const anim = useAnimatedStyle(() => ({ opacity: o.value }));
+  const sweep = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) { sweep.value = 0; return; }
+    sweep.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.ease) }), -1, false);
+    return () => cancelAnimation(sweep);
+  }, [reduceMotion, sweep]);
+  const sweepStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(sweep.value, [0, 1], [-160, 320]) }],
+    opacity: reduceMotion ? 0 : 0.55,
+  }));
   const br = typeof radius === 'number' ? radius : r[radius];
   return (
     <AnimatedView
       style={[
-        { width, height, borderRadius: br, backgroundColor: colors.controlTrack as string },
+        { width, height, borderRadius: br, overflow: 'hidden', backgroundColor: colors.controlTrack as string },
         anim,
         style,
       ]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-    />
+    >
+      <AnimatedView style={[{ position: 'absolute', top: 0, bottom: 0, width: 120 }, sweepStyle]}>
+        <LinearGradient colors={['transparent', 'rgba(255,255,255,0.65)', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
+      </AnimatedView>
+    </AnimatedView>
   );
 }
 

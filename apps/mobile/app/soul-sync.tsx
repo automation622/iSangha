@@ -1,14 +1,13 @@
 import React, { useMemo, useRef, useState } from 'react';
-import Animated, { FadeIn, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import { soulSyncQuestionConfig } from '../lib/soulSyncOptions';
 import { parseSoulSyncAnswer } from '../lib/soulSyncOptions';
 import { useApp } from '../lib/AppContext';
 import { useToast } from '../components/shell/Toast';
-import { useTheme } from '../lib/theme';
 import { SoulSyncDone } from '../components/onboarding/SoulSyncDone';
 import { SoulSyncIntro } from '../components/onboarding/SoulSyncIntro';
 import { SoulSyncQuestion } from '../components/onboarding/SoulSyncQuestion';
+import { SharedAxis, type SharedAxisDirection } from '../components/motion/SharedAxis';
 
 type Step = 'intro' | 'question' | 'done';
 
@@ -21,18 +20,17 @@ function countAnswered(answers: Record<string, string>): number {
 
 function SoulSyncStepShell({
   stepKey,
+  direction,
   children,
 }: {
   stepKey: string;
+  direction: SharedAxisDirection;
   children: React.ReactNode;
 }) {
-  const { reduceMotion } = useTheme();
-  const entering = reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260);
-  const exiting = reduceMotion ? undefined : SlideOutLeft.duration(260);
   return (
-    <Animated.View key={stepKey} entering={entering} exiting={exiting} style={{ flex: 1 }}>
+    <SharedAxis key={stepKey} direction={direction} style={{ flex: 1 }}>
       {children}
-    </Animated.View>
+    </SharedAxis>
   );
 }
 
@@ -46,6 +44,9 @@ export default function SoulSyncScreen() {
   const [editMode] = useState(() => onboardingDone && !soulSyncBlocked);
   const [step, setStep] = useState<Step>(() => (editMode ? 'question' : 'intro'));
   const [questionIndex, setQuestionIndex] = useState(0);
+  // stepDir is set before every step change, so this render already carries
+  // the navigation direction: Back enters from the left, Next from the right.
+  const direction: SharedAxisDirection = stepDir.current === 'back' ? -1 : 1;
 
   const leaveEdit = () => {
     toast.show({ title: 'Preferences saved' });
@@ -55,7 +56,7 @@ export default function SoulSyncScreen() {
 
   if (step === 'intro') {
     return (
-      <SoulSyncStepShell stepKey="intro">
+      <SoulSyncStepShell stepKey="intro" direction={direction}>
         <SoulSyncIntro
           onBegin={() => {
             stepDir.current = 'fwd';
@@ -68,7 +69,7 @@ export default function SoulSyncScreen() {
 
   if (step === 'done') {
     return (
-      <SoulSyncStepShell stepKey="done">
+      <SoulSyncStepShell stepKey="done" direction={direction}>
         <SoulSyncDone displayName={displayName} />
       </SoulSyncStepShell>
     );
@@ -119,10 +120,11 @@ export default function SoulSyncScreen() {
     : undefined;
 
   return (
-    <SoulSyncStepShell stepKey={`q-${questionIndex}`}>
+    <SoulSyncStepShell stepKey={`q-${questionIndex}`} direction={direction}>
       <SoulSyncQuestion
         config={config}
         stepIndex={questionIndex}
+        direction={direction}
         answeredCount={answeredCount}
         rawAnswer={soulSyncAnswers[config.id]}
         editMode={editMode}

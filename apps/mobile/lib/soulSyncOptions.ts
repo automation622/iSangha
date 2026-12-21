@@ -2,7 +2,7 @@ import type { IconName } from '@isangha/ui';
 
 export type SoulSyncOption = { label: string; description?: string; icon?: IconName };
 export type SoulSyncQuestionConfig = {
-  id: 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'language' | 'ageGroup';
+  id: 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'journey' | 'geo' | 'language' | 'ageGroup';
   title: string;
   helper: string;
   display: 'chips' | 'cards' | 'scale';
@@ -67,6 +67,29 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
     required: false,
     options: ['Relationships', 'Work', 'Health', 'Family', 'Spirituality'].map((label) => ({ label })),
   },
+
+  {
+    id: 'journey',
+    title: 'What has your life journey held?',
+    helper: 'Soul Sync matches you with people whose journey connects with yours — anywhere in the world.',
+    display: 'chips',
+    multi: true,
+    required: false,
+    options: ['Loss', 'New beginnings', 'Caregiving', 'Recovery', 'Parenthood', 'Migration', 'Chronic illness', 'Finding purpose'].map((label) => ({ label })),
+  },
+  {
+    id: 'geo',
+    title: 'Local, global, or both?',
+    helper: 'Geo-tagging can find people near you for local rooms and SOS community. Coarse area only.',
+    display: 'cards',
+    multi: false,
+    required: true,
+    options: [
+      { label: 'Near me', description: 'Local connections, within a short trip' },
+      { label: 'Anywhere', description: 'Journey first, wherever they are' },
+      { label: 'Both', description: 'Local when possible, global when it fits' },
+    ],
+  },
   {
     id: 'language',
     title: 'Preferred language',
@@ -74,7 +97,7 @@ export const soulSyncQuestionConfig: SoulSyncQuestionConfig[] = [
     display: 'chips',
     multi: false,
     required: true,
-    options: ['English', 'Hindi', 'Spanish'].map((label) => ({ label })),
+    options: ['English', 'Hindi', 'Bengali', 'Tamil', 'Telugu', 'Marathi', 'Assamese', 'Spanish', 'Portuguese', 'French', 'Arabic', 'Urdu'].map((label) => ({ label })),
   },
   {
     id: 'ageGroup',

@@ -32,11 +32,7 @@ export default function AchievementsScreen() {
             <Text variant="title3">
               {earnedCount} of {total} earned
             </Text>
-            {achievementScore != null ? (
-              <Text variant="footnote" tone="secondary">
-                Peer score this week: {formatScore(achievementScore)}
-              </Text>
-            ) : null}
+            <Text variant="footnote" tone="secondary">Private to you — no public scores, no clout.</Text>
           </View>
         </View>
       </GlassCard>

@@ -68,12 +68,13 @@ export default function MyRooms() {
         />
       ) : (
         <View style={{ gap: 12 }}>
-          {list.map((room) => {
+          {list.map((room, index) => {
             const canStart =
               segment === 'hosting' && (room.isLive || isScheduledToday(room));
             return (
               <RoomCard
                 key={room.id}
+                index={index}
                 room={room}
                 variant={room.isLive ? 'live' : 'upcoming'}
                 hostLabel="you"

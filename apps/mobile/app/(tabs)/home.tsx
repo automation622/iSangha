@@ -1,5 +1,8 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { cinematic, NAVY_SCRIM_SOFT } from '../../lib/cinematic';
 import { useRouter } from 'expo-router';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import {
   GlassCard,
   ListGroup,
@@ -16,12 +19,28 @@ import { GateBanner } from '../../components/home/GateBanner';
 import { TodayHero } from '../../components/home/TodayHero';
 import { DailyIntention } from '../../components/home/DailyIntention';
 import { RoomCard } from '../../components/rooms/RoomCard';
-import { CoverArt, coverFor } from '../../components/ui/CoverArt';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { formatGreeting, formatTodayLabel, formatScore } from '../../lib/format';
+import { formatGreeting, formatTodayLabel } from '../../lib/format';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
+import { FreeForeverCard, LocalSosCard } from '../../components/vision/VisionCards';
+import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
+import { personalArtwork, useDayPhase } from '../../lib/dayPhase';
+import { MoodGarden } from '../../components/wow/MoodGarden';
+import { SharedElementSource } from '../../components/motion/SharedElement';
+import { TiltCard } from '../../components/motion/TiltCard';
+import { cinematicForId } from '../../lib/cinematic';
 export default function HomeTab() {
   const router = useRouter();
+  const { motion, reduceMotion } = useTheme();
+  // Mount-only cascade: banner 0, hero 1, tiles 2-4, rows/course capped at 5.
+  const entering = (index: number) =>
+    reduceMotion
+      ? undefined
+      : FadeInUp.delay(Math.min(index, 5) * 40)
+          .springify()
+          .damping(motion.spring.snappy.damping)
+          .stiffness(motion.spring.snappy.stiffness);
   const {
     displayName,
     loading,
@@ -33,10 +52,11 @@ export default function HomeTab() {
     courses,
     completedLessons,
     karmaBalance,
-    achievementScore,
     practiceStreak,
+    moodCheckIns,
     getUser,
   } = useApp();
+  const { phase, meta } = useDayPhase();
   const program = activeProgram;
   const totalDays = program.days.length;
   const completedCount = program.days.filter((d) => completedPracticeDays.has(d.id)).length;
@@ -60,29 +80,41 @@ export default function HomeTab() {
 
   const courseDone = course?.lessons.filter((l) => completedLessons.has(l.id)).length ?? 0;
   const nextLesson = course?.lessons.find((l) => !completedLessons.has(l.id));
-  const cover = course ? coverFor('course', course.slug) : coverFor('course', 'mindful-communication');
 
   const showZeroCaption = practiceStreak === 0 && karmaBalance === 0;
-
-  const largeTitle = (
-    <View style={{ gap: 4 }}>
-      <Text variant="overline" tone="tertiary">
-        {formatTodayLabel()}
-      </Text>
-      <Text variant="largeTitle">{formatGreeting(displayName)}</Text>
-    </View>
-  );
 
   return (
     <Screen
       title="Today"
-      largeTitle={largeTitle}
-      header="large"
+      hero={
+        <CinematicHero
+          image={personalArtwork(displayName, phase)}
+          eyebrow={`${formatTodayLabel()} · ${meta.label}`}
+          title={formatGreeting(displayName)}
+          subtitle={meta.line}
+          height={TAB_HERO_HEIGHT}
+        />
+      }
       headerLeft={<LogoMark variant="glass" size={32} />}
       showTabs
       refreshable
     >
       <GateBanner />
+
+      <SectionHeader title="Rooms first" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
+      <Animated.View entering={entering(1)}>
+        <TiltCard>
+        <PressableScale onPress={() => router.push('/soul-sync')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Soul Sync matching">
+          <CinematicHero
+            image={cinematic.roomCircle}
+            eyebrow="Soul Sync · small capped rooms"
+            title="Matched by life journey, near or far"
+            subtitle="No following, no clout, no swiping. 1-on-1 only after a room, when both open it."
+            height={224}
+          />
+        </PressableScale>
+        </TiltCard>
+      </Animated.View>
 
       <TodayHero
         loading={loading}
@@ -94,7 +126,26 @@ export default function HomeTab() {
         totalDays={totalDays}
       />
 
-      <SectionHeader title="Your rhythm" first />
+      <SectionHeader title="Explore" actionLabel="See all" onAction={() => router.push('/explore')} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[
+          { label: 'Breathing', route: '/breathing', image: cinematic.breathwork },
+          { label: 'Sleep', route: '/sleep', image: cinematic.sleepMoon },
+          { label: 'Progress', route: '/progress', image: cinematic.circleDusk },
+        ].map((item, i) => (
+          <Animated.View key={item.route} entering={entering(2 + i)} style={{ flex: 1 }}>
+            <PressableScale onPress={() => router.push(item.route as never)} scaleTo={0.97} haptic="light" accessibilityRole="button" accessibilityLabel={item.label}>
+              <View style={{ height: 96, borderRadius: 24, backgroundColor: '#0A0F1E', overflow: 'hidden', justifyContent: 'flex-end', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+                <Image source={item.image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+                <LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+                <Text variant="headline" tone="immersive" align="center" style={{ paddingBottom: 16 }}>{item.label}</Text>
+              </View>
+            </PressableScale>
+          </Animated.View>
+        ))}
+      </View>
+
+      <SectionHeader title="Your rhythm" />
       {loading ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Skeleton height={88} style={{ flex: 1 }} />
@@ -103,7 +154,7 @@ export default function HomeTab() {
         </View>
       ) : (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
+          <Animated.View entering={entering(2)} style={{ flex: 1 }}>
             <StatTile
               label="Day streak"
               value={String(practiceStreak)}
@@ -113,8 +164,8 @@ export default function HomeTab() {
               caption={showZeroCaption ? 'Builds as you go' : undefined}
               onPress={() => router.push('/practices')}
             />
-          </View>
-          <View style={{ flex: 1 }}>
+          </Animated.View>
+          <Animated.View entering={entering(3)} style={{ flex: 1 }}>
             <StatTile
               label="Karma"
               value={String(karmaBalance)}
@@ -122,18 +173,17 @@ export default function HomeTab() {
               tone="karma"
               onPress={() => router.push('/account/ledger')}
             />
-          </View>
-          <View style={{ flex: 1 }}>
-            <StatTile
-              label="Peer score"
-              value={formatScore(achievementScore)}
-              icon="ribbon-outline"
-              tone="accent"
-              onPress={() => router.push('/account/karma')}
-            />
-          </View>
+          </Animated.View>
         </View>
       )}
+
+      <MoodGarden checkIns={moodCheckIns} streak={practiceStreak} sessions={completedPracticeDays.size} />
+      <PressableScale onPress={() => router.push('/reflection/share-card')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Make a reflection share card">
+        <GlassCard compact>
+          <Text variant="headline">Make a reflection card</Text>
+          <Text variant="footnote" tone="secondary">Your words on {meta.label.toLowerCase()} artwork, ready to share kindly.</Text>
+        </GlassCard>
+      </PressableScale>
 
       <SectionHeader title="Coming up" actionLabel="See all" onAction={() => router.push('/(tabs)/rooms')} />
       {loading ? (
@@ -152,14 +202,20 @@ export default function HomeTab() {
         />
       ) : (
         <ListGroup>
-          {comingUp.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              variant="row"
-              getUser={getUser}
-              onPress={() => router.push(`/rooms/${room.id}`)}
-            />
+          {comingUp.map((room, index) => (
+            <Animated.View key={room.id} entering={entering(5 + index)}>
+              <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
+                {(open) => (
+              <RoomCard
+                index={index}
+                room={room}
+                variant="row"
+                getUser={getUser}
+                onPress={open}
+              />
+                )}
+              </SharedElementSource>
+            </Animated.View>
           ))}
         </ListGroup>
       )}
@@ -167,13 +223,16 @@ export default function HomeTab() {
       {course ? (
         <>
           <SectionHeader title="Keep learning" />
+          <Animated.View entering={entering(5)}>
           <PressableScale
             onPress={() => router.push(`/courses/${course.slug}`)}
+            scaleTo={0.985}
+            haptic="light"
             accessibilityRole="button"
             accessibilityLabel={course.title}
           >
             <GlassCard padding={0} radius="xl">
-              <CoverArt variant={cover.variant} motif={cover.motif} height={88} />
+              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} resizeMode="cover" /><LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
               <View style={{ padding: 16, gap: 8 }}>
                 <Text variant="headline">{course.title}</Text>
                 <Text variant="footnote" tone="secondary">
@@ -185,9 +244,12 @@ export default function HomeTab() {
               </View>
             </GlassCard>
           </PressableScale>
+          </Animated.View>
         </>
       ) : null}
 
+      <LocalSosCard index={5} onSos={() => router.push('/sos')} />
+      <FreeForeverCard index={5} onDonate={() => router.push('/donate')} />
       <DailyIntention />
     </Screen>
   );

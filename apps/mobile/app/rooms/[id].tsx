@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -33,6 +33,8 @@ import { useToast } from '../../components/shell/Toast';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { loadLocal, saveLocal } from '../../lib/localStore';
+import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 
 export default function RoomDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,6 +55,21 @@ export default function RoomDetail() {
   const room = getRoom(id);
   const gate = room ? checkJoinGate(room.id) : { ok: false as const, reason: 'not_found' as const };
   const [reminderOn, setReminderOn] = useState(room ? roomReminders.has(room.id) : false);
+  const [waitlisted, setWaitlisted] = useState(false);
+  const [lockedOverride, setLockedOverride] = useState<boolean | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [admitted, setAdmitted] = useState<string[]>([]);
+  useEffect(() => {
+    if (!id) return;
+    loadLocal(`waitlist-${id}`, { joined: false }).then((v) => setWaitlisted(!!v.joined));
+  }, [id]);
+  const toggleWaitlist = () => {
+    if (!room) return;
+    const next = !waitlisted;
+    setWaitlisted(next);
+    saveLocal(`waitlist-${room.id}`, { joined: next });
+    toast.show({ title: next ? 'You are on the waitlist' : 'Left the waitlist', tone: 'success' });
+  };
 
   const cover = room?.coverVariant ?? categoryCoverVariant(room?.category ?? '', categoryCover);
 
@@ -92,6 +109,7 @@ export default function RoomDetail() {
         : 'Full — next session';
       return (
         <View style={{ gap: 12, flex: 1 }}>
+          <PrimaryButton title={waitlisted ? 'On waitlist — tap to leave' : 'Join waitlist'} size="lg" fullWidth onPress={toggleWaitlist} />
           <SecondaryButton title={fullLabel} size="lg" fullWidth disabled />
           <GhostButton title="Find another room" size="lg" onPress={() => router.replace('/(tabs)/rooms')} />
         </View>
@@ -130,7 +148,7 @@ export default function RoomDetail() {
     ) : (
       <PrimaryButton title="Remind me" icon="alarm-outline" size="lg" fullWidth onPress={onRemind} />
     );
-  }, [room, gate, reminderOn, router, startCall, toggleRoomReminder, toast]);
+  }, [room, gate, reminderOn, router, startCall, toggleRoomReminder, toast, waitlisted]);
 
   if (!room) {
     return (
@@ -265,6 +283,27 @@ export default function RoomDetail() {
           trailing="none"
         />
       </ListGroup>
+
+      {isHost ? (
+        <>
+          <SectionHeaderCompat title="Host controls" />
+          <ListGroup>
+            <ListRow title="Require approval to join" subtitle="You let each person in" switchValue={lockedOverride ?? room.isLocked} onSwitchChange={(v) => { setLockedOverride(v); toast.show({ title: v ? 'Approval required' : 'Room open to join' }); }} />
+            <ListRow title="Waitlist" subtitle={admitted.length ? `Admitted: ${admitted.join(', ')}` : '2 people waiting'} trailing="none" />
+            <ListRow title="Admit next from waitlist" leading="person-add-outline" onPress={() => { setAdmitted((a) => [...a, 'Sana Sheikh']); toast.show({ title: 'Sana admitted', tone: 'success' }); }} />
+            <ListRow title="Share room" leading="share-outline" onPress={() => toast.show({ title: 'Invite link copied' })} />
+            <ListRow title={room.isLive ? 'End room' : 'Cancel room'} leading="close-circle-outline" destructive onPress={() => setCancelOpen(true)} />
+          </ListGroup>
+        </>
+      ) : null}
+      <SectionHeaderCompat title="People" />
+      <ListGroup>
+        {(room.participantIds ?? []).map((pid) => {
+          const u = getUser(pid);
+          return <ListRow key={pid} title={u.name} subtitle="Member" leading={<Avatar name={u.name} size="sm" />} trailing={u.verified ? <Badge tone="success" icon="shield-checkmark" label="Verified" size="sm" /> : 'none'} />;
+        })}
+      </ListGroup>
+      <ConfirmSheet visible={cancelOpen} title={room.isLive ? 'End this room?' : 'Cancel this room?'} message="Everyone will be notified gently." confirmLabel={room.isLive ? 'End room' : 'Cancel room'} cancelLabel="Keep room" tone="danger" onConfirm={() => { setCancelOpen(false); toast.show({ title: 'Room closed' }); router.replace('/rooms/my?tab=hosting'); }} onCancel={() => setCancelOpen(false)} />
     </Screen>
   );
 }

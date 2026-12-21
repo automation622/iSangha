@@ -12,7 +12,8 @@ import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { BreathingOrb } from '../../components/motion/BreathingOrb';
 import { CountdownRing } from '../../components/motion/ProgressRing';
-import { useBreathCycle } from '@isangha/ui';
+import type { BreathPhase } from '@isangha/ui';
+import { useSessionClock } from '../../components/motion/useSessionClock';
 import { SessionDock } from '../../components/practice/SessionDock';
 import { breathingLabel, practiceMetaFor } from '../../components/practice/practiceMeta';
 import { KARMA_POINT_VALUES } from '@isangha/shared';
@@ -24,7 +25,7 @@ export default function PracticeSession() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { practices, completePracticeDay, practiceStreak } = useApp();
-  const { immersive, layout } = useTheme();
+  const { immersive, layout, reduceMotion } = useTheme();
   const program = practices.find((p) => p.id === programId);
   const day = program?.days.find((d) => d.id === dayId);
   const breathingPattern = program
@@ -33,50 +34,33 @@ export default function PracticeSession() {
   const completedRef = useRef(false);
 
   const [phase, setPhase] = useState<SessionPhase>('ready');
-  const [remaining, setRemaining] = useState(day?.durationMinutes ? day.durationMinutes * 60 : 600);
-  const [total, setTotal] = useState(remaining);
   const [endEarlyOpen, setEndEarlyOpen] = useState(false);
-  const breathRunning = phase === 'running';
-  const { phase: breathPhase } = useBreathCycle(breathingPattern, breathRunning);
-  const prevBreathPhase = useRef(breathPhase);
-  const breathHapticReady = useRef(false);
+  const [breathPhase, setBreathPhase] = useState<BreathPhase>('inhale');
+  const [breathSecondsLeft, setBreathSecondsLeft] = useState(breathingPattern.inhale);
+  const initialSeconds = day?.durationMinutes ? day.durationMinutes * 60 : 600;
 
-  useEffect(() => {
-    if (!breathRunning) {
-      breathHapticReady.current = false;
-      return;
-    }
-    if (!breathHapticReady.current) {
-      breathHapticReady.current = true;
-      prevBreathPhase.current = breathPhase;
-      return;
-    }
-    if (prevBreathPhase.current !== breathPhase) {
+  // One UI-thread frame clock drives ring, breath, and numeral together.
+  const clock = useSessionClock({
+    totalSeconds: initialSeconds,
+    pattern: breathingPattern,
+    running: phase === 'running',
+    reduceMotion,
+    onBreathPhase: (nextPhase, secondsLeftInPhase) => {
+      setBreathPhase(nextPhase);
+      setBreathSecondsLeft(secondsLeftInPhase);
       void Haptics.selectionAsync();
-    }
-    prevBreathPhase.current = breathPhase;
-  }, [breathPhase, breathRunning]);
+    },
+    onBreathSecond: (secs) => setBreathSecondsLeft(secs),
+    onComplete: () => setPhase('complete'),
+  });
+  const clockReset = clock.reset;
+  const dayIdKey = day?.id;
+  const daySeconds = day?.durationMinutes ? day.durationMinutes * 60 : null;
 
   useEffect(() => {
-    if (!day) return;
-    const secs = day.durationMinutes * 60;
-    setRemaining(secs);
-    setTotal(secs);
-  }, [day]);
-
-  useEffect(() => {
-    if (phase !== 'running') return;
-    const id = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          setPhase('complete');
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [phase]);
+    if (daySeconds != null) clockReset(daySeconds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayIdKey, daySeconds]);
 
   useEffect(() => {
     if (phase !== 'complete' || completedRef.current || !dayId || !programId) return;
@@ -139,7 +123,7 @@ export default function PracticeSession() {
 
         {phase === 'ready' ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, maxWidth: 320 }}>
-            <BreathingOrb size={240} pattern={pattern} running={false} paused={false} />
+            <BreathingOrb size={240} pattern={pattern} running={false} paused={false} externalProgress={clock.breathProgress} externalPhase={breathPhase} externalSecondsLeft={breathSecondsLeft} />
             <Text variant="title2" tone="immersive" align="center">
               Find a comfortable seat
             </Text>
@@ -155,6 +139,9 @@ export default function PracticeSession() {
               running={phase === 'running' || phase === 'paused'}
               paused={phase === 'paused'}
               complete={phase === 'complete'}
+              externalProgress={clock.breathProgress}
+              externalPhase={breathPhase}
+              externalSecondsLeft={breathSecondsLeft}
             />
             <Text variant="callout" tone="immersiveSecondary" align="center" style={{ maxWidth: 300 }}>
               {phase === 'running' || phase === 'paused'
@@ -163,8 +150,10 @@ export default function PracticeSession() {
             </Text>
             {phase !== 'complete' ? (
               <CountdownRing
-                remainingSeconds={remaining}
-                totalSeconds={total}
+                remainingSeconds={initialSeconds}
+                totalSeconds={initialSeconds}
+                remainingShared={clock.remaining}
+                totalShared={clock.total}
                 onDark
                 size={168}
                 label="Session time remaining"
@@ -194,10 +183,7 @@ export default function PracticeSession() {
           ) : (
             <SessionDock
               paused={phase === 'paused'}
-              onAddMinute={() => {
-                setRemaining((r) => r + 60);
-                setTotal((t) => t + 60);
-              }}
+              onAddMinute={() => clock.addSeconds(60)}
               onTogglePause={() => setPhase((p) => (p === 'paused' ? 'running' : 'paused'))}
               onFinish={finishNow}
             />

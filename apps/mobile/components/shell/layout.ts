@@ -1,8 +1,8 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../lib/theme';
 
-export const NAV_BAR_HEIGHT = 52;
-export const TAB_BAR_HEIGHT = 64;
+export const NAV_BAR_HEIGHT = 46;
+export const TAB_BAR_HEIGHT = 56;
 
 export function useTabBarBottom(): number {
   const insets = useSafeAreaInsets();

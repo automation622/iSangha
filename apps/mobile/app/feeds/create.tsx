@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,8 @@ import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useApp } from '../../lib/AppContext';
 import { useToast } from '../../components/shell/Toast';
 import { useTheme } from '../../lib/theme';
+import { REFLECTION_MOODS, REFLECTION_TOPICS } from '../../lib/reflectionFeed';
+import { GlassCard } from '@isangha/ui';
 
 const PROMPTS = [
   "Today I'm grateful for…",
@@ -36,17 +38,29 @@ export default function CreateFeed() {
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [mood, setMood] = useState<string | undefined>();
+  const [topic, setTopic] = useState<string | undefined>();
+  const [photoAttached, setPhotoAttached] = useState(false);
+  const [voiceSec, setVoiceSec] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  useEffect(() => () => { if (timer.current) clearInterval(timer.current); }, []);
+  const toggleRecording = () => {
+    // Voice seam: timer/duration real; recorder (expo-audio) plugs in Phase C dev build.
+    if (recording) { setRecording(false); if (timer.current) clearInterval(timer.current); }
+    else { setVoiceSec(0); setRecording(true); timer.current = setInterval(() => setVoiceSec((v) => Math.min(v + 1, 120)), 1000); }
+  };
 
   const dirty = useMemo(() => {
-    if (mode === 'reflection') return body.trim().length > 0;
+    if (mode === 'reflection') return body.trim().length > 0 || photoAttached || voiceSec > 0;
     return question.trim().length > 0 || options.some((o) => o.trim().length > 0);
-  }, [body, mode, options, question]);
+  }, [body, mode, options, question, photoAttached, voiceSec]);
 
   const valid = useMemo(() => {
-    if (mode === 'reflection') return body.trim().length >= 3;
+    if (mode === 'reflection') return body.trim().length >= 3 || voiceSec >= 2;
     const opts = options.map((o) => o.trim()).filter(Boolean);
     return question.trim().length >= 3 && opts.length >= 2;
-  }, [body, mode, options, question]);
+  }, [body, mode, options, question, voiceSec]);
 
   const cancel = () => {
     if (dirty) setDiscardOpen(true);
@@ -56,7 +70,13 @@ export default function CreateFeed() {
   const submit = () => {
     if (!valid) return;
     if (mode === 'reflection') {
-      addFeedPost(body.trim());
+      addFeedPost(body.trim() || 'A voice reflection', {
+        type: photoAttached ? 'image' : 'text', mood, topic,
+        // Photo seam: picker uri replaces this marker in Phase C; cover art renders meanwhile.
+        photoUri: photoAttached ? 'seam://photo-attached' : undefined,
+        voiceUri: voiceSec ? 'seam://voice-note' : undefined,
+        voiceDurationSec: voiceSec || undefined,
+      });
     } else {
       const pollOptions = options.map((o) => o.trim()).filter(Boolean);
       addFeedPost(question.trim(), { type: 'poll', pollOptions });
@@ -119,6 +139,26 @@ export default function CreateFeed() {
               <Chip key={p} label={p} variant="filter" onPress={() => insertPrompt(p)} />
             ))}
           </View>
+          <Text variant="label">How does it feel?</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {REFLECTION_MOODS.map((m) => (
+              <Chip key={m} label={m} variant="choice" selected={mood === m} onPress={() => setMood(mood === m ? undefined : m)} />
+            ))}
+          </View>
+          <Text variant="label">Topic</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {REFLECTION_TOPICS.map((t) => (
+              <Chip key={t} label={t} variant="choice" selected={topic === t} onPress={() => setTopic(topic === t ? undefined : t)} />
+            ))}
+          </View>
+          <GlassCard compact>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label={photoAttached ? 'Photo attached' : 'Add photo'} icon="image-outline" variant="choice" selected={photoAttached} onPress={() => setPhotoAttached(!photoAttached)} />
+              <Chip label={recording ? `Recording ${voiceSec}s — tap to stop` : voiceSec ? `Voice note ${voiceSec}s — redo` : 'Record voice'} icon="mic-outline" variant="choice" selected={recording || voiceSec > 0} onPress={toggleRecording} />
+              {voiceSec > 0 && !recording ? <Chip label="Remove voice" icon="close" variant="choice" onPress={() => setVoiceSec(0)} /> : null}
+            </View>
+            <Text variant="footnote" tone="tertiary">Photo and voice attach here; full capture arrives with the dev build.</Text>
+          </GlassCard>
         </>
       ) : (
         <View style={{ gap: 12 }}>

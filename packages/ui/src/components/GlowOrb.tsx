@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -40,6 +41,7 @@ export function GlowOrb({ size = 160, mode = 'static', progress, tone = 'accent'
       -1,
       true,
     );
+    return () => cancelAnimation(idleScale);
   }, [idleScale, mode, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => {

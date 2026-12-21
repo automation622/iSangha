@@ -21,19 +21,19 @@ export function ActionBar({ children, onLayoutHeight, aboveTabs }: ActionBarProp
       onLayout={onLayout}
       style={{
         position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: aboveTabs ? tabClearance : 0,
+        left: 16,
+        right: 16,
+        bottom: aboveTabs ? tabClearance - 16 : 0,
         zIndex: 6,
       }}
     >
-      <GlassSurface level="chrome" blur="chrome" radius={0} elevation="e3" padding={0}>
+      <GlassSurface level="chrome" blur="chrome" radius={28} elevation="e3" padding={0}>
         <View
           style={{
             flexDirection: 'row',
             gap: 12,
             paddingTop: 16,
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingBottom: aboveTabs ? 12 : Math.max(insets.bottom, 16) + 12,
           }}
         >

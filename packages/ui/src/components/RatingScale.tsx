@@ -137,44 +137,38 @@ export function RatingScale({
       ? VALUE_HINTS[Math.min(max, Math.max(min, value))] ?? `${value} of ${max}`
       : null;
 
-  const [shownLabel, setShownLabel] = useState<string | null>(dynamicLabel);
-  const labelOpacity = useSharedValue(dynamicLabel ? 1 : 0);
+  // Two-layer label crossfade on the UI thread: outgoing fades 120ms,
+  // incoming fades 120ms. No setTimeout; layers swap via state only.
+  const [layers, setLayers] = useState<{ current: string | null; previous: string | null }>({
+    current: dynamicLabel,
+    previous: null,
+  });
+  const currentOpacity = useSharedValue(dynamicLabel ? 1 : 0);
+  const previousOpacity = useSharedValue(0);
 
   useEffect(() => {
+    if (layers.current === dynamicLabel) return;
+    setLayers((l) => ({ current: dynamicLabel, previous: l.current }));
     if (reduceMotion) {
-      setShownLabel(dynamicLabel);
-      labelOpacity.value = dynamicLabel ? 1 : 0;
+      currentOpacity.value = dynamicLabel ? 1 : 0;
+      previousOpacity.value = 0;
       return;
     }
-    if (!dynamicLabel) {
-      labelOpacity.value = withTiming(0, {
-        duration: LABEL_MS,
-        easing: Easing.bezier(0.2, 0, 0, 1),
-      });
-      const t = setTimeout(() => setShownLabel(null), LABEL_MS);
-      return () => clearTimeout(t);
-    }
-    if (shownLabel === dynamicLabel) {
-      labelOpacity.value = 1;
-      return;
-    }
-    labelOpacity.value = withTiming(0, {
-      duration: LABEL_MS / 2,
+    previousOpacity.value = 1;
+    previousOpacity.value = withTiming(0, {
+      duration: LABEL_MS,
       easing: Easing.bezier(0.2, 0, 0, 1),
     });
-    const t = setTimeout(() => {
-      setShownLabel(dynamicLabel);
-      labelOpacity.value = withTiming(1, {
-        duration: LABEL_MS / 2,
-        easing: Easing.bezier(0.2, 0, 0, 1),
-      });
-    }, LABEL_MS / 2);
-    return () => clearTimeout(t);
-  }, [dynamicLabel, labelOpacity, reduceMotion, shownLabel]);
+    currentOpacity.value = 0;
+    currentOpacity.value = withTiming(dynamicLabel ? 1 : 0, {
+      duration: LABEL_MS,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dynamicLabel, reduceMotion]);
 
-  const labelStyle = useAnimatedStyle(() => ({
-    opacity: labelOpacity.value,
-  }));
+  const currentLabelStyle = useAnimatedStyle(() => ({ opacity: currentOpacity.value }));
+  const previousLabelStyle = useAnimatedStyle(() => ({ opacity: previousOpacity.value }));
 
   return (
     <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label}>
@@ -206,20 +200,35 @@ export function RatingScale({
         })}
       </View>
       <View style={{ minHeight: 22, marginTop: 6, alignItems: 'center', justifyContent: 'center' }}>
-        {shownLabel ? (
-          <Animated.Text
-            style={[
-              labelStyle,
-              {
+        {layers.current || layers.previous ? (
+          <>
+            {layers.previous ? (
+              <Animated.Text
+                style={[
+                  previousLabelStyle,
+                  {
+                    fontFamily: 'Barlow_600SemiBold',
+                    fontSize: 13,
+                    lineHeight: 18,
+                    color: colors.textAccent as string,
+                    position: 'absolute',
+                  },
+                ]}
+              >
+                {layers.previous}
+              </Animated.Text>
+            ) : null}
+            {layers.current ? (
+              <Animated.Text style={[currentLabelStyle, {
                 fontFamily: 'Barlow_600SemiBold',
                 fontSize: 13,
                 lineHeight: 18,
                 color: colors.textAccent as string,
-              },
-            ]}
-          >
-            {shownLabel}
-          </Animated.Text>
+              }]}>
+                {layers.current}
+              </Animated.Text>
+            ) : null}
+          </>
         ) : (
           <Text variant="caption" tone="tertiary">
             {lowLabel} — {highLabel}

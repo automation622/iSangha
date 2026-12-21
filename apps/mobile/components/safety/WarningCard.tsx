@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { warningCardCopy } from '@isangha/shared';
-import { Banner, GhostButton, GlassCard, Text } from '@isangha/ui';
+import { Banner, Chip, GhostButton, GlassCard, Text } from '@isangha/ui';
+import { WARNING_STEPS } from '../../lib/vision';
 import { useApp } from '../../lib/AppContext';
 
 type Props = {
@@ -37,6 +38,14 @@ export function WarningCard({ variant = 'card', style }: Props) {
         </Text>
         <Text variant="footnote" tone="tertiary">
           {copy.footer}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {WARNING_STEPS.map((step) => (
+            <Chip key={step.level} label={`Warning ${step.level}`} variant="tag" selected={activeWarning.level >= step.level} />
+          ))}
+        </View>
+        <Text variant="footnote" tone="tertiary">
+          AI monitors voice calls for guidelines. After 2–3 warnings, removal follows.
         </Text>
         <GhostButton
           title="Dismiss"

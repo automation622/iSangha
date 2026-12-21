@@ -36,9 +36,9 @@ export function SosButton({ sessionId, variant = 'glass', compact, testID = 'sos
       >
         <View
           style={{
-            height: 36,
+            height: 32,
             minWidth: compact ? 36 : undefined,
-            paddingHorizontal: compact ? 0 : 12,
+            paddingHorizontal: compact ? 0 : 10,
             borderRadius: radius.pill,
             backgroundColor: fill as string,
             borderWidth: 1,
@@ -49,9 +49,9 @@ export function SosButton({ sessionId, variant = 'glass', compact, testID = 'sos
             gap: 6,
           }}
         >
-          <Ionicons name="heart" size={16} color={fg as string} />
+          <Ionicons name="heart-outline" size={14} color={fg as string} />
           {!compact ? (
-            <Text variant="footnote" style={{ color: fg as string, letterSpacing: 0.6 }}>
+            <Text variant="footnote" style={{ color: fg as string, letterSpacing: 0.4, fontSize: 11 }}>
               SOS
             </Text>
           ) : null}

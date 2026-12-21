@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedKeyboard, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, Text, type AuroraVariant } from '@isangha/ui';
@@ -18,12 +18,21 @@ import { ScreenHeader } from './shell/ScreenHeader';
 import { ActionBar } from './shell/ActionBar';
 import { useTabBarClearance, useActionBarClearance } from './shell/layout';
 import { useContentGutter } from '../lib/responsive';
+import { ScreenScrollProvider } from './motion/Parallax';
+import { LotusRefreshIndicator } from './motion/LotusRefresh';
 
 export interface ScreenProps {
   title?: string;
   subtitle?: string;
   eyebrow?: string;
   largeTitle?: ReactNode;
+  /**
+   * Dark cinematic hero rendered first in the scroll content. When set,
+   * the large-title block is suppressed (the hero carries the title and
+   * eyebrow) and the chrome keeps the compact title, so tab screens open
+   * on imagery instead of a light title block above it.
+   */
+  hero?: ReactNode;
   header?: 'large' | 'compact' | 'none';
   back?: boolean | (() => void);
   headerLeft?: ReactNode;
@@ -52,6 +61,7 @@ export function Screen({
   subtitle,
   eyebrow,
   largeTitle,
+  hero,
   header,
   back,
   headerLeft,
@@ -74,15 +84,18 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const gutter = useContentGutter();
   const router = useRouter();
-  const { refresh } = useApp();
+  const { refresh, fetchError, clearFetchError } = useApp();
   const [refreshing, setRefreshing] = useState(false);
   const [actionH, setActionH] = useState<number | undefined>();
   const innerRef = useRef<ScrollView | null>(null);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; });
   const scrollRef = scrollRefProp ?? innerRef;
   // @ts-expect-error RN ScrollView ref matches scroll-to-top wrapper
   useScrollToTop(scrollRef);
 
-  const headerMode = header ?? (showTabs ? 'large' : 'compact');
+  const headerMode =
+    hero && header !== 'none' ? 'compact' : (header ?? (showTabs ? 'large' : 'compact'));
   const showBack = back ?? !showTabs;
   const onBack =
     typeof back === 'function'
@@ -95,7 +108,7 @@ export function Screen({
   const tabClearance = useTabBarClearance();
   const actionClearance = useActionBarClearance(actionH);
   const padBottom = showTabs
-    ? tabClearance + (footer ? (actionH || 72) + 12 : 0)
+    ? tabClearance + 24 + (footer ? (actionH || 88) + 20 : 0)
     : footer
       ? actionClearance
       : 32;
@@ -110,14 +123,17 @@ export function Screen({
     }
   }, [onRefresh, refresh]);
 
+  // Hero screens sit 12pt below the chrome; large-title screens keep 16.
   const headerChrome =
-    headerMode === 'none' ? 0 : layout.navBarHeight + 16;
+    headerMode === 'none' ? 0 : layout.navBarHeight + (hero ? 4 : 16);
   const topPad = contentInsets ? insets.top + headerChrome : 0;
   const horizontalPad = contentInsets ? gutter : 0;
   const bottomPad = contentInsets ? padBottom : 0;
 
   const body = scroll ? (
-    <ScrollView
+    <Animated.ScrollView
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       // @ts-expect-error scroll ref typing
       ref={scrollRef}
       testID="screen-scroll"
@@ -137,15 +153,24 @@ export function Screen({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onPull}
-            tintColor={colors.textSecondary as string}
+            tintColor="transparent"
+            colors={['transparent']}
+            progressBackgroundColor="transparent"
           />
         ) : undefined
       }
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
     >
-      {headerMode === 'large' ? (
-        <View style={{ paddingTop: 4, paddingBottom: 4 }}>
+      {fetchError ? (
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
+          <Text variant="footnote" tone="immersive" style={{ flex: 1 }}>{fetchError}</Text>
+          <Text variant="footnote" tone="accent" onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
+        </View>
+      ) : null}
+      {hero ?? null}
+      {headerMode === 'large' && !hero ? (
+        <View style={{ paddingTop: 4, paddingBottom: 4, gap: 4 }}>
           {largeTitle ?? (
             <>
               {eyebrow ? (
@@ -163,9 +188,10 @@ export function Screen({
           )}
         </View>
       ) : null}
+      {(refreshable ?? showTabs) ? <LotusRefreshIndicator refreshing={refreshing} /> : null}
       {children}
       <View testID="screen-scroll-end" style={{ height: 1 }} />
-    </ScrollView>
+    </Animated.ScrollView>
   ) : (
     <View
       style={[
@@ -179,6 +205,7 @@ export function Screen({
         contentStyle,
       ]}
     >
+      {hero ?? null}
       {children}
     </View>
   );
@@ -186,7 +213,7 @@ export function Screen({
   const shell = (
     <View style={[styles.root, { backgroundColor: colors.bg as string }]}>
       <AppBackground variant={background} />
-      {body}
+      <ScreenScrollProvider value={scrollY}>{body}</ScreenScrollProvider>
       {headerMode !== 'none' ? (
         <ScreenHeader
           title={title}
@@ -216,10 +243,22 @@ export function Screen({
 /**
  * UI-thread keyboard lift. The animated padding tracks the native keyboard
  * curve instead of the instant KeyboardAvoidingView squeeze.
+ *
+ * iOS: the window does not resize, so lift by the keyboard height above the
+ * home-indicator inset, plus 16px breathing room while the keyboard is up.
+ * Android: app.json sets softwareKeyboardLayoutMode "resize", so the window
+ * already shrinks — adding padding here would double-lift, hence 0.
  */
 function KeyboardLift({ children }: { children: ReactNode }) {
   const keyboard = useAnimatedKeyboard();
-  const style = useAnimatedStyle(() => ({ paddingBottom: keyboard.height.value }));
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets.bottom;
+  const style = useAnimatedStyle(() => {
+    if (Platform.OS !== 'ios' || keyboard.height.value <= 0) {
+      return { paddingBottom: 0 };
+    }
+    return { paddingBottom: Math.max(0, keyboard.height.value - bottomInset) + 16 };
+  });
   return <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>;
 }
 

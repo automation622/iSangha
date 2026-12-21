@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Chip,
@@ -22,10 +22,13 @@ import { useTheme } from '../../lib/theme';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
 import { SoulSyncOptionCard } from './SoulSyncOptionCard';
+import { SharedAxis, type SharedAxisDirection } from '../motion/SharedAxis';
 
 export interface SoulSyncQuestionProps {
   config: SoulSyncQuestionConfig;
   stepIndex: number;
+  /** Navigation direction for the header transition: 1 forward, -1 back. */
+  direction?: SharedAxisDirection;
   answeredCount: number;
   rawAnswer: string | undefined;
   editMode: boolean;
@@ -40,6 +43,7 @@ export interface SoulSyncQuestionProps {
 export function SoulSyncQuestion({
   config,
   stepIndex,
+  direction = 1,
   answeredCount,
   rawAnswer,
   editMode,
@@ -158,17 +162,15 @@ export function SoulSyncQuestion({
         </View>
       )}
 
-      <Animated.View
-        key={`head-${stepIndex}`}
-        entering={reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260)}
-        exiting={reduceMotion ? undefined : SlideOutLeft.duration(260)}
-      >
+      {/* distance 8, not 16: the step shell already travels 16px, so the
+          header leads by 8 more instead of compounding to a 32px slide. */}
+      <SharedAxis key={`head-${stepIndex}`} direction={direction} distance={8}>
         <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}</Text>
         <Text variant="title1">{config.title}</Text>
         <Text variant="callout" tone="secondary">
           {config.helper}
         </Text>
-      </Animated.View>
+      </SharedAxis>
 
       <View style={{ marginTop: 24, gap: 10 }}>
         {config.display === 'chips' ? (

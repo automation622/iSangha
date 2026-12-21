@@ -124,6 +124,7 @@ export function ListRow({
           else onPress?.();
         }}
         accessibilityRole={switchValue != null ? 'switch' : 'button'}
+        accessibilityLabel={[title, subtitle, value].filter(Boolean).join('. ')}
         accessibilityState={switchValue != null ? { checked: switchValue } : undefined}
         accessibilityHint={accessibilityHint}
         style={{ minHeight: 44 }}

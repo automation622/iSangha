@@ -12,16 +12,15 @@ import {
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { ErrorState } from '../../components/ui/EmptyState';
-import { CoverArt, coverFor } from '../../components/ui/CoverArt';
+import { CinematicHero } from '../../components/product/Cinematic';
+import { cinematicForId } from '../../lib/cinematic';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
 import { LessonRow } from '../../components/courses/LessonRow';
 
 export default function CourseDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { courses, completedLessons } = useApp();
-  const { radius } = useTheme();
   const course = courses.find((c) => c.slug === slug);
 
   if (!course) {
@@ -68,11 +67,13 @@ export default function CourseDetail() {
         )
       }
     >
-      <CoverArt variant={coverFor('course', course.slug).variant} motif={coverFor('course', course.slug).motif} height={168} radius={radius.xl} />
-      <Text variant="title1">{course.title}</Text>
-      <Text variant="callout" tone="secondary">
-        {course.summary}
-      </Text>
+      <CinematicHero
+        image={cinematicForId(course.id, 'courses')}
+        eyebrow="Course"
+        title={course.title}
+        subtitle={course.summary}
+        height={288}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Badge icon="document-text-outline" label={`${course.lessons.length} lessons`} />
         <Badge icon="time-outline" label={`${totalMinutes} min`} />

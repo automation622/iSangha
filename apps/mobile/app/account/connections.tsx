@@ -5,6 +5,7 @@ import { Screen } from '../../components/Screen';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { CURRENT_USER_ID } from '../../lib/seed';
+import { ConsentGateCard } from '../../components/vision/VisionCards';
 
 export default function ConnectionsScreen() {
   const router = useRouter();
@@ -25,11 +26,12 @@ export default function ConnectionsScreen() {
 
   return (
     <Screen title="Connections" header="large" back>
+      <ConsentGateCard state={rows.length ? 'open' : 'locked-no-room'} index={0} />
       {rows.length === 0 ? (
         <EmptyState
           illustration="connections"
           title="No connections yet"
-          body="People you meet in rooms can stay in touch."
+          body="Nobody can message you directly. Meet in a small room first; 1-on-1 opens only when both of you choose it."
           actionLabel="Browse rooms"
           onAction={() => router.push('/(tabs)/rooms')}
         />

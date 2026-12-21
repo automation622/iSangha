@@ -34,7 +34,15 @@ export function FaqItem({ question, answer }: { question: string; answer: string
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
     >
-      <Animated.View layout={LinearTransition.duration(motion.duration.fast)}>
+      <Animated.View
+        layout={
+          reduceMotion
+            ? undefined
+            : LinearTransition.springify()
+                .damping(motion.spring.sheet.damping)
+                .stiffness(motion.spring.sheet.stiffness)
+        }
+      >
         <View style={{ paddingVertical: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Text variant="bodyStrong" style={{ flex: 1 }}>

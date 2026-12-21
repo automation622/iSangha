@@ -9,6 +9,7 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
@@ -35,7 +36,7 @@ function AnimatedCheckmark({ color, play }: { color: string; play: boolean }) {
     }
     progress.value = reduceMotion
       ? 1
-      : withTiming(1, { duration: 320, easing: easeStandard });
+      : withTiming(1, { duration: 240, easing: easeStandard });
   }, [play, progress, reduceMotion]);
 
   const props = useAnimatedProps(() => ({
@@ -151,21 +152,18 @@ function DoneHalo({ visible, color }: { visible: boolean; color: string }) {
 
 function Connector({ filled }: { filled: boolean }) {
   const { colors, reduceMotion, motion } = useTheme();
-  const fillH = useSharedValue(filled ? 20 : 0);
+  const scaleY = useSharedValue(filled ? 1 : 0);
 
   useEffect(() => {
-    fillH.value = reduceMotion
-      ? filled
-        ? 20
-        : 0
-      : withTiming(filled ? 20 : 0, {
-          duration: 320,
-          easing: easeStandard,
-        });
-  }, [fillH, filled, reduceMotion]);
+    if (reduceMotion) {
+      scaleY.value = filled ? 1 : 0;
+      return;
+    }
+    scaleY.value = withSpring(filled ? 1 : 0, motion.spring.sheet);
+  }, [filled, motion.spring.sheet, reduceMotion, scaleY]);
 
   const fillStyle = useAnimatedStyle(() => ({
-    height: fillH.value,
+    transform: [{ scaleY: scaleY.value }],
   }));
 
   return (
@@ -179,7 +177,18 @@ function Connector({ filled }: { filled: boolean }) {
         overflow: 'hidden',
       }}
     >
-      <Animated.View style={[{ width: 2, backgroundColor: colors.success as string }, fillStyle]} />
+      <Animated.View
+        style={[
+          {
+            width: 2,
+            height: 20,
+            borderRadius: 1,
+            backgroundColor: colors.success as string,
+            transformOrigin: 'top',
+          },
+          fillStyle,
+        ]}
+      />
     </View>
   );
 }
@@ -214,7 +223,7 @@ export function VerificationSteps({ status }: { status: 'not_started' | 'pending
                     ? (colors.successSoft as string)
                     : step.active
                       ? (colors.accentSoft as string)
-                      : (colors.accentSoft as string),
+                      : (colors.glassFillStrong as string),
                   alignItems: 'center',
                   justifyContent: 'center',
                   zIndex: 1,
@@ -233,7 +242,7 @@ export function VerificationSteps({ status }: { status: 'not_started' | 'pending
                     }}
                   />
                 ) : (
-                  <Ionicons name={step.icon} size={20} color={colors.accent as string} />
+                  <Ionicons name={step.icon} size={20} color={colors.textSecondary as string} />
                 )}
               </View>
             </View>

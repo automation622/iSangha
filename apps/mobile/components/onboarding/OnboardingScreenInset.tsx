@@ -21,7 +21,7 @@ export function OnboardingScreenInset({
         flexGrow: 1,
         alignSelf: 'center',
         width: '100%',
-        maxWidth: 560,
+        maxWidth: 430,
         paddingTop: insets.top + 4,
         paddingHorizontal: gutter,
         paddingBottom: Math.max(insets.bottom, 12),
