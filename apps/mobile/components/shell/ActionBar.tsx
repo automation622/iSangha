@@ -23,7 +23,7 @@ export function ActionBar({ children, onLayoutHeight, aboveTabs }: ActionBarProp
         position: 'absolute',
         left: 16,
         right: 16,
-        bottom: aboveTabs ? tabClearance - 16 : 0,
+        bottom: aboveTabs ? tabClearance - 16 : 0, // 8pt above tab bar top
         zIndex: 6,
       }}
     >
@@ -32,9 +32,9 @@ export function ActionBar({ children, onLayoutHeight, aboveTabs }: ActionBarProp
           style={{
             flexDirection: 'row',
             gap: 12,
-            paddingTop: 16,
-            paddingHorizontal: 16,
-            paddingBottom: aboveTabs ? 12 : Math.max(insets.bottom, 16) + 12,
+            paddingTop: aboveTabs ? 8 : 16,
+            paddingHorizontal: aboveTabs ? 8 : 16,
+            paddingBottom: aboveTabs ? 8 : Math.max(insets.bottom, 16) + 12,
           }}
         >
           {children}

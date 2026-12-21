@@ -29,7 +29,7 @@ export default function MyRooms() {
   const list = segment === 'hosting' ? hosting : joined;
 
   return (
-    <Screen
+    <Screen entrance
       title="My rooms"
       header="compact"
       back

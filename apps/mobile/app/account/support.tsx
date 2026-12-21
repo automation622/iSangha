@@ -28,7 +28,7 @@ export default function SupportISanghaScreen() {
 
   return (
     <>
-      <Screen
+      <Screen entrance
         title="Support iSangha"
         header="large"
         back

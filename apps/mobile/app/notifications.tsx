@@ -14,7 +14,7 @@ export default function Notifications() {
   useEffect(() => { loadLocal('notification-extra', DEFAULTS).then(setExtra); }, []);
   const set = (patch: Partial<Extra>) => { const next = { ...extra, ...patch }; setExtra(next); saveLocal('notification-extra', next); };
   return (
-    <Screen title="Notifications" back>
+    <Screen entrance title="Notifications" back>
       <Text variant="body" tone="secondary">Gentle only. No clout alerts, no streak guilt. SOS can always reach you if you allow it.</Text>
       <ListGroup title="Rooms and practice">
         <ListRow title="Room reminders" subtitle="Before rooms you saved or joined" switchValue={notificationPrefs.roomReminders} onSwitchChange={(v) => setNotificationPref('roomReminders', v)} />

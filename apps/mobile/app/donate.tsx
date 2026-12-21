@@ -6,7 +6,7 @@ import { marketplaceApi } from '../lib/marketplaceApi';
 export default function DonateScreen() {
   const toast = useToast();
   return (
-    <Screen title="Support iSangha" header="large" back>
+    <Screen entrance title="Support iSangha" header="large" back>
       <FreeForeverCard index={0} />
       <DonationPicker
         index={1}

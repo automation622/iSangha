@@ -10,7 +10,7 @@ import { stagger, staggerDelay } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
 
 /**
- * Entrance for a list or form item: fade + 8px rise on the canonical spring,
+ * Entrance for a list or form item: fade + 8px rise on the float spring,
  * 40ms stagger capped at 6.
  *
  * Deliberately not a layout animation (`entering=`): those take the item out of
@@ -30,8 +30,8 @@ export function StaggeredFadeIn({
   useEffect(() => {
     progress.value = reduceMotion
       ? 1
-      : withDelay(delayMs ?? staggerDelay(index, false), withSpring(1, motion.spring.snappy));
-  }, [delayMs, index, motion.spring.snappy, progress, reduceMotion]);
+      : withDelay(delayMs ?? staggerDelay(index, false), withSpring(1, motion.spring.float ?? motion.spring.snappy));
+  }, [delayMs, index, motion.spring.float, motion.spring.snappy, progress, reduceMotion]);
 
   const anim = useAnimatedStyle(() => ({
     opacity: progress.value,

@@ -125,7 +125,7 @@ export function GlassSurface({
         ) : null}
         {level === 'card' || level === 'strong' ? (
           <LinearGradient
-            colors={scheme === 'dark' ? ['rgba(255,255,255,0.14)','rgba(61,107,224,0.08)','rgba(15,30,75,0.18)'] : ['rgba(255,255,255,0.85)','rgba(48,93,199,0.08)','rgba(15,30,75,0.10)']}
+            colors={scheme === 'dark' ? ['rgba(242,212,146,0.10)','rgba(255,255,255,0.08)','rgba(15,30,75,0.22)'] : ['rgba(255,255,255,0.85)','rgba(201,162,39,0.07)','rgba(15,30,75,0.10)']}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill} pointerEvents="none"
           />

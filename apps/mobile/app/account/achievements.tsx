@@ -20,7 +20,7 @@ export default function AchievementsScreen() {
   const total = Object.keys(ACHIEVEMENT_DEFINITIONS).length;
 
   return (
-    <Screen title="Achievements" header="large">
+    <Screen entrance title="Achievements" header="large">
       <GlassCard>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <ProgressRing value={earnedCount / total} size={72} label="Achievements earned">

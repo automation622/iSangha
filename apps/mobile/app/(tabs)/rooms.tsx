@@ -28,6 +28,7 @@ import { useTheme } from '../../lib/theme';
 import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
 import { cinematic, cinematicAt, cinematicForId, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
 import { SharedElementSource } from '../../components/motion/SharedElement';
+import { SwipeableRow } from '../../components/motion/SwipeableRow';
 import { roomToMatchable } from '../../lib/matching';
 import { SoulSyncExplainCard } from '../../components/wow/WowCards';
 
@@ -262,6 +263,7 @@ export default function RoomsHome() {
             const match = matchById.get(room.id);
             return (
               <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
+              <SwipeableRow right={{ label: roomReminders.has(room.id) ? 'Reminder on' : 'Remind me', onAction: () => { const on = toggleRoomReminder(room.id); toast.show({ title: on ? "We'll remind you before it starts" : 'Reminder removed', tone: 'neutral' }); } }}>
               <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index + 2), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
                 {(open) => (
               <RoomCard
@@ -283,6 +285,7 @@ export default function RoomsHome() {
               />
                 )}
               </SharedElementSource>
+              </SwipeableRow>
               </Animated.View>
             );
           })}

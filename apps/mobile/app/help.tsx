@@ -41,7 +41,7 @@ export default function HelpScreen() {
 
   return (
     <>
-      <Screen title="Help & support" header="large" back>
+      <Screen entrance title="Help & support" header="large" back>
         <ListGroup title="Questions">
           {FAQ.map((item) => (
             <FaqItem key={item.q} question={item.q} answer={item.a} />

@@ -67,7 +67,7 @@ export default function Player() {
               <Text variant="footnote" tone="secondary">-{fmt(total - elapsed)}</Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 32 }}>
-              <PressableScale onPress={() => skip(-15)} scaleTo={0.92} haptic="selection" accessibilityRole="button" accessibilityLabel="Back 15 seconds">
+              <PressableScale onPress={() => skip(-15)} scaleTo={0.92} haptic="selection" accessibilityRole="button" accessibilityLabel="Back 15 seconds" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="play-back" size={30} color={colors.text as string} />
               </PressableScale>
               <PressableScale
@@ -83,16 +83,16 @@ export default function Player() {
                 accessibilityRole="button"
                 accessibilityLabel={playing ? 'Pause' : 'Play'}
               >
-                <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#305DC7', alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={playing ? 'pause' : 'play'} size={34} color="#FFFFFF" />
+                <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#C9A227', borderWidth: 1, borderColor: 'rgba(242,212,146,0.65)', alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={playing ? 'pause' : 'play'} size={34} color="#0A0F1E" />
                 </View>
               </PressableScale>
-              <PressableScale onPress={() => skip(15)} scaleTo={0.92} haptic="selection" accessibilityRole="button" accessibilityLabel="Forward 15 seconds">
+              <PressableScale onPress={() => skip(15)} scaleTo={0.92} haptic="selection" accessibilityRole="button" accessibilityLabel="Forward 15 seconds" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="play-forward" size={30} color={colors.text as string} />
               </PressableScale>
             </View>
             <PressableScale onPress={() => { const next = !ambient; setAmbient(next); void audioPlayer.setAmbient(next ? 'lake' : null); }} scaleTo={0.98} haptic="selection" accessibilityRole="switch" accessibilityState={{ checked: ambient }} accessibilityLabel="Background sound">
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}>
                 <Ionicons name={ambient ? 'volume-high-outline' : 'volume-mute-outline'} size={20} color={colors.accent as string} />
                 <Text variant="callout">Lake sounds {ambient ? 'on (web tone; silent on native)' : 'off'}</Text>
               </View>

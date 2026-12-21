@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Chip, GlassCard, ListGroup, SectionHeader, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { CountUp } from '../../components/motion/CountUp';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { LedgerRow } from '../../components/progress/LedgerRow';
@@ -36,11 +37,9 @@ export default function KarmaLedgerScreen() {
   }, [karmaLedger]);
 
   return (
-    <Screen title="Karma" header="compact">
+    <Screen entrance title="Karma" header="compact">
       <GlassCard tint="karma" style={{ alignItems: 'center', gap: 8 }}>
-        <Text variant="numeralXL" tone="karma">
-          {karmaBalance}
-        </Text>
+        <CountUp value={karmaBalance} variant="numeralXL" tone="karma" accessibilityLabel={`${karmaBalance} karma earned`} />
         <Text variant="footnote" tone="secondary">
           karma earned
         </Text>

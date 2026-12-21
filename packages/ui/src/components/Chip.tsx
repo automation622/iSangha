@@ -65,18 +65,15 @@ export function Chip({
     checkOpacity.value = withTiming(selected ? 1 : 0, { duration: 160 });
   }, [checkOpacity, checkScale, motion.spring.bouncy, progress, reduceMotion, selected]);
 
-  const selectedBg =
-    variant === 'filter' ? (colors.accent as string) : (colors.accentSoft as string);
+  // Gold is the selected accent across the dark-glass system; navy text
+  // on gold keeps contrast high in both schemes.
+  const GOLD = '#C9A227';
+  const GOLD_SOFT = 'rgba(201,162,39,0.16)';
+  const GOLD_TEXT = '#8A5A12';
+  const selectedBg = variant === 'filter' ? GOLD : GOLD_SOFT;
   const selectedBorder =
-    variant === 'choice' || variant === 'filter'
-      ? (colors.accent as string)
-      : (colors.separator as string);
-  const selectedText =
-    variant === 'filter' && selected
-      ? (colors.textOnAccent as string)
-      : variant === 'filter'
-        ? (colors.textOnAccent as string)
-        : (colors.textAccent as string);
+    variant === 'choice' || variant === 'filter' ? GOLD : (colors.separator as string);
+  const selectedText = variant === 'filter' ? '#0A0F1E' : GOLD_TEXT;
 
   const bodyStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(
@@ -100,7 +97,7 @@ export function Chip({
     transform: [{ scale: checkScale.value }],
   }));
 
-  const checkSize = variant === 'choice' ? 18 : 16;
+  const checkSize = variant === 'choice' ? 18 : 14;
   const showCheckSlot = variant === 'filter' || variant === 'choice';
 
   const body = (
@@ -109,10 +106,10 @@ export function Chip({
         {
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          minHeight: variant === 'choice' ? 48 : variant === 'tag' && !onPress ? 24 : 44,
+          gap: 6,
+          minHeight: variant === 'choice' ? 44 : variant === 'tag' && !onPress ? 28 : 40,
           opacity: disabled ? 0.45 : 1,
-          paddingHorizontal: variant === 'tag' ? 8 : 16,
+          paddingHorizontal: variant === 'tag' ? 10 : 12,
           borderRadius: radius.pill,
           borderWidth: variant === 'choice' ? 1.5 : 1,
         },
@@ -132,11 +129,7 @@ export function Chip({
             <Ionicons
               name={variant === 'choice' ? 'checkmark-circle' : 'checkmark'}
               size={checkSize}
-              color={
-                variant === 'filter'
-                  ? (colors.textOnAccent as string)
-                  : (colors.textAccent as string)
-              }
+              color={variant === 'filter' ? '#0A0F1E' : '#8A5A12'}
             />
           </Animated.View>
         </View>
@@ -147,9 +140,9 @@ export function Chip({
           size={16}
           color={
             selected && variant === 'filter'
-              ? (colors.textOnAccent as string)
+              ? '#0A0F1E'
               : selected
-                ? (colors.textAccent as string)
+                ? '#8A5A12'
                 : (colors.text as string)
           }
         />
@@ -170,8 +163,8 @@ export function Chip({
       testID={testID}
       haptic="selection"
       scaleTo={0.96}
-      hitSlop={variant === 'tag' ? 10 : undefined}
-      style={style}
+      hitSlop={variant === 'tag' ? 10 : 4}
+      style={[{ minHeight: 44, justifyContent: 'center' }, style]}
     >
       {body}
     </PressableScale>

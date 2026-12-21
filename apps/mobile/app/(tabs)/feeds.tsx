@@ -12,6 +12,7 @@ import { PostCard } from '../../components/feeds/PostCard';
 import { sortPostsNewest } from '../../components/feeds/feedMeta';
 import { useApp } from '../../lib/AppContext';
 import { SharedElementSource } from '../../components/motion/SharedElement';
+import { SwipeableRow } from '../../components/motion/SwipeableRow';
 import { cinematic, cinematicForId } from '../../lib/cinematic';
 import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
 import { LogoMark } from '../../components/brand/LogoMark';
@@ -155,6 +156,7 @@ export default function FeedsTab() {
                       .stiffness(motion.spring.snappy.stiffness)
               }
             >
+            <SwipeableRow left={{ label: likedPosts.has(post.id) ? 'Appreciated' : 'Appreciate', onAction: () => toggleLike(post.id) }} right={{ label: savedPosts.has(post.id) ? 'Saved' : 'Save', onAction: () => toggleSave(post.id) }}>
             <SharedElementSource payload={{ image: cinematicForId(post.id, 'feed', index), title: post.author, subtitle: post.body.slice(0, 80) }} onNavigate={() => router.push(`/feeds/${post.id}`)}>
               {(open) => (
             <PostCard
@@ -171,6 +173,7 @@ export default function FeedsTab() {
             />
               )}
             </SharedElementSource>
+            </SwipeableRow>
             </Animated.View>
           ))}
         </View>

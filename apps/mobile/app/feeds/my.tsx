@@ -26,7 +26,7 @@ export default function MyFeeds() {
   }, [savedPosts, sorted, tab]);
 
   return (
-    <Screen title="Your posts" back>
+    <Screen entrance title="Your posts" back>
       <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Your posts filter" />
       {visible.length === 0 ? (
         <EmptyState

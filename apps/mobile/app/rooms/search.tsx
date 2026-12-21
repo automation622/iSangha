@@ -72,7 +72,7 @@ export default function SearchRooms() {
 
   return (
     <>
-      <Screen title="Search" header="compact" back>
+      <Screen entrance title="Search" header="compact" back>
         <TextField
           label="Search rooms"
           hideLabel

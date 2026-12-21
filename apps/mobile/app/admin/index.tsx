@@ -7,7 +7,7 @@ import { cinematic } from '../../lib/cinematic';
 export default function AdminHome() {
   const router = useRouter();
   return (
-    <Screen title="Admin" back>
+    <Screen entrance title="Admin" back>
       <CinematicHero image={cinematic.community} eyebrow="Safety first · zero bullying" title="Community admin" subtitle="Moderation, practitioner review and SOS oversight" height={224} />
       <ListGroup title="Queues">
         <ListRow title="Moderation queue" subtitle="Reports, warnings and removals" leading="shield-outline" badge={3} onPress={() => router.push('/admin/moderation')} />

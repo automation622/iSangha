@@ -76,7 +76,7 @@ export default function ShareHistory() {
   };
 
   return (
-    <Screen title="Share your summary" subtitle="Consent-first, always" header="large" back>
+    <Screen entrance title="Share your summary" subtitle="Consent-first, always" header="large" back>
       <CinematicHero
         image={cinematic.splashHero}
         eyebrow="Your journey, your choice"

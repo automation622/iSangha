@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { View, type ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { GlassCard, PressableScale, PrimaryButton, Text } from '@isangha/ui';
@@ -7,6 +7,7 @@ import { NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
 import { useTheme } from '../../lib/theme';
 import { StaggeredFadeIn } from '../motion/StaggeredFadeIn';
 import { ParallaxImage } from '../motion/Parallax';
+import { BlurUpImage } from '../motion/BlurUpImage';
 import { SharedElementSource } from '../motion/SharedElement';
 
 /**
@@ -70,22 +71,14 @@ export function CinematicHero({
           }}
         >
           <ParallaxImage height={height}>
-            <Image
-              source={image}
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="cover"
-              resizeMethod="resize"
-              fadeDuration={300}
-              accessible={false}
-              accessibilityIgnoresInvertColors
-            />
+            <BlurUpImage source={image} containerStyle={{ width: '100%', height: '100%' }} />
           </ParallaxImage>
           <LinearGradient
             colors={[...NAVY_SCRIM]}
             locations={[0, 0.55, 1]}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
-          <LinearGradient colors={['rgba(10,15,30,0)', 'rgba(10,15,30,0.55)', 'rgba(10,15,30,0.88)']} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' }} pointerEvents="none" />
+          <LinearGradient colors={['rgba(10,15,30,0)', 'rgba(10,15,30,0.68)', 'rgba(10,15,30,0.94)']} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%' }} pointerEvents="none" />
           {/* Glass sheen along the top edge. */}
           <LinearGradient
             colors={['rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']}
@@ -101,14 +94,14 @@ export function CinematicHero({
               gap: 6,
             }}
           >
-            <Text variant="overline" tone="immersiveTertiary" align={centered ? 'center' : 'left'}>
+            <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: '#F2D492', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
               {eyebrow}
             </Text>
-            <Text variant="title1" tone="immersive" align={centered ? 'center' : 'left'}>
+            <Text variant="title1" tone="immersive" align={centered ? 'center' : 'left'} style={{ textShadowColor: 'rgba(0,0,0,0.60)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } }}>
               {title}
             </Text>
             {subtitle ? (
-              <Text variant="callout" tone="immersiveSecondary" align={centered ? 'center' : 'left'}>
+              <Text variant="callout" tone="immersiveSecondary" align={centered ? 'center' : 'left'} style={{ textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
                 {subtitle}
               </Text>
             ) : null}
@@ -151,7 +144,7 @@ export function CinematicRow({
         <GlassCard padding={0} radius="xl">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>
             <View style={{ width: PIXEL.rowThumb, height: PIXEL.rowThumb, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-              <Image source={image} style={{ width: '100%', height: '100%' }} resizeMode="cover" resizeMethod="resize" fadeDuration={200} accessibilityIgnoresInvertColors />
+              <BlurUpImage source={image} containerStyle={{ width: '100%', height: '100%' }} />
               <LinearGradient colors={['transparent', 'rgba(10,15,30,0.35)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             </View>
             <View style={{ flex: 1, gap: 4 }}>
@@ -200,7 +193,7 @@ export function CinematicEmpty({
           style={{ alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 16 }}
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Ionicons name={icon} size={28} color="#305DC7" />
+            <Ionicons name={icon} size={28} color="#C9A227" />
           </View>
           <Text variant="title3" align="center">{title}</Text>
           <Text variant="callout" tone="secondary" align="center">{body}</Text>

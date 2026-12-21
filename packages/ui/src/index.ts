@@ -3,7 +3,7 @@ export { ThemeProvider, useTheme, type ThemeProviderProps } from './theme/ThemeC
 export { FrameProvider, useFrame, type FrameInfo } from './theme/FrameContext';
 export { createTheme } from './theme/createTheme';
 export { tokens } from './theme/tokens';
-export { spring, duration, stagger, staggerDelay } from './theme/motion';
+export { spring, decay, duration, stagger, staggerDelay } from './theme/motion';
 export { toneColors } from './theme/tone';
 export type {
   ColorScheme,

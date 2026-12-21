@@ -29,7 +29,7 @@ export default function PractitionersList() {
   );
 
   return (
-    <Screen title="Practitioners" subtitle="Alternative medicine, donation-based" header="large" back>
+    <Screen entrance title="Practitioners" subtitle="Alternative medicine, donation-based" header="large" back>
       <CinematicHero
         image={cinematic.ayurveda}
         eyebrow="Not-for-profit marketplace"

@@ -1,18 +1,28 @@
 /**
- * Thin re-export of the canonical motion tokens in @isangha/ui.
+ * Thin re-export of the canonical motion tokens in @isangha/ui, plus the
+ * shared entering/exiting/layout builders every screen uses so cascades,
+ * removals and reflows feel identical app-wide.
  *
  * Do not add numbers here. The single source of truth is
  * design/design-tokens.json -> packages/ui/src/theme/motion.ts.
  */
-import { Easing } from 'react-native-reanimated';
 import {
+  Easing,
+  FadeInDown,
+  FadeOutDown,
+  LinearTransition,
+  ZoomIn,
+  ZoomOut,
+} from 'react-native-reanimated';
+import {
+  decay,
   duration,
   spring,
   stagger,
   staggerDelay as baseStaggerDelay,
 } from '@isangha/ui';
 
-export { duration, spring, stagger };
+export { decay, duration, spring, stagger };
 
 export const springSnappy = spring.snappy;
 export const springSoft = spring.gentle;
@@ -20,6 +30,10 @@ export const springBouncy = spring.bouncy;
 export const springSheet = spring.sheet;
 export const springPress = spring.press;
 export const springCelebration = spring.celebrate;
+/** Weighty hero/card entrance (damping 16, stiffness 120). */
+export const springFloat = spring.float;
+/** Overshooting micro-pop (damping 12, stiffness 340). */
+export const springPop = spring.pop;
 
 export const easeStandard = Easing.bezier(0.2, 0, 0, 1);
 export const easeEnter = Easing.bezier(0, 0, 0.2, 1);
@@ -31,4 +45,50 @@ export const timingHero = { duration: duration.slower, easing: easeEnter };
 
 export function staggerDelay(index: number, reduced: boolean) {
   return baseStaggerDelay(index, reduced);
+}
+
+/**
+ * Cascade entrance for the nth section/card: rises on the float spring,
+ * 40ms stagger capped by the stagger token. Returns undefined under
+ * Reduce Motion so content is simply present.
+ */
+export function entrance(index: number, reduced = false) {
+  if (reduced) return undefined;
+  return FadeInDown.delay(staggerDelay(index, false))
+    .springify()
+    .damping(spring.float.damping ?? 16)
+    .stiffness(spring.float.stiffness ?? 120)
+    .mass(spring.float.mass ?? 1);
+}
+
+/** Matching exit: sinks and fades on the exit curve, never springs out. */
+export function exit(reduced = false) {
+  if (reduced) return undefined;
+  return FadeOutDown.duration(duration.fast).easing(easeExit);
+}
+
+/** Pop entrance for badges, reactions and empty-state art. */
+export function popEntrance(reduced = false) {
+  if (reduced) return undefined;
+  return ZoomIn.springify()
+    .damping(spring.pop.damping ?? 12)
+    .stiffness(spring.pop.stiffness ?? 340)
+    .mass(spring.pop.mass ?? 1);
+}
+
+export function popExit(reduced = false) {
+  if (reduced) return undefined;
+  return ZoomOut.duration(duration.fast).easing(easeExit);
+}
+
+/**
+ * Layout reflow (filter changes, expand/collapse, list removal) on the
+ * sheet spring — one physics for every reflow in the app.
+ */
+export function layoutTransition(reduced = false) {
+  if (reduced) return undefined;
+  return LinearTransition.springify()
+    .damping(spring.sheet.damping ?? 24)
+    .stiffness(spring.sheet.stiffness ?? 220)
+    .mass(spring.sheet.mass ?? 1);
 }

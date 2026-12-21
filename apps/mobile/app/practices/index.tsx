@@ -28,7 +28,7 @@ export default function PracticesList() {
   const cont = findContinue(practices, completedPracticeDays, practiceProgress);
 
   return (
-    <Screen title="Practices" subtitle="Guided programs, one day at a time" header="large">
+    <Screen entrance title="Practices" subtitle="Guided programs, one day at a time" header="large">
       {loading ? (
         <>
           <SkeletonCard />

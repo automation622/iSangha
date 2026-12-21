@@ -220,15 +220,15 @@ export function ButtonBase({
                 : tone === 'danger'
                   ? (colors.dangerSolid as string)
                   : undefined,
-        borderWidth: variant === 'secondary' || (disabled && !success) ? 1 : 0,
-        borderColor: disabled && !success ? (colors.separator as string) : tone === 'danger' ? (colors.sosBorder as string) : (colors.accentBorder as string),
+        borderWidth: variant === 'secondary' || variant === 'primary' || (disabled && !success) ? 1 : 0,
+        borderColor: disabled && !success ? (colors.separator as string) : tone === 'danger' ? (colors.sosBorder as string) : 'rgba(242,212,146,0.55)',
         boxShadow:
           Platform.OS === 'web' && variant === 'primary' && !disabled
             ? (theme.elevation.glow as unknown as string)
             : undefined,
         ...(Platform.OS !== 'web' && variant === 'primary' && !disabled
           ? {
-              shadowColor: colors.accent as string,
+              shadowColor: '#C9A227',
               shadowOpacity: 0.35,
               shadowRadius: 12,
               shadowOffset: { width: 0, height: 6 },

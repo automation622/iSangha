@@ -41,7 +41,7 @@ export default function ShareCard() {
   };
 
   return (
-    <Screen title="Share card" subtitle={`${meta.label} artwork, made for you`} back>
+    <Screen entrance title="Share card" subtitle={`${meta.label} artwork, made for you`} back>
       <Animated.View entering={reduceMotion ? undefined : FadeInUp.springify().damping(18).stiffness(160)}>
         <View style={{ borderRadius: 32, overflow: 'hidden', minHeight: 440, backgroundColor: '#0A0F1E', shadowColor: '#0F1E4B', shadowOpacity: 0.35, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 10 }}>
           <Image source={image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Reflection artwork" />

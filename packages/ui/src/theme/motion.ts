@@ -1,4 +1,4 @@
-import type { WithSpringConfig } from 'react-native-reanimated';
+import type { WithDecayConfig, WithSpringConfig } from 'react-native-reanimated';
 import { tokens } from './tokens';
 
 /**
@@ -17,7 +17,22 @@ export const spring = {
   bouncy: springs.bouncy,
   sheet: springs.sheet,
   celebrate: springs.celebrate,
-} as Record<'press' | 'snappy' | 'gentle' | 'bouncy' | 'sheet' | 'celebrate', WithSpringConfig>;
+  /** Slow, weighty entrance for heroes/cards: damping 16, stiffness 120. */
+  float: springs.float,
+  /** Overshooting micro-pop for badges/reactions: damping 12, stiffness 340. */
+  pop: springs.pop,
+} as Record<
+  'press' | 'snappy' | 'gentle' | 'bouncy' | 'sheet' | 'celebrate' | 'float' | 'pop',
+  WithSpringConfig
+>;
+
+/**
+ * Canonical fling physics. Spread into withDecay({ velocity, ...decay })
+ * (multiply velocity by decay.velocityFactor first if a surface needs a
+ * calmer/heavier throw); deceleration is the single friction value every
+ * gesture surface shares so flicks feel identical app-wide.
+ */
+export const decay = tokens.motion.decay as WithDecayConfig & { velocityFactor: number };
 
 export const duration = tokens.motion.duration as Record<string, number>;
 

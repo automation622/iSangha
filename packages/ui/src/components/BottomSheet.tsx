@@ -53,7 +53,7 @@ export function BottomSheet({
   maxHeightRatio = 0.9,
   accessibilityLabel,
   testID,
-  draggable = false,
+  draggable = true,
   snapPoints = [0.85, 0.5],
   resultCount,
 }: BottomSheetProps) {
@@ -147,6 +147,8 @@ export function BottomSheet({
 
   const pan = Gesture.Pan()
     .enabled(draggable && dismissible)
+    .activeOffsetY([-8, 8])
+    .failOffsetX([-24, 24])
     .onUpdate((e) => {
       // Rubber-band beyond bounds: above the top detent, and past the
       // lowest detent / dismiss travel, drag follows at 0.35x.
@@ -194,7 +196,8 @@ export function BottomSheet({
   }));
 
   const backdropStyle = useAnimatedStyle(() => ({
-    opacity: scrimOpacity.value,
+    // Scrim thins as the sheet is dragged toward dismissal.
+    opacity: scrimOpacity.value * Math.max(0.25, 1 - Math.max(0, dragY.value) / 320),
   }));
 
   const onSheetLayout = (e: LayoutChangeEvent) => {

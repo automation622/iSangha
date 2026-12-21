@@ -9,8 +9,8 @@ import { NAVY_SCRIM } from '../../lib/cinematic';
 export interface SharedPayload { image: ImageSourcePropType; title: string; subtitle?: string }
 interface Rect { x: number; y: number; width: number; height: number }
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
-interface Ctx { open: (ref: RefObject<Measurable | null>, payload: SharedPayload, navigate: () => void) => void }
-const SharedCtx = createContext<Ctx>({ open: (_r, _p, n) => n() });
+interface Ctx { open: (ref: RefObject<Measurable | null>, payload: SharedPayload, navigate: () => void) => void; close: (goBack: () => void) => void; hasReturn: () => boolean }
+const SharedCtx = createContext<Ctx>({ open: (_r, _p, n) => n(), close: (g) => g(), hasReturn: () => false });
 export const useSharedElement = () => useContext(SharedCtx);
 
 /**
@@ -25,6 +25,7 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
   const progress = useSharedValue(0);
   const fade = useSharedValue(1);
   const busy = useRef(false);
+  const last = useRef<{ rect: Rect; payload: SharedPayload } | null>(null);
   const { width: W, height: H } = Dimensions.get('window');
 
   const open = useCallback<Ctx['open']>((ref, payload, navigate) => {
@@ -33,7 +34,8 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
       if (!width || !height) { navigate(); return; }
       busy.current = true;
       progress.value = 0; fade.value = 1;
-      setState({ rect: { x, y, width, height }, payload });
+      last.current = { rect: { x, y, width, height }, payload };
+      setState(last.current);
       progress.value = withSpring(1, motion.spring.sheet, (done) => {
         if (!done) return;
         runOnJS(navigate)();
@@ -42,6 +44,22 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
         });
       });
     });
+  }, [reduceMotion, motion, progress, fade]);
+
+  /** Reverse seam: shrink full-screen overlay back into the source card rect while navigating back underneath. */
+  const close = useCallback<Ctx['close']>((goBack) => {
+    if (reduceMotion || busy.current || !last.current) { goBack(); return; }
+    busy.current = true;
+    setState(last.current);
+    progress.value = 1; fade.value = 1;
+    goBack();
+    progress.value = withSpring(0, motion.spring.sheet, (done) => {
+      if (!done) return;
+      fade.value = withTiming(0, { duration: motion.duration.fast }, (f) => {
+        if (f) { runOnJS(setState)(null); busy.current = false; }
+      });
+    });
+    last.current = null;
   }, [reduceMotion, motion, progress, fade]);
 
   const rect = state?.rect;
@@ -60,7 +78,7 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
   const titleStyle = useAnimatedStyle(() => ({ opacity: interpolate(progress.value, [0.35, 0.8], [0, 1]) }));
 
   return (
-    <SharedCtx.Provider value={{ open }}>
+    <SharedCtx.Provider value={{ open, close, hasReturn: () => !!last.current }}>
       {children}
       {state ? (
         <Animated.View pointerEvents="none" style={[styles.overlay, style]}>

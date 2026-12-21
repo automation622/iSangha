@@ -31,7 +31,7 @@ export default function EditProfileScreen() {
     showToast({ title: 'Profile updated' }); router.back();
   };
   return (
-    <Screen title="Edit profile" back keyboardAware footer={<PrimaryButton title="Save changes" fullWidth disabled={!canSave} onPress={save} />}>
+    <Screen entrance title="Edit profile" back keyboardAware footer={<PrimaryButton title="Save changes" fullWidth disabled={!canSave} onPress={save} />}>
       <View style={{ alignItems: 'center', gap: 8 }}>
         <Avatar name={name || displayName} size="xl" />
         <Text variant="footnote" tone="tertiary">Your avatar uses your initials. No follower counts, ever.</Text>

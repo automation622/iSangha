@@ -95,7 +95,7 @@ export function AnimatedChatComposer({
       }}
     >
       <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input coming soon'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
-        <Ionicons name="mic-outline" size={20} color={colors.textAccent as string} />
+        <Ionicons name="mic-outline" size={20} color="#C9A227" />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>
         <TextField
@@ -128,7 +128,7 @@ export function AnimatedChatComposer({
               justifyContent: 'center',
               ...PIXEL.navyShadowSoft,
               backgroundColor: enabled
-                ? (colors.accent as string)
+                ? '#C9A227'
                 : (colors.accentDisabled as string) ?? (colors.separator as string),
             }}
           >
@@ -136,7 +136,7 @@ export function AnimatedChatComposer({
               <Ionicons name="paper-plane-outline" size={20} color={colors.textSecondary as string} />
             </Animated.View>
             <Animated.View style={[{ position: 'absolute' }, enabledIconStyle]}>
-              <Ionicons name="paper-plane" size={20} color="#FFFFFF" />
+              <Ionicons name="paper-plane" size={20} color="#0A0F1E" />
             </Animated.View>
           </Pressable>
         </Animated.View>

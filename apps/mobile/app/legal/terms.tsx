@@ -9,7 +9,7 @@ import { LegalHeader } from '../../components/legal/LegalHeader';
  */
 export default function TermsScreen() {
   return (
-    <Screen title="Terms of use" back>
+    <Screen entrance title="Terms of use" back>
       <LegalHeader title="Terms of use" updated="Last updated December 2026" />
       <View style={{ gap: 16, paddingBottom: 32, maxWidth: 640, alignSelf: 'center', width: '100%' }}>
         <Text variant="footnote" tone="tertiary">

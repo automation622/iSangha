@@ -11,7 +11,7 @@ import {
 import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppBackground, Text, type AuroraVariant } from '@isangha/ui';
+import { AppBackground, Text, ThemeProvider as UIThemeProvider, type AuroraVariant } from '@isangha/ui';
 import { useTheme } from '../lib/theme';
 import { useApp } from '../lib/AppContext';
 import { ScreenHeader } from './shell/ScreenHeader';
@@ -20,6 +20,8 @@ import { useTabBarClearance, useActionBarClearance } from './shell/layout';
 import { useContentGutter } from '../lib/responsive';
 import { ScreenScrollProvider } from './motion/Parallax';
 import { LotusRefreshIndicator } from './motion/LotusRefresh';
+import { useSharedElement } from './motion/SharedElement';
+import { ScreenEntrance } from './motion/ScreenEntrance';
 
 export interface ScreenProps {
   title?: string;
@@ -50,6 +52,8 @@ export interface ScreenProps {
   scrollRef?: React.RefObject<ScrollView | null>;
   testID?: string;
   children: ReactNode;
+  /** Cascade children in on the float spring with exit/layout physics. */
+  entrance?: boolean;
   /** When false, children supply safe-area/gutter (e.g. onboarding). */
   contentInsets?: boolean;
   /** @deprecated */
@@ -78,13 +82,17 @@ export function Screen({
   contentStyle,
   scrollRef: scrollRefProp,
   children,
+  entrance = false,
   contentInsets = true,
 }: ScreenProps) {
-  const { colors, layout } = useTheme();
+  const theme = useTheme();
+  const { colors, layout } = theme;
+  const immersive = background === 'immersive';
   const insets = useSafeAreaInsets();
   const gutter = useContentGutter();
   const router = useRouter();
   const { refresh, fetchError, clearFetchError } = useApp();
+  const shared = useSharedElement();
   const [refreshing, setRefreshing] = useState(false);
   const [actionH, setActionH] = useState<number | undefined>();
   const innerRef = useRef<ScrollView | null>(null);
@@ -101,14 +109,20 @@ export function Screen({
     typeof back === 'function'
       ? back
       : () => {
-          if (router.canGoBack()) router.back();
-          else router.replace('/(tabs)/rooms');
+          // Shared-element reverse when we arrived via a card expansion.
+          shared.close(() => {
+            if (router.canGoBack()) router.back();
+            else router.replace('/(tabs)/rooms');
+          });
         };
 
   const tabClearance = useTabBarClearance();
   const actionClearance = useActionBarClearance(actionH);
+  // Exact chrome clearance: tabClearance already ends 24pt above the tab
+  // bar; a footer ActionBar sits 8pt above the tab bar, so content needs
+  // its measured height + 8 more — no clipped last card, no dead band.
   const padBottom = showTabs
-    ? tabClearance + 24 + (footer ? (actionH || 88) + 20 : 0)
+    ? tabClearance + (footer ? (actionH || 88) + 8 : 0)
     : footer
       ? actionClearance
       : 32;
@@ -165,7 +179,7 @@ export function Screen({
       {fetchError ? (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
           <Text variant="footnote" tone="immersive" style={{ flex: 1 }}>{fetchError}</Text>
-          <Text variant="footnote" tone="accent" onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
+          <Text variant="footnote" style={{ color: '#F2D492', minHeight: 44, lineHeight: 44 }} onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
         </View>
       ) : null}
       {hero ?? null}
@@ -174,13 +188,17 @@ export function Screen({
           {largeTitle ?? (
             <>
               {eyebrow ? (
-                <Text variant="overline" tone="tertiary">
+                <Text variant="overline" tone={immersive ? 'immersiveTertiary' : 'tertiary'}>
                   {eyebrow}
                 </Text>
               ) : null}
-              {title ? <Text variant="largeTitle">{title}</Text> : null}
+              {title ? (
+                <Text variant="largeTitle" tone={immersive ? 'immersive' : 'primary'}>
+                  {title}
+                </Text>
+              ) : null}
               {subtitle ? (
-                <Text variant="callout" tone="secondary">
+                <Text variant="callout" tone={immersive ? 'immersiveSecondary' : 'secondary'}>
                   {subtitle}
                 </Text>
               ) : null}
@@ -189,7 +207,7 @@ export function Screen({
         </View>
       ) : null}
       {(refreshable ?? showTabs) ? <LotusRefreshIndicator refreshing={refreshing} /> : null}
-      {children}
+      {entrance ? <ScreenEntrance>{children}</ScreenEntrance> : children}
       <View testID="screen-scroll-end" style={{ height: 1 }} />
     </Animated.ScrollView>
   ) : (
@@ -211,7 +229,7 @@ export function Screen({
   );
 
   const shell = (
-    <View style={[styles.root, { backgroundColor: colors.bg as string }]}>
+    <View style={[styles.root, { backgroundColor: immersive ? '#0A0F1E' : (colors.bg as string) }]}>
       <AppBackground variant={background} />
       <ScreenScrollProvider value={scrollY}>{body}</ScreenScrollProvider>
       {headerMode !== 'none' ? (
@@ -224,6 +242,8 @@ export function Screen({
           showSos={showSos}
           sessionId={sessionId}
           compactTitleOpacity={headerMode === 'large' ? 0 : 1}
+          scrollY={scrollY}
+          immersive={immersive}
         />
       ) : null}
       {footer ? (
@@ -234,10 +254,21 @@ export function Screen({
     </View>
   );
 
+  // Immersive screens are always dark glass: force the dark scheme for the
+  // whole subtree so headings, cards, chips and controls below the hero
+  // inherit light-on-navy contrast in every user theme (this is what made
+  // Breathing/Sleep/Player headings black-on-navy in light mode).
+  const themed = immersive ? (
+    <UIThemeProvider mode="dark" onModeChange={theme.setMode}>
+      {shell}
+    </UIThemeProvider>
+  ) : (
+    shell
+  );
   if (keyboardAware && Platform.OS !== 'web') {
-    return <KeyboardLift>{shell}</KeyboardLift>;
+    return <KeyboardLift>{themed}</KeyboardLift>;
   }
-  return shell;
+  return themed;
 }
 
 /**

@@ -25,7 +25,7 @@ export default function ConnectionsScreen() {
   }, [blockedUserIds, connections, getUser]);
 
   return (
-    <Screen title="Connections" header="large" back>
+    <Screen entrance title="Connections" header="large" back>
       <ConsentGateCard state={rows.length ? 'open' : 'locked-no-room'} index={0} />
       {rows.length === 0 ? (
         <EmptyState

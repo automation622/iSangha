@@ -102,7 +102,7 @@ export default function CreateRoom() {
   };
 
   return (
-    <Screen
+    <Screen entrance
       title="New room"
       header="compact"
       headerLeft={<GhostButton title="Cancel" onPress={onCancel} />}

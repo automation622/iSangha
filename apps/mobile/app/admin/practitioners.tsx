@@ -24,7 +24,7 @@ export default function PractitionerApprovals() {
   };
   const pending = APPLICANTS.filter((a) => !decisions[a.id]);
   return (
-    <Screen title="Practitioner approvals" back>
+    <Screen entrance title="Practitioner approvals" back>
       <Text variant="body" tone="secondary">{pending.length} waiting · donation-based only, guidance not diagnosis, AI-monitored rooms.</Text>
       {pending.length === 0 ? <CinematicEmpty title="All reviewed" body="No practitioner applications are waiting." /> : null}
       {APPLICANTS.map((a) => (

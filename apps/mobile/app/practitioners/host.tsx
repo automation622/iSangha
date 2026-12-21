@@ -54,7 +54,7 @@ export default function HostOffering() {
   };
 
   return (
-    <Screen title="Host" subtitle="Event, session or service" header="large" back keyboardAware>
+    <Screen entrance title="Host" subtitle="Event, session or service" header="large" back keyboardAware>
       <CinematicHero
         image={cinematic.roomCircle}
         eyebrow="Community hosting"

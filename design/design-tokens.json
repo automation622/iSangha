@@ -687,7 +687,21 @@
     "damping": 14,
     "stiffness": 260,
     "mass": 1
+   },
+   "float": {
+    "damping": 16,
+    "stiffness": 120,
+    "mass": 1
+   },
+   "pop": {
+    "damping": 12,
+    "stiffness": 340,
+    "mass": 1
    }
+  },
+  "decay": {
+   "deceleration": 0.997,
+   "velocityFactor": 1
   },
   "press": {
    "button": 0.97,

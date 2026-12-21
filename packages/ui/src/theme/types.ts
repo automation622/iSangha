@@ -106,6 +106,7 @@ export interface MotionTokens {
   duration: Record<string, number>;
   easing: Record<string, unknown>;
   spring: Record<string, { damping: number; stiffness: number; mass: number }>;
+  decay: { deceleration: number; velocityFactor: number };
   press: Record<string, number>;
   stagger: { delay: number; max: number; translateY: number };
   loop: Record<string, number>;

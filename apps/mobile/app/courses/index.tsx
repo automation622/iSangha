@@ -32,7 +32,7 @@ export default function CoursesList() {
   const cont = findContinue(courses, completedLessons, courseProgress);
 
   return (
-    <Screen title="Courses" subtitle="Short lessons for steadier days" header="large">
+    <Screen entrance title="Courses" subtitle="Short lessons for steadier days" header="large">
       <CinematicHero image={cinematic.heroDawn} eyebrow="Learn" title="Wisdom, in small lessons" subtitle="Three minutes at a time, with your sangha" height={224} />
       {loading ? (
         <>

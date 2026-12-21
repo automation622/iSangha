@@ -25,7 +25,7 @@ export default function CoachMemoryScreen() {
 
   return (
     <>
-      <Screen
+      <Screen entrance
         title="Coach memory"
         subtitle="Gentle notes Coach keeps — you can delete any time"
         back

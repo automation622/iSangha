@@ -28,7 +28,7 @@ export default function PractitionerWatch() {
   };
 
   return (
-    <Screen title="Teachings" subtitle="Free videos from practitioners" header="large" back>
+    <Screen entrance title="Teachings" subtitle="Free videos from practitioners" header="large" back>
       <CinematicHero
         image={cinematic.ayurveda}
         eyebrow="Education, open to everyone"

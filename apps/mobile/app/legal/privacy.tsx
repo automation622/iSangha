@@ -9,7 +9,7 @@ import { LegalHeader } from '../../components/legal/LegalHeader';
  */
 export default function PrivacyScreen() {
   return (
-    <Screen title="Privacy policy" back>
+    <Screen entrance title="Privacy policy" back>
       <LegalHeader title="Privacy policy" updated="Last updated December 2026" />
       <View style={{ gap: 16, paddingBottom: 32, maxWidth: 640, alignSelf: 'center', width: '100%' }}>
         <Text variant="footnote" tone="tertiary">

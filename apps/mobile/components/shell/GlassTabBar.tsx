@@ -66,7 +66,7 @@ function TabItem({
     color: interpolateColor(
       labelProgress.value,
       [0, 1],
-      [colors.textSecondary as string, colors.textAccent as string],
+      [colors.textSecondary as string, '#C9A227'],
     ),
   }));
 
@@ -83,7 +83,7 @@ function TabItem({
         <Ionicons
           name={focused ? item.iconActive : item.icon}
           size={21}
-          color={focused ? (colors.textAccent as string) : (colors.textSecondary as string)}
+          color={focused ? '#C9A227' : (colors.textSecondary as string)}
         />
       </Animated.View>
       {badge ? (
@@ -95,7 +95,7 @@ function TabItem({
             width: 6,
             height: 6,
             borderRadius: radius.xs,
-            backgroundColor: colors.accent as string,
+            backgroundColor: '#C9A227',
           }}
         />
       ) : null}
@@ -190,9 +190,9 @@ export function GlassTabBar(props: BottomTabBarProps) {
                   left: 0,
                   width: tabWidth - 12,
                   borderRadius: radius.pill,
-                  backgroundColor: colors.accentSoft as string,
+                  backgroundColor: 'rgba(201,162,39,0.16)',
                   borderWidth: 1,
-                  borderColor: colors.accentBorder as string,
+                  borderColor: 'rgba(242,212,146,0.45)',
                 },
                 pillStyle,
               ]}

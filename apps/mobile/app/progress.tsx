@@ -59,7 +59,7 @@ export default function Progress() {
   }, [coachMessages, completedLessons.size, completedPracticeDays.size, displayName, karmaBalance, practiceStreak, todayMood]);
 
   return (
-    <Screen title="Progress" subtitle="Steady, not perfect" header="large">
+    <Screen entrance title="Progress" subtitle="Steady, not perfect" header="large">
       <CinematicHero
         image={personalArtwork(displayName, phase)}
         eyebrow={`Your rhythm · ${meta.label}`}

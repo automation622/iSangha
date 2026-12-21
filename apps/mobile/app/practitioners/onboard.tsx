@@ -51,7 +51,7 @@ export default function PractitionerOnboard() {
   };
 
   return (
-    <Screen title="Join as practitioner" subtitle="Share care, not clout" header="large" back keyboardAware>
+    <Screen entrance title="Join as practitioner" subtitle="Share care, not clout" header="large" back keyboardAware>
       <CinematicHero
         image={cinematic.ayurveda}
         eyebrow="Practitioner onboarding"

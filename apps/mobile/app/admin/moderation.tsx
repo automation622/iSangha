@@ -24,7 +24,7 @@ export default function Moderation() {
   };
   const open = reports.filter((r) => r.status === 'open');
   return (
-    <Screen title="Moderation" back>
+    <Screen entrance title="Moderation" back>
       <Text variant="body" tone="secondary">{open.length} open · warning 1 gentle, warning 2 mute, warning 3 removal.</Text>
       {open.length === 0 ? <CinematicEmpty title="Queue clear" body="No open reports. The sangha is calm." /> : null}
       {reports.map((r) => (
