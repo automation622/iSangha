@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Platform, useColorScheme, StyleSheet } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { createTheme } from './createTheme';
 import type { ColorScheme, GlassMode, ThemeContextValue, ThemeMode } from './types';
 
@@ -78,8 +79,34 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
     };
   }, [resolved, glassMode, mode, onModeChange, reduceMotion, reduceTransparency]);
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  const themeFade = useSharedValue(1);
+  const prevResolved = useRef(resolved);
+
+  useEffect(() => {
+    if (prevResolved.current === resolved) return;
+    prevResolved.current = resolved;
+    if (reduceMotion) return;
+    themeFade.value = 0.92;
+    themeFade.value = withTiming(1, {
+      duration: 250,
+      easing: Easing.bezier(0.2, 0, 0, 1),
+    });
+  }, [reduceMotion, resolved, themeFade]);
+
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: themeFade.value,
+  }));
+
+  return (
+    <ThemeContext.Provider value={value}>
+      <Animated.View style={[styles.themeRoot, fadeStyle]}>{children}</Animated.View>
+    </ThemeContext.Provider>
+  );
 }
+
+const styles = StyleSheet.create({
+  themeRoot: { flex: 1 },
+});
 
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);

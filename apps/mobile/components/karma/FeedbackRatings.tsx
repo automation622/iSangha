@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { karmaDimensions, karmaDimensionDescriptions, karmaDimensionLabels } from '@isangha/design-tokens';
 import type { KarmaDimension } from '@isangha/design-tokens';
 import { Divider, GlassCard, RatingScale } from '@isangha/ui';
@@ -12,12 +13,26 @@ type Props = {
   onChange: (dimension: KarmaDimension, value: number) => void;
 };
 
+const STAGGER_MS = 40;
+const STAGGER_MAX = 6;
+
 export function FeedbackRatings({ scores, onChange }: Props) {
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   return (
     <GlassCard>
       {karmaDimensions.map((d, i) => (
-        <View key={d}>
+        <Animated.View
+          key={d}
+          entering={
+            reduceMotion
+              ? undefined
+              : FadeInDown.delay(Math.min(i, STAGGER_MAX - 1) * STAGGER_MS)
+                  .duration(200)
+                  .springify()
+                  .damping(20)
+                  .stiffness(200)
+          }
+        >
           {i > 0 ? <Divider style={{ marginVertical: 20 }} /> : null}
           <RatingScale
             label={karmaDimensionLabels[d]}
@@ -26,7 +41,7 @@ export function FeedbackRatings({ scores, onChange }: Props) {
             onChange={(v) => onChange(d, v)}
             color={karmaDimensionColor(colors, d)}
           />
-        </View>
+        </Animated.View>
       ))}
     </GlassCard>
   );

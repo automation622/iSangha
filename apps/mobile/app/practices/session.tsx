@@ -11,7 +11,8 @@ import { ErrorState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { BreathingOrb } from '../../components/motion/BreathingOrb';
-import { SessionTimer } from '../../components/practice/SessionTimer';
+import { CountdownRing } from '../../components/motion/ProgressRing';
+import { useBreathCycle } from '@isangha/ui';
 import { SessionDock } from '../../components/practice/SessionDock';
 import { breathingLabel, practiceMetaFor } from '../../components/practice/practiceMeta';
 import { KARMA_POINT_VALUES } from '@isangha/shared';
@@ -26,12 +27,35 @@ export default function PracticeSession() {
   const { immersive, layout } = useTheme();
   const program = practices.find((p) => p.id === programId);
   const day = program?.days.find((d) => d.id === dayId);
+  const breathingPattern = program
+    ? practiceMetaFor(program.slug).breathing
+    : { inhale: 4, hold: 0, exhale: 4 };
   const completedRef = useRef(false);
 
   const [phase, setPhase] = useState<SessionPhase>('ready');
   const [remaining, setRemaining] = useState(day?.durationMinutes ? day.durationMinutes * 60 : 600);
   const [total, setTotal] = useState(remaining);
   const [endEarlyOpen, setEndEarlyOpen] = useState(false);
+  const breathRunning = phase === 'running';
+  const { phase: breathPhase } = useBreathCycle(breathingPattern, breathRunning);
+  const prevBreathPhase = useRef(breathPhase);
+  const breathHapticReady = useRef(false);
+
+  useEffect(() => {
+    if (!breathRunning) {
+      breathHapticReady.current = false;
+      return;
+    }
+    if (!breathHapticReady.current) {
+      breathHapticReady.current = true;
+      prevBreathPhase.current = breathPhase;
+      return;
+    }
+    if (prevBreathPhase.current !== breathPhase) {
+      void Haptics.selectionAsync();
+    }
+    prevBreathPhase.current = breathPhase;
+  }, [breathPhase, breathRunning]);
 
   useEffect(() => {
     if (!day) return;
@@ -133,9 +157,19 @@ export default function PracticeSession() {
               complete={phase === 'complete'}
             />
             <Text variant="callout" tone="immersiveSecondary" align="center" style={{ maxWidth: 300 }}>
-              {day.guidanceText}
+              {phase === 'running' || phase === 'paused'
+                ? `${breathingLabel(pattern)} · ${breathPhase}`
+                : day.guidanceText}
             </Text>
-            {phase !== 'complete' ? <SessionTimer totalSeconds={total} remainingSeconds={remaining} /> : null}
+            {phase !== 'complete' ? (
+              <CountdownRing
+                remainingSeconds={remaining}
+                totalSeconds={total}
+                onDark
+                size={168}
+                label="Session time remaining"
+              />
+            ) : null}
             {phase === 'complete' ? (
               <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <Text variant="title1" tone="immersive">

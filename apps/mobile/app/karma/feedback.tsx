@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 import {
   Banner,
@@ -31,7 +32,7 @@ import { defaultFeatureFlags } from '../../lib/featureFlags';
 
 export default function KarmaFeedback() {
   const router = useRouter();
-  const { colors, radius } = useTheme();
+  const { colors, radius, reduceMotion } = useTheme();
   const {
     submitQuickReflection,
     pendingFeedbackSession,
@@ -181,37 +182,50 @@ export default function KarmaFeedback() {
       ) : null}
 
       <View style={{ gap: 10 }}>
-        {QUICK_REFLECTION_VALUES.map((value) => {
+        {QUICK_REFLECTION_VALUES.map((value, chipIndex) => {
           const selected = quick === value;
           return (
-            <PressableScale
+            <Animated.View
               key={value}
-              onPress={() => setQuick(value)}
-              haptic="selection"
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              accessibilityLabel={QUICK_REFLECTION_LABELS[value]}
+              entering={
+                reduceMotion
+                  ? undefined
+                  : FadeInDown.delay(Math.min(chipIndex, 5) * 40)
+                      .duration(200)
+                      .springify()
+                      .damping(18)
+                      .stiffness(220)
+              }
             >
-              <View
-                style={{
-                  minHeight: 56,
-                  paddingHorizontal: 18,
-                  paddingVertical: 14,
-                  borderRadius: radius.lg,
-                  borderWidth: selected ? 1.5 : 1,
-                  borderColor: selected ? (colors.accent as string) : (colors.separator as string),
-                  backgroundColor: selected
-                    ? (colors.accentSoft as string)
-                    : (colors.glassFillStrong as string),
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+              <PressableScale
+                onPress={() => setQuick(value)}
+                haptic="selection"
+                scaleTo={0.985}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                accessibilityLabel={QUICK_REFLECTION_LABELS[value]}
               >
-                <Text variant="headline" tone={selected ? 'accent' : 'primary'}>
-                  {QUICK_REFLECTION_LABELS[value]}
-                </Text>
-              </View>
-            </PressableScale>
+                <View
+                  style={{
+                    minHeight: 56,
+                    paddingHorizontal: 18,
+                    paddingVertical: 14,
+                    borderRadius: radius.lg,
+                    borderWidth: selected ? 1.5 : 1,
+                    borderColor: selected ? (colors.accent as string) : (colors.separator as string),
+                    backgroundColor: selected
+                      ? (colors.accentSoft as string)
+                      : (colors.glassFillStrong as string),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text variant="headline" tone={selected ? 'accent' : 'primary'}>
+                    {QUICK_REFLECTION_LABELS[value]}
+                  </Text>
+                </View>
+              </PressableScale>
+            </Animated.View>
           );
         })}
       </View>
@@ -240,10 +254,12 @@ export default function KarmaFeedback() {
       ) : null}
 
       {showDetail ? (
-        <FeedbackRatings
-          scores={scores}
-          onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
-        />
+        <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(200)}>
+          <FeedbackRatings
+            scores={scores}
+            onChange={(d, v) => setScores((s) => ({ ...s, [d]: v }))}
+          />
+        </Animated.View>
       ) : (
         <GhostButton title="Add detail" onPress={() => setShowDetail(true)} />
       )}
