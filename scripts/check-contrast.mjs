@@ -121,6 +121,20 @@ const PAIRS = [
   { scheme: 'dark', fg: 'textInverse', bg: 'text', note: 'inverted chip' },
   { scheme: 'dark', fg: 'liveText', bg: 'live' },
 
+  // Dawn Glass / donation / state text
+  ...['light','dark'].flatMap((scheme) => [
+    { scheme, fg: 'textTertiary', bg: 'bg' },
+    { scheme, fg: 'textAccent', bg: 'bg' },
+    { scheme, fg: 'goldText', bg: 'bg' },
+    { scheme, fg: 'donation', bg: 'bg' },
+    { scheme, fg: 'onDonation', bg: 'donationSolid' },
+    { scheme, fg: 'sos', bg: 'bg' },
+    { scheme, fg: 'success', bg: 'bg' },
+    { scheme, fg: 'warning', bg: 'bg' },
+    { scheme, fg: 'danger', bg: 'bg' },
+    { scheme, fg: 'onImage', bg: 'navy' },
+    { scheme, fg: 'onImageSecondary', bg: 'navy' },
+  ]),
   // UI chrome / non-text boundaries — 3:1 (WCAG 1.4.11)
   { scheme: 'light', fg: 'controlBorder', bg: 'bg', label: 'large' },
   { scheme: 'light', fg: 'controlBorder', bg: 'glassFillStrong', label: 'large' },

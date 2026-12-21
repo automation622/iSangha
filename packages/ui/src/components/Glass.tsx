@@ -80,7 +80,7 @@ export function GlassSurface({
     (level === 'chrome' ? 'chrome' : level === 'sheet' ? 'sheet' : false);
 
   return (
-    <View style={[{ borderRadius, boxShadow: shadow as unknown as string, shadowColor: scheme === 'dark' ? '#0F1E4B' : '#0F1E4B', shadowOpacity: scheme === 'dark' ? 0.45 : 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: level === 'subtle' || level === 'immersive' ? 0 : 6 }, style]} {...rest}>
+    <View style={[{ borderRadius, boxShadow: shadow as unknown as string, shadowColor: colors.navy as string, shadowOpacity: scheme === 'dark' ? 0.45 : 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: level === 'subtle' || level === 'immersive' ? 0 : 6 }, style]} {...rest}>
       <View
         style={[
           {

@@ -221,14 +221,14 @@ export function ButtonBase({
                   ? (colors.dangerSolid as string)
                   : undefined,
         borderWidth: variant === 'secondary' || variant === 'primary' || (disabled && !success) ? 1 : 0,
-        borderColor: disabled && !success ? (colors.separator as string) : tone === 'danger' ? (colors.sosBorder as string) : 'rgba(242,212,146,0.55)',
+        borderColor: disabled && !success ? (colors.separator as string) : tone === 'danger' ? (colors.sosBorder as string) : colors.sosBorder as string,
         boxShadow:
           Platform.OS === 'web' && variant === 'primary' && !disabled
             ? (theme.elevation.glow as unknown as string)
             : undefined,
         ...(Platform.OS !== 'web' && variant === 'primary' && !disabled
           ? {
-              shadowColor: '#C9A227',
+              shadowColor: colors.donationSolid as string,
               shadowOpacity: 0.35,
               shadowRadius: 12,
               shadowOffset: { width: 0, height: 6 },

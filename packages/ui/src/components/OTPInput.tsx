@@ -7,6 +7,9 @@ import Animated, {
   useSharedValue,
   withDelay,
   withSequence,
+  cancelAnimation,
+  interpolateColor,
+  withRepeat,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -16,6 +19,8 @@ import { useFrame } from '../theme/FrameContext';
 import { useTheme } from '../theme';
 
 const CHECK_LENGTH = 22;
+/** Cinematic gold token (design-tokens cinematic.gold) — OTP focus ring. */
+const GOLD = '#C9A227';
 const CELL_GAP = 8;
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -26,6 +31,8 @@ export interface OTPInputProps {
   onComplete?: (code: string) => void;
   error?: boolean;
   verified?: boolean;
+  /** Breathing verifying state: gentle row pulse while server checks. */
+  verifying?: boolean;
   disabled?: boolean;
   autoFocus?: boolean;
   accessibilityLabel?: string;
@@ -39,6 +46,9 @@ function OtpCell({
   index,
   cellW,
   prevDigit,
+  active,
+  focused,
+  cascade,
 }: {
   digit: string;
   error: boolean;
@@ -46,20 +56,32 @@ function OtpCell({
   index: number;
   cellW: number;
   prevDigit: string;
+  active: boolean;
+  focused: boolean;
+  cascade: boolean;
 }) {
   const { colors, radius, motion, reduceMotion } = useTheme();
   const digitScale = useSharedValue(1);
+  const digitY = useSharedValue(0);
+  const digitOpacity = useSharedValue(1);
+  const caretOpacity = useSharedValue(0);
+  const stateProgress = useSharedValue(0);
   const draw = useSharedValue(verified ? 1 : 0);
 
   useEffect(() => {
     if (!digit.trim() || digit === prevDigit) return;
     if (reduceMotion) return;
+    const delay = cascade ? index * 45 : 0;
     digitScale.value = 0.7;
-    digitScale.value = withSequence(
+    digitY.value = 14;
+    digitOpacity.value = 0;
+    digitScale.value = withDelay(delay, withSequence(
       withSpring(1.08, motion.spring.bouncy),
       withSpring(1, motion.spring.bouncy),
-    );
-  }, [digit, digitScale, motion.spring.bouncy, prevDigit, reduceMotion]);
+    ));
+    digitY.value = withDelay(delay, withSpring(0, motion.spring.float ?? motion.spring.gentle));
+    digitOpacity.value = withDelay(delay, withTiming(1, { duration: 160 }));
+  }, [cascade, digit, digitOpacity, digitScale, digitY, index, motion.spring.bouncy, motion.spring.float, motion.spring.gentle, prevDigit, reduceMotion]);
 
   useEffect(() => {
     if (!verified) {
@@ -74,8 +96,28 @@ function OtpCell({
         );
   }, [draw, index, reduceMotion, verified]);
 
+  useEffect(() => {
+    stateProgress.value = withTiming(verified ? 1 : 0, { duration: 240 });
+  }, [stateProgress, verified]);
+
+  const showCaret = active && focused && !digit.trim() && !verified && !error;
+  useEffect(() => {
+    cancelAnimation(caretOpacity);
+    if (!showCaret) { caretOpacity.value = 0; return; }
+    caretOpacity.value = reduceMotion ? 1 : withRepeat(withTiming(0.15, { duration: 520 }), -1, true);
+    return () => cancelAnimation(caretOpacity);
+  }, [caretOpacity, reduceMotion, showCaret]);
+
   const digitStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: digitScale.value }],
+    opacity: digitOpacity.value,
+    transform: [{ translateY: digitY.value }, { scale: digitScale.value }],
+  }));
+  const caretStyle = useAnimatedStyle(() => ({ opacity: caretOpacity.value }));
+  const cellStyle = useAnimatedStyle(() => ({
+    borderColor: error
+      ? (colors.danger as string)
+      : interpolateColor(stateProgress.value, [0, 1], [colors.controlBorder as string, colors.success as string]),
+    backgroundColor: interpolateColor(stateProgress.value, [0, 1], [colors.glassFillStrong as string, colors.successSoft as string]),
   }));
 
   const checkProps = useAnimatedProps(() => ({
@@ -87,22 +129,18 @@ function OtpCell({
 
   return (
     <Animated.View
-      style={{
-        width: cellW,
-        height: 56,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: error
-          ? (colors.danger as string)
-          : verified
-            ? (colors.success as string)
-            : (colors.controlBorder as string),
-        backgroundColor: verified
-          ? (colors.successSoft as string)
-          : (colors.glassFillStrong as string),
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
+      style={[
+        {
+          width: cellW,
+          height: 56,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
+        },
+        cellStyle,
+      ]}
     >
       {showCheck ? (
         <Svg width={22} height={22} viewBox="0 0 24 24">
@@ -117,6 +155,9 @@ function OtpCell({
             animatedProps={checkProps}
           />
         </Svg>
+      ) : null}
+      {showCaret ? (
+        <Animated.View pointerEvents="none" style={[{ width: 2, height: 24, borderRadius: 1, backgroundColor: GOLD }, caretStyle]} />
       ) : null}
       {showDigit ? (
         <Animated.View style={digitStyle}>
@@ -134,6 +175,7 @@ export function OTPInput({
   onComplete,
   error,
   verified,
+  verifying,
   disabled,
   autoFocus = true,
   accessibilityLabel = 'Verification code',
@@ -157,11 +199,15 @@ export function OTPInput({
   const rowWidth = length * cellW + (length - 1) * CELL_GAP;
   const activeIndex = Math.min(value.length, length - 1);
   const showRing = focused && !verified && !error;
+  const [cascade, setCascade] = useState(false);
+  const prevLen = useRef(value.length);
+  useEffect(() => { setCascade(value.length - prevLen.current > 1); prevLen.current = value.length; }, [value.length]);
 
   const ringX = useSharedValue(activeIndex * (cellW + CELL_GAP));
   const ringOpacity = useSharedValue(showRing ? 1 : 0);
   const shakeX = useSharedValue(0);
   const halo = useSharedValue(0);
+  const breathe = useSharedValue(1);
 
   useEffect(() => {
     ringX.value = reduceMotion
@@ -199,6 +245,13 @@ export function OTPInput({
   }, [halo, reduceMotion, verified]);
 
   useEffect(() => {
+    cancelAnimation(breathe);
+    if (!verifying || reduceMotion) { breathe.value = withTiming(1, { duration: 160 }); return; }
+    breathe.value = withRepeat(withTiming(1.018, { duration: 720, easing: Easing.inOut(Easing.quad) }), -1, true);
+    return () => cancelAnimation(breathe);
+  }, [breathe, reduceMotion, verifying]);
+
+  useEffect(() => {
     if (value.length === length) onComplete?.(value);
   }, [length, onComplete, value]);
 
@@ -210,7 +263,7 @@ export function OTPInput({
   }));
 
   const rowStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: shakeX.value }],
+    transform: [{ translateX: shakeX.value }, { scale: breathe.value }],
   }));
 
   const haloStyle = useAnimatedStyle(() => ({
@@ -264,6 +317,9 @@ export function OTPInput({
               error={!!error}
               verified={!!verified}
               cellW={cellW}
+              active={i === activeIndex}
+              focused={focused}
+              cascade={cascade}
             />
           );
         })}
@@ -278,7 +334,7 @@ export function OTPInput({
               height: 56,
               borderRadius: radius.md,
               borderWidth: 2,
-              borderColor: colors.accent as string,
+              borderColor: GOLD,
             },
             ringStyle,
           ]}
@@ -297,7 +353,7 @@ export function OTPInput({
         autoComplete={Platform.OS === 'web' ? 'one-time-code' : 'sms-otp'}
         maxLength={length}
         autoFocus={autoFocus}
-        editable={!disabled && !verified}
+        editable={!disabled && !verified && !verifying}
         style={{ position: 'absolute', opacity: 0.01, width: '100%', height: 56 }}
         accessibilityLabel={accessibilityLabel}
       />

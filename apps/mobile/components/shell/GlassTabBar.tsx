@@ -66,7 +66,7 @@ function TabItem({
     color: interpolateColor(
       labelProgress.value,
       [0, 1],
-      [colors.textSecondary as string, '#C9A227'],
+      [colors.textSecondary as string, colors.goldText as string],
     ),
   }));
 
@@ -83,7 +83,7 @@ function TabItem({
         <Ionicons
           name={focused ? item.iconActive : item.icon}
           size={21}
-          color={focused ? '#C9A227' : (colors.textSecondary as string)}
+          color={focused ? colors.goldText as string : (colors.textSecondary as string)}
         />
       </Animated.View>
       {badge ? (
@@ -95,7 +95,7 @@ function TabItem({
             width: 6,
             height: 6,
             borderRadius: radius.xs,
-            backgroundColor: '#C9A227',
+            backgroundColor: colors.goldText as string,
           }}
         />
       ) : null}

@@ -14,6 +14,8 @@ import { useTheme } from '../../lib/theme';
 import { cinematic } from '../../lib/cinematic';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
+import { LotusBloom } from '../../components/motion/LotusBloom';
+import { coreApi, coreApiEnabled } from '../../lib/coreApi';
 
 const RESEND_SECONDS = 30;
 /** Hold on the verified state so the OTP check draw + halo finish (520ms)
@@ -107,6 +109,8 @@ export default function VerifyScreen() {
   const [verified, setVerified] = useState(false);
   const [loading, setLoading] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const submittedRef = useRef('');
+  const realApi = coreApiEnabled();
 
   useEffect(
     () => () => {
@@ -114,6 +118,11 @@ export default function VerifyScreen() {
     },
     [],
   );
+
+  useEffect(() => {
+    if (realApi && contactStr) { void coreApi.requestOtp(contactStr, displayName || undefined); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const rawContact = Array.isArray(contact) ? String(contact[0] ?? '') : contactStr;
   const masked = maskContact(rawContact).replace(/[^a-zA-Z0-9@._+\-]+$/g, '');
@@ -130,30 +139,40 @@ export default function VerifyScreen() {
     router.replace('/onboarding/guidelines');
   }, [completeOnboarding, displayName, isSignup, router, setDisplayName]);
 
-  const onVerify = () => {
-    if (code.length < 6) return;
-    if (code === '000000') {
-      setError(true);
-      setVerified(false);
-      haptic('warning');
-      return;
-    }
+  const onVerify = useCallback(async (candidate?: string) => {
+    const attempt = candidate ?? code;
+    if (attempt.length < 6 || loading || verified) return;
+    if (submittedRef.current === attempt) return;
+    submittedRef.current = attempt;
     setError(false);
     setLoading(true);
-    timers.current.push(
-      setTimeout(() => {
-        setLoading(false);
-        setVerified(true);
-        haptic('success');
-        timers.current.push(setTimeout(() => finish(), SUCCESS_HOLD_MS));
-      }, VERIFY_MS),
-    );
-  };
+    const succeed = () => {
+      setLoading(false);
+      setVerified(true);
+      haptic('success');
+      timers.current.push(setTimeout(() => finish(), SUCCESS_HOLD_MS + 260));
+    };
+    const fail = () => {
+      setLoading(false);
+      setError(true);
+      setVerified(false);
+      submittedRef.current = '';
+      haptic('warning');
+    };
+    if (realApi) {
+      const r = await coreApi.verifyOtp(contactStr, attempt, displayName || undefined);
+      if (r?.token) succeed(); else fail();
+      return;
+    }
+    // Demo mode (no EXPO_PUBLIC_API_URL): any code except 000000, labelled below.
+    timers.current.push(setTimeout(() => (attempt === '000000' ? fail() : succeed()), VERIFY_MS));
+  }, [code, contactStr, displayName, finish, loading, realApi, verified]);
 
   const onCodeChange = (next: string) => {
     setCode(next);
     if (error && next !== '000000') setError(false);
     if (verified) setVerified(false);
+    if (next.length < 6) submittedRef.current = '';
   };
 
   return (
@@ -174,7 +193,7 @@ export default function VerifyScreen() {
           disabled={code.length < 6 || verified}
           loading={loading}
           success={verified}
-          onPress={onVerify}
+          onPress={() => void onVerify()}
         />
       }
     >
@@ -184,7 +203,17 @@ export default function VerifyScreen() {
           {`Sent to ${masked}`}
         </Text>
       ) : null}
-      <OTPInput value={code} onChange={onCodeChange} error={error} verified={verified} autoFocus />
+      <OTPInput value={code} onChange={onCodeChange} onComplete={(c) => void onVerify(c)} error={error} verified={verified} verifying={loading} autoFocus />
+      {verified ? (
+        <View style={{ alignItems: 'center', marginTop: 8 }} accessibilityLabel="Verified">
+          <LotusBloom size={72} celebrate playKey={1} />
+        </View>
+      ) : null}
+      {!realApi ? (
+        <Text variant="caption" tone="tertiary" style={{ textAlign: 'center', marginTop: 8 }}>
+          Demo mode — enter any 6 digits (not 000000). Real codes arrive when the server is connected.
+        </Text>
+      ) : null}
       {/* Reserved height (footnote lineHeight 18 + margin) so the error
           appearing never shifts the resend row below it. */}
       <View style={{ minHeight: 26, justifyContent: 'flex-end' }}>
@@ -195,7 +224,7 @@ export default function VerifyScreen() {
         ) : null}
       </View>
       <View style={{ gap: 8, marginTop: 16 }}>
-        <ResendCountdown onResend={() => toast.show({ title: 'We sent a new code' })} />
+        <ResendCountdown onResend={() => { if (realApi) void coreApi.requestOtp(contactStr, displayName || undefined); toast.show({ title: realApi ? 'We sent a new code' : 'Demo mode — no code was sent' }); }} />
         <GhostButton title="Change email or phone" size="sm" onPress={() => router.back()} />
       </View>
       <StaggeredFadeIn index={3} delayMs={160}>

@@ -173,6 +173,38 @@ function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
   return <ListRow {...props} />;
 }
 
+
+function ThemePreviewCards({ mode, resolved, onChange }: { mode: ThemeMode; resolved: string; onChange: (m: ThemeMode) => void }) {
+  const { colors, radius } = useTheme();
+  const previews: { value: ThemeMode; label: string; bg: string; card: string; ink: string; sub: string }[] = [
+    { value: 'auto', label: 'Dawn/Dusk', bg: resolved === 'dark' ? (colors.navyDeep as string) : '#F3F1EA', card: resolved === 'dark' ? (colors.navy as string) : '#FFFDF8', ink: resolved === 'dark' ? '#FFFFFF' : '#121A2C', sub: colors.goldText as string },
+    { value: 'system', label: 'System', bg: colors.bg as string, card: colors.bgElevated as string, ink: colors.text as string, sub: colors.textSecondary as string },
+    { value: 'light', label: 'Dawn Glass', bg: '#F3F1EA', card: '#FFFDF8', ink: '#121A2C', sub: '#7A4F00' },
+    { value: 'dark', label: 'Cinematic', bg: colors.navyDeep as string, card: colors.navy as string, ink: '#FFFFFF', sub: '#F2D492' },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+      {previews.map((p) => {
+        const active = mode === p.value;
+        return (
+          <PressableScale key={p.value} onPress={() => onChange(p.value)} haptic="selection" scaleTo={0.97} accessibilityRole="radio" accessibilityState={{ selected: active }} accessibilityLabel={`${p.label} theme preview`} style={{ flex: 1 }}>
+            <View style={{ borderRadius: radius.lg, padding: 6, backgroundColor: p.bg, borderWidth: active ? 2 : 1, borderColor: active ? (colors.donationSolid as string) : (colors.separator as string), minHeight: 104 }}>
+              <View style={{ height: 34, borderRadius: 10, backgroundColor: p.card, padding: 6, justifyContent: 'center' }}>
+                <View style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: p.ink }} />
+                <View style={{ width: '45%', height: 5, borderRadius: 3, backgroundColor: p.sub, marginTop: 5 }} />
+              </View>
+              <View style={{ height: 22, borderRadius: 8, backgroundColor: p.card, marginTop: 6, padding: 5 }}>
+                <View style={{ width: '55%', height: 5, borderRadius: 3, backgroundColor: p.sub }} />
+              </View>
+              <Text variant="caption" align="center" style={{ marginTop: 7, color: p.ink, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
+            </View>
+          </PressableScale>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function Settings() {
   const router = useRouter();
   const { mode, setMode, resolved } = useTheme();
@@ -198,7 +230,7 @@ export default function Settings() {
       : mode === 'system'
       ? `Using ${resolved} appearance to match your device.`
       : mode === 'light'
-        ? 'Using light appearance.'
+        ? 'Dawn Glass light: warm, clear, donation-readable.'
         : 'Using dark appearance.';
 
   const isDarkResolved = resolved === 'dark';
@@ -223,6 +255,7 @@ export default function Settings() {
             <GlassCard compact>
               <ThemeSunMoonPill isDark={isDarkResolved} onToggle={toggleCalmTheme} />
               <View style={{ height: 12 }} />
+              <ThemePreviewCards mode={mode} resolved={resolved} onChange={setMode} />
               <SegmentedControl
                 options={APPEARANCE}
                 value={mode}
@@ -271,6 +304,7 @@ export default function Settings() {
             {process.env.EXPO_PUBLIC_ADMIN_ENABLED === '1' ? <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} /> : null}
             <TactileListRow title="Local community SOS" leading="people-outline" leadingTone="sos" onPress={() => router.push('/sos')} />
             <TactileListRow title="Donations & free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
+            <TactileListRow title="Trust Centre" subtitle="Upkeep, allocation, receipts, governance" leading="shield-checkmark-outline" onPress={() => router.push('/trust')} />
             <TactileListRow
               title="Crisis resources"
               leading="heart-circle-outline"

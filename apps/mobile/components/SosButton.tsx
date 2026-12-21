@@ -12,14 +12,14 @@ export interface SosButtonProps {
 }
 
 export function SosButton({ sessionId, compact, testID = 'sos-button' }: SosButtonProps) {
-  const { radius } = useTheme();
+  const { radius, immersive } = useTheme();
   const [open, setOpen] = useState(false);
   // One SOS variant everywhere: gold heart + label on dark navy glass.
   // It reads identically on light, dark and immersive chrome, so the
   // support affordance is recognisable at a glance in any state.
   const fill = 'rgba(10,15,30,0.78)';
   const border = 'rgba(242,212,146,0.55)';
-  const fg = '#F2D492';
+  const fg = immersive.gold as string;
 
   return (
     <>

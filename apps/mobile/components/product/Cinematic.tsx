@@ -52,7 +52,7 @@ export function CinematicHero({
   aurora?: AuroraVariant;
   children?: ReactNode;
 }) {
-  const { radius, immersive } = useTheme();
+  const { radius, immersive, colors } = useTheme();
   const centered = align === 'center';
   return (
     <StaggeredFadeIn index={0}>
@@ -99,7 +99,7 @@ export function CinematicHero({
               gap: 6,
             }}
           >
-            <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: '#F2D492', textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
+            <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: immersive.gold as string, textShadowColor: 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
               {eyebrow}
             </Text>
             <Text variant="title1" tone="immersive" align={centered ? 'center' : 'left'} style={{ textShadowColor: 'rgba(0,0,0,0.60)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } }}>
@@ -190,6 +190,7 @@ export function CinematicEmpty({
   onAction?: () => void;
   liveRegion?: 'polite' | 'assertive' | 'none';
 }) {
+  const { colors } = useTheme();
   return (
     <StaggeredFadeIn index={index}>
       <GlassCard>
@@ -198,7 +199,7 @@ export function CinematicEmpty({
           style={{ alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 16 }}
         >
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Ionicons name={icon} size={28} color="#C9A227" />
+            <Ionicons name={icon} size={28} color={colors.goldText as string} />
           </View>
           <Text variant="title3" align="center">{title}</Text>
           <Text variant="callout" tone="secondary" align="center">{body}</Text>

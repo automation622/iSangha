@@ -67,9 +67,9 @@ export function Chip({
 
   // Gold is the selected accent across the dark-glass system; navy text
   // on gold keeps contrast high in both schemes.
-  const GOLD = '#C9A227';
+  const GOLD = colors.donationSolid as string;
   const GOLD_SOFT = 'rgba(201,162,39,0.16)';
-  const GOLD_TEXT = '#8A5A12';
+  const GOLD_TEXT = colors.goldText as string;
   const selectedBg = variant === 'filter' ? GOLD : GOLD_SOFT;
   const selectedBorder =
     variant === 'choice' || variant === 'filter' ? GOLD : (colors.separator as string);
@@ -129,7 +129,7 @@ export function Chip({
             <Ionicons
               name={variant === 'choice' ? 'checkmark-circle' : 'checkmark'}
               size={checkSize}
-              color={variant === 'filter' ? '#0A0F1E' : '#8A5A12'}
+              color={variant === 'filter' ? (colors.onDonation as string) : (colors.goldText as string)}
             />
           </Animated.View>
         </View>
@@ -142,7 +142,7 @@ export function Chip({
             selected && variant === 'filter'
               ? '#0A0F1E'
               : selected
-                ? '#8A5A12'
+                ? (colors.goldText as string)
                 : (colors.text as string)
           }
         />
