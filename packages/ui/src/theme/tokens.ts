@@ -1,5 +1,5 @@
 import raw from '../../../../design/design-tokens.json';
-import { Easing } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 export const tokens = raw;
 
