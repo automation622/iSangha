@@ -30,14 +30,58 @@ export const APP_LANGUAGES: AppLanguage[] = [
   { code: 'ur', label: 'Urdu', nativeLabel: 'اردو', rtl: true },
 ];
 
-export type DonationChoice = { id: string; label: string; amountUsd: number | null; note: string };
+export const QUICK_DONATION_AMOUNTS_USD = [1, 100, 500] as const;
 
-/** Donation UX: no fixed price, free is a first-class choice, never locked out. */
+export type DonationChoiceId = 'free' | 'quick-1' | 'quick-100' | 'quick-500' | 'custom';
+export type DonationChoice = {
+  id: DonationChoiceId;
+  label: string;
+  amountUsd: number | null;
+  note: string;
+};
+
+/**
+ * Donation UX: free is first-class and complete. Quick amounts are optional
+ * gratitude only — a larger gift never buys access, features, or status.
+ */
 export const DONATION_CHOICES: DonationChoice[] = [
-  { id: 'free', label: 'Join free', amountUsd: 0, note: 'Always welcome. No questions.' },
-  { id: 'upkeep', label: '$1 upkeep', amountUsd: 1, note: 'Covers platform costs only.' },
-  { id: 'give', label: 'Give what feels right', amountUsd: null, note: 'Any amount, only if it helps you.' },
+  {
+    id: 'free',
+    label: 'Join free · $0',
+    amountUsd: 0,
+    note: 'Free is complete. Always welcome, no explanation required.',
+  },
+  ...QUICK_DONATION_AMOUNTS_USD.map((amountUsd) => ({
+    id: `quick-${amountUsd}` as DonationChoiceId,
+    label: `$${amountUsd}`,
+    amountUsd,
+    note:
+      amountUsd === 1
+        ? 'A small gratitude gift. Same complete access as free.'
+        : 'A generous gratitude gift. Same complete access as free — no extra status or features.',
+  })),
+  {
+    id: 'custom',
+    label: 'Custom amount',
+    amountUsd: null,
+    note: 'Any amount that feels right. Same complete access as free.',
+  },
 ];
+
+/** Strict USD parser for custom gifts: digits with up to two decimal places. */
+export function parseCustomDonationCents(value: string): number {
+  const trimmed = value.trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return 0;
+  const cents = Math.round(Number(trimmed) * 100);
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : 0;
+}
+
+export function formatDonationUsd(amountCents: number): string {
+  const dollars = Math.floor(amountCents / 100);
+  const cents = amountCents % 100;
+  const grouped = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return cents === 0 ? `$${grouped}` : `$${grouped}.${String(cents).padStart(2, '0')}`;
+}
 
 export type ConsentGateState = 'locked-no-room' | 'waiting-peer' | 'waiting-you' | 'open' | 'blocked';
 

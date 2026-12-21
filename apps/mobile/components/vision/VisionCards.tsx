@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Chip, GlassCard, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
@@ -9,9 +9,12 @@ import {
   APP_LANGUAGES,
   CONSENT_GATE_COPY,
   DONATION_CHOICES,
+  formatDonationUsd,
   NEARBY_HELPERS_DEMO,
+  parseCustomDonationCents,
   WARNING_STEPS,
   type ConsentGateState,
+  type DonationChoiceId,
 } from '../../lib/vision';
 
 function useEntering(index = 0) {
@@ -69,33 +72,69 @@ export function DonationPicker({
   index = 0,
 }: {
   title?: string;
-  onChoose?: (id: string) => void;
+  onChoose?: (id: DonationChoiceId, amountCents: number) => void;
   index?: number;
 }) {
-  const [choice, setChoice] = useState('free');
+  const { colors } = useTheme();
+  const [choice, setChoice] = useState<DonationChoiceId>('free');
+  const [custom, setCustom] = useState('');
   const entering = useEntering(index);
   const selected = DONATION_CHOICES.find((c) => c.id === choice);
+  const customCents = parseCustomDonationCents(custom);
+  const amountCents =
+    choice === 'custom' ? customCents : Math.round((selected?.amountUsd ?? 0) * 100);
+  const invalid = choice === 'custom' && customCents <= 0;
+
   return (
     <Animated.View entering={entering}>
       <GlassCard>
         <View style={{ gap: 10 }}>
           <Text variant="overline" tone="tertiary">
-            Not-for-profit · no fixed price
+            Not-for-profit · no fixed price · no paywall
           </Text>
           <Text variant="headline">{title}</Text>
           <Text variant="body" tone="secondary">
-            Nobody is locked out for money. Give only if this helps you — free is complete.
+            Nobody is locked out for money. Free is complete; optional gratitude never buys access,
+            features or status.
           </Text>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {DONATION_CHOICES.map((c) => (
               <Chip
                 key={c.id}
                 label={c.label}
+                variant="choice"
+                role="radio"
                 selected={choice === c.id}
                 onPress={() => setChoice(c.id)}
+                accessibilityLabel={
+                  c.id === 'free'
+                    ? 'Join free for zero dollars, complete access'
+                    : c.id === 'custom'
+                      ? 'Custom optional donation amount'
+                      : `Optional ${c.label} donation pledge`
+                }
               />
             ))}
           </View>
+          {choice === 'custom' ? (
+            <TextInput
+              value={custom}
+              onChangeText={setCustom}
+              keyboardType="decimal-pad"
+              placeholder="Custom amount in USD, e.g. 25"
+              placeholderTextColor={colors.textTertiary}
+              accessibilityLabel="Custom donation amount in US dollars"
+              style={{
+                minHeight: 48,
+                borderWidth: 1,
+                borderColor: colors.separator,
+                borderRadius: 14,
+                paddingHorizontal: 14,
+                color: colors.textPrimary,
+                fontSize: 17,
+              }}
+            />
+          ) : null}
           {selected ? (
             <Text variant="footnote" tone="tertiary">
               {selected.note} Selecting an option does not charge you.
@@ -103,11 +142,20 @@ export function DonationPicker({
           ) : null}
           {onChoose ? (
             <PrimaryButton
-              title={choice === 'free' ? 'Confirm joining free' : 'Confirm pledge (no payment taken yet)'}
-              onPress={() => onChoose(choice)}
+              title={
+                choice === 'free'
+                  ? 'Confirm joining free'
+                  : invalid
+                    ? 'Enter a custom amount'
+                    : `Confirm ${formatDonationUsd(amountCents)} pledge (no payment taken yet)`
+              }
+              disabled={invalid}
+              onPress={() => onChoose(choice, amountCents)}
             />
           ) : (
-            <Text variant="footnote" tone="tertiary">Preview only — donations are not being collected yet.</Text>
+            <Text variant="footnote" tone="tertiary">
+              Preview only — donations are not being collected yet.
+            </Text>
           )}
         </View>
       </GlassCard>
@@ -248,10 +296,10 @@ export function FreeForeverCard({ onDonate, index = 0 }: { onDonate?: () => void
           </Text>
           <Text variant="headline">Free for everyone. Always.</Text>
           <Text variant="body" tone="secondary">
-            No paywall, no clout, no following, no swiping. If upkeep ever needs support, it is at most
-            $1/month — and free if you cannot afford even that.
+            No paywall, no clout, no following, no swiping. There is no required charge: optional
+            gratitude — $1, $100, $500 or a custom amount — never buys access, features or status.
           </Text>
-          {onDonate ? <SecondaryButton title="Support upkeep (optional)" onPress={onDonate} /> : null}
+          {onDonate ? <SecondaryButton title="Support iSangha (optional)" onPress={onDonate} /> : null}
         </View>
       </GlassCard>
     </Animated.View>
