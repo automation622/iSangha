@@ -46,12 +46,12 @@ function identitySpec(identity: ThemeIdentity, scheme: ColorScheme, phase: DayPh
       auroraBase: ['#FBF3E2', '#F1E3C8'],
       auroraBlobs: blobs([['#F7C98B', 0.75, 8, 0, 70], ['#F2B8A0', 0.65, 98, 22, 60], ['#EAD9A8', 0.6, 2, 78, 62], ['#FADCEE', 0.45, 92, 98, 55]]),
       hero: {
-        wash: 'rgba(251,243,226,0.34)',
-        scrim: ['rgba(251,243,226,0.02)', 'rgba(250,240,220,0.66)', 'rgba(255,249,236,0.97)'],
+        wash: 'rgba(251,243,226,0.42)',
+        scrim: ['rgba(251,243,226,0.08)', 'rgba(250,240,220,0.80)', 'rgba(255,249,236,0.98)'],
         scrimSoft: ['rgba(251,243,226,0.05)', 'rgba(255,249,236,0.88)'],
-        text: '#2B2118', textSecondary: '#5F4E3A', eyebrow: '#7A4F00',
+        text: '#2B2118', textSecondary: '#4A3A28', eyebrow: '#543600',
         border: 'rgba(154,98,6,0.22)', surface: '#EFE3CC',
-        chipBg: 'rgba(255,249,236,0.72)', chipBorder: 'rgba(154,98,6,0.28)',
+        chipBg: 'rgba(255,249,236,0.88)', chipBorder: 'rgba(84,54,0,0.34)',
         shadow: '#7A4F00', light: true,
       },
     };
@@ -117,9 +117,9 @@ function identitySpec(identity: ThemeIdentity, scheme: ColorScheme, phase: DayPh
           }
         : {
             wash: 'rgba(242,242,247,0.30)',
-            scrim: ['rgba(242,242,247,0.02)', 'rgba(242,242,247,0.68)', 'rgba(255,255,255,0.97)'],
+            scrim: ['rgba(242,242,247,0.02)', 'rgba(242,242,247,0.80)', 'rgba(255,255,255,0.97)'],
             scrimSoft: ['rgba(242,242,247,0.05)', 'rgba(255,255,255,0.88)'],
-            text: '#1C1C1E', textSecondary: '#48484A', eyebrow: '#636366',
+            text: '#1C1C1E', textSecondary: '#48484A', eyebrow: '#3A3A3C',
             border: 'rgba(60,60,67,0.18)', surface: '#E5E5EA',
             chipBg: 'rgba(255,255,255,0.72)', chipBorder: 'rgba(60,60,67,0.22)',
             shadow: '#3A3A3C', light: true,
@@ -134,9 +134,9 @@ function identitySpec(identity: ThemeIdentity, scheme: ColorScheme, phase: DayPh
       auroraBlobs: blobs([['#F7C98B', 0.8, 8, 0, 70], ['#E88CA0', 0.65, 98, 22, 60], ['#FADCEE', 0.6, 2, 78, 62], ['#BDCEFF', 0.45, 92, 98, 55]]),
       hero: {
         wash: 'rgba(253,235,216,0.30)',
-        scrim: ['rgba(247,201,139,0.05)', 'rgba(249,222,216,0.68)', 'rgba(255,246,238,0.97)'],
+        scrim: ['rgba(247,201,139,0.05)', 'rgba(249,222,216,0.80)', 'rgba(255,246,238,0.97)'],
         scrimSoft: ['rgba(247,201,139,0.06)', 'rgba(255,246,238,0.88)'],
-        text: '#33202A', textSecondary: '#6E4A58', eyebrow: '#A03A5F',
+        text: '#33202A', textSecondary: '#6E4A58', eyebrow: '#7E2748',
         border: 'rgba(232,140,160,0.34)', surface: '#F3DCCB',
         chipBg: 'rgba(255,246,238,0.72)', chipBorder: 'rgba(196,82,122,0.32)',
         shadow: '#A03A5F', light: true,
@@ -148,9 +148,9 @@ function identitySpec(identity: ThemeIdentity, scheme: ColorScheme, phase: DayPh
       auroraBlobs: blobs([['#7FB2F0', 0.7, 8, 0, 70], ['#A8D8C8', 0.6, 98, 22, 60], ['#C8E8FA', 0.65, 2, 78, 62], ['#BDCEFF', 0.5, 92, 98, 55]]),
       hero: {
         wash: 'rgba(227,238,252,0.28)',
-        scrim: ['rgba(127,178,240,0.04)', 'rgba(224,238,251,0.68)', 'rgba(247,251,255,0.97)'],
+        scrim: ['rgba(127,178,240,0.04)', 'rgba(224,238,251,0.80)', 'rgba(247,251,255,0.97)'],
         scrimSoft: ['rgba(127,178,240,0.05)', 'rgba(247,251,255,0.88)'],
-        text: '#12233F', textSecondary: '#42597A', eyebrow: '#24498F',
+        text: '#12233F', textSecondary: '#42597A', eyebrow: '#1B3A73',
         border: 'rgba(48,93,199,0.26)', surface: '#CFE0F2',
         chipBg: 'rgba(247,251,255,0.72)', chipBorder: 'rgba(48,93,199,0.30)',
         shadow: '#24498F', light: true,

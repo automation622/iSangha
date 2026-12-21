@@ -101,9 +101,13 @@ export function CinematicHero({
               gap: 6,
             }}
           >
-            <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: hero.eyebrow, textShadowColor: hero.light ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
-              {eyebrow}
-            </Text>
+            {/* Eyebrow on its own glass pill: small gold type over a pale
+                photo was low-contrast in Dawn Glass even with the scrim. */}
+            <View style={{ alignSelf: centered ? 'center' : 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}>
+              <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: hero.eyebrow }}>
+                {eyebrow}
+              </Text>
+            </View>
             <Text variant="title1" align={centered ? 'center' : 'left'} style={{ color: hero.text, textShadowColor: hero.light ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.60)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } }}>
               {title}
             </Text>

@@ -31,7 +31,7 @@ export function SoulSyncExplainCard({
           <Image source={cinematic.roomCircle} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-            <Text variant="overline" style={{ color: hero.eyebrow }}>Soul Sync · why this match</Text>
+            <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}><Text variant="overline" style={{ color: hero.eyebrow }}>Soul Sync · why this match</Text></View>
             <Text variant="title2" style={{ color: hero.text }}>{room.title}</Text>
             <Text variant="footnote" style={{ color: hero.textSecondary }}>
               {match ? `May fit you` : 'Matched by journey'} · chosen for shared ground, never popularity
@@ -159,7 +159,7 @@ export function RitualCoachCard({
           <Image source={ritual.kind === 'morning' ? cinematic.yogaSunrise : cinematic.journalTea} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-            <Text variant="overline" style={{ color: hero.eyebrow }}>{ritual.eyebrow} · AI coach</Text>
+            <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}><Text variant="overline" style={{ color: hero.eyebrow }}>{ritual.eyebrow} · AI coach</Text></View>
             <Text variant="title2" style={{ color: hero.text }}>{ritual.title}</Text>
           </View>
         </View>

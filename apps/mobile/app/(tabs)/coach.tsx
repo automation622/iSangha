@@ -198,6 +198,7 @@ export default function CoachTab() {
         headerLeft={
           <LogoMark variant="glass" size={32} onLongPress={() => setDemoOpen(true)} />
         }
+        footerDocked
         footer={
           <AnimatedChatComposer value={draft} onChangeText={setDraft} onSend={send} />
         }
@@ -272,7 +273,7 @@ export default function CoachTab() {
               <Image source={cinematicAt('breathing', 1)} resizeMode="cover" style={{ width:'100%', height:'100%' }} />
               <LinearGradient colors={[...hero.scrim]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
               <View style={{position:'absolute',left:16,bottom:12,right:16}}>
-                <Text variant="overline" style={{ color: hero.eyebrow }}>A practice for today, if you would like · AI coach</Text>
+                <View style={{ alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}><Text variant="overline" style={{ color: hero.eyebrow }}>A practice for today, if you would like · AI coach</Text></View>
               </View>
             </View>
             <View style={{ padding: 16 }}>

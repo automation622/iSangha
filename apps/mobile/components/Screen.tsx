@@ -47,6 +47,12 @@ export interface ScreenProps {
   refreshable?: boolean;
   onRefresh?: () => Promise<void> | void;
   footer?: ReactNode;
+  /**
+   * Dock the footer in flow below the scroll body instead of floating it
+   * over content. For chat composers: a floating composer covered the
+   * first card's CTA (Coach "Reflect tonight") until the user scrolled.
+   */
+  footerDocked?: boolean;
   background?: AuroraVariant;
   keyboardAware?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
@@ -85,6 +91,7 @@ export function Screen({
   refreshable,
   onRefresh,
   footer,
+  footerDocked = false,
   background = 'default',
   keyboardAware,
   contentStyle,
@@ -132,11 +139,13 @@ export function Screen({
   // Exact chrome clearance: tabClearance already ends 24pt above the tab
   // bar; a footer ActionBar sits 8pt above the tab bar, so content needs
   // its measured height + 8 more — no clipped last card, no dead band.
-  const padBottom = showTabs
-    ? tabClearance + (footer ? (actionH || 88) + 8 : 0)
-    : footer
-      ? actionClearance
-      : 32;
+  const padBottom = footerDocked
+    ? 16
+    : showTabs
+      ? tabClearance + (footer ? (actionH || 88) + 8 : 0)
+      : footer
+        ? actionClearance
+        : 32;
 
   const onPull = useCallback(async () => {
     setRefreshing(true);
@@ -257,7 +266,19 @@ export function Screen({
           immersive={immersive}
         />
       ) : null}
-      {footer ? (
+      {footer && footerDocked ? (
+        <View
+          style={{
+            paddingHorizontal: horizontalPad,
+            paddingTop: 8,
+            // Sit 8pt above the floating tab bar; body shrinks to fit, so
+            // the composer can never cover scroll content.
+            paddingBottom: showTabs ? tabClearance - 16 : Math.max(insets.bottom, 12),
+          }}
+        >
+          {footer}
+        </View>
+      ) : footer ? (
         <ActionBar onLayoutHeight={setActionH} aboveTabs={!!showTabs}>
           {footer}
         </ActionBar>
