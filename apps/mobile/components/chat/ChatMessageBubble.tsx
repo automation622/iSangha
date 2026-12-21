@@ -6,6 +6,7 @@ import { Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { PIXEL } from '../../lib/cinematic';
 import { LogoMark } from '../brand/LogoMark';
+import { TextReveal } from '../motion/TextReveal';
 
 export interface ChatMessageBubbleProps {
   mine: boolean;
@@ -13,10 +14,11 @@ export interface ChatMessageBubbleProps {
   style?: ViewStyle;
   /** Coach lotus avatar for incoming bubbles (storyboard chat). */
   showAvatar?: boolean;
+  reveal?: boolean;
 }
 
 /** Storyboard bubble: gradient mine, glass theirs, lotus avatar, soft tail radius. */
-export function ChatMessageBubble({ mine, children, style, showAvatar = !mine }: ChatMessageBubbleProps) {
+export function ChatMessageBubble({ mine, children, style, showAvatar = !mine, reveal = false }: ChatMessageBubbleProps) {
   const { colors, radius, motion, reduceMotion } = useTheme();
   const bubble: ViewStyle = {
     maxWidth: '82%',
@@ -40,7 +42,7 @@ export function ChatMessageBubble({ mine, children, style, showAvatar = !mine }:
         <LinearGradient colors={['rgba(255,255,255,0.16)','rgba(255,255,255,0)']} style={{position:'absolute',top:0,left:0,right:0,height:28}} pointerEvents="none" />
       )}
       {typeof children === 'string' ? (
-        <Text variant="body" style={mine ? { color: '#FFFFFF' } : undefined}>{children}</Text>
+        reveal && !mine ? <TextReveal text={children} /> : <Text variant="body" style={mine ? { color: '#FFFFFF' } : undefined}>{children}</Text>
       ) : children}
     </>
   );

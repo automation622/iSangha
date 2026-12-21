@@ -2,10 +2,11 @@ import React from 'react';
 import { type ViewProps } from 'react-native';
 import Animated, {
   makeMutable,
+  withSpring,
   withTiming,
   type EntryExitAnimationFunction,
 } from 'react-native-reanimated';
-import { easeStandard } from '../../lib/motion';
+import { easeStandard, springFloat } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
 
 export type SharedAxisDirection = 1 | -1;
@@ -47,7 +48,7 @@ export interface SharedAxisProps extends ViewProps {
  */
 export function SharedAxis({
   direction = 1,
-  distance = 16,
+  distance = 32,
   children,
   style,
   ...rest
@@ -67,11 +68,14 @@ export function SharedAxis({
     return {
       initialValues: {
         opacity: 0,
-        transform: [{ translateX: activeDirection.value * offset }],
+        transform: [{ translateX: activeDirection.value * offset }, { scale: reduceMotion ? 1 : 0.985 }],
       },
       animations: {
         opacity: withTiming(1, { duration, easing: easeStandard }),
-        transform: [{ translateX: withTiming(0, { duration, easing: easeStandard }) }],
+        transform: [
+          { translateX: reduceMotion ? withTiming(0, { duration }) : withSpring(0, springFloat) },
+          { scale: reduceMotion ? withTiming(1, { duration }) : withSpring(1, springFloat) },
+        ],
       },
     };
   };
@@ -81,12 +85,13 @@ export function SharedAxis({
     return {
       initialValues: {
         opacity: 1,
-        transform: [{ translateX: 0 }],
+        transform: [{ translateX: 0 }, { scale: 1 }],
       },
       animations: {
         opacity: withTiming(0, { duration, easing: easeStandard }),
         transform: [
           { translateX: withTiming(-activeDirection.value * offset, { duration, easing: easeStandard }) },
+          { scale: withTiming(reduceMotion ? 1 : 0.985, { duration, easing: easeStandard }) },
         ],
       },
     };

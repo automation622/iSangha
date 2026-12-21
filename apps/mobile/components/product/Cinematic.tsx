@@ -9,6 +9,7 @@ import { StaggeredFadeIn } from '../motion/StaggeredFadeIn';
 import { ParallaxImage } from '../motion/Parallax';
 import { BlurUpImage } from '../motion/BlurUpImage';
 import { SharedElementSource } from '../motion/SharedElement';
+import { SkiaAurora, type AuroraVariant } from '../motion/SkiaAurora';
 
 /**
  * Shared tab-hero height. Every tab opens with the same dark cinematic
@@ -38,6 +39,7 @@ export function CinematicHero({
   subtitle,
   height = PIXEL.heroHeight,
   align = 'end',
+  aurora,
   children,
 }: {
   image: ImageSourcePropType;
@@ -46,6 +48,8 @@ export function CinematicHero({
   subtitle?: string;
   height?: number;
   align?: 'end' | 'center';
+  /** Signature aurora ribbons drifting over the imagery, under the scrim/copy. */
+  aurora?: AuroraVariant;
   children?: ReactNode;
 }) {
   const { radius, immersive } = useTheme();
@@ -73,6 +77,7 @@ export function CinematicHero({
           <ParallaxImage height={height}>
             <BlurUpImage source={image} containerStyle={{ width: '100%', height: '100%' }} />
           </ParallaxImage>
+          {aurora ? <SkiaAurora variant={aurora} /> : null}
           <LinearGradient
             colors={[...NAVY_SCRIM]}
             locations={[0, 0.55, 1]}

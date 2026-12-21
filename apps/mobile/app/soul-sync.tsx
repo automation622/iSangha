@@ -28,7 +28,7 @@ function SoulSyncStepShell({
   children: React.ReactNode;
 }) {
   return (
-    <SharedAxis key={stepKey} direction={direction} style={{ flex: 1 }}>
+    <SharedAxis key={stepKey} direction={direction} distance={36} style={{ flex: 1 }}>
       {children}
     </SharedAxis>
   );

@@ -93,6 +93,7 @@ export default function HomeTab() {
           title={formatGreeting(displayName)}
           subtitle={meta.line}
           height={TAB_HERO_HEIGHT}
+          aurora="home"
         />
       }
       headerLeft={<LogoMark variant="glass" size={32} />}

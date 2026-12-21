@@ -185,6 +185,7 @@ export default function CoachTab() {
             title="Together in wisdom"
             height={TAB_HERO_HEIGHT}
             align="center"
+            aurora="coach"
           >
             <View accessible accessibilityLabel={`Coach voice, ${voiceState}`}>
               <CoachVoiceOrb size={112} state={voiceState} />
@@ -331,8 +332,8 @@ export default function CoachTab() {
             style={{ flexGrow: 0 }}
             contentContainerStyle={{ gap: 10, paddingVertical: 8 }}
           >
-            {visibleMessages.map((m) => (
-              <ChatMessageBubble key={m.id} mine={m.role === 'user'}>
+            {visibleMessages.map((m, i) => (
+              <ChatMessageBubble key={m.id} mine={m.role === 'user'} reveal={m.role !== 'user' && i === visibleMessages.length - 1}>
                 {m.body}
               </ChatMessageBubble>
             ))}

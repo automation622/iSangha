@@ -17,6 +17,7 @@ import { Text, useTheme } from '@isangha/ui';
 import { easeEnter } from '../../lib/motion';
 import { LogoMark } from '../../components/brand/LogoMark';
 import { SkiaLotusBloom } from '../../components/motion/SkiaLotusBloom';
+import { SkiaAurora } from '../../components/motion/SkiaAurora';
 import { Screen } from '../../components/Screen';
 
 const AUTO_ADVANCE_MS = 1400;
@@ -117,6 +118,7 @@ export default function SplashScreen() {
         accessibilityLabel="iSangha. Together in Wisdom" accessibilityHint="Tap to continue"
       >
         <Image source={require('../../assets/cinematic/splash-hero.webp')} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
+        <SkiaAurora variant="splash" />
         <LinearGradient colors={['rgba(6,12,38,0.25)','rgba(6,12,38,0.55)','rgba(6,12,38,0.88)']} locations={[0,0.55,1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
         {Platform.OS !== 'web' ? (
           <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '18%', width: 300, height: 300 }}>
