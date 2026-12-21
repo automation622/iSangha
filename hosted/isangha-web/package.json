@@ -2,8 +2,8 @@
   "name": "isangha-web",
   "private": true,
   "version": "1.0.0",
-  "description": "Static Expo web export of @isangha/mobile for private hosted preview (isangha-345f-9251).",
+  "description": "Prebuilt static Expo web export of @isangha/mobile (Grok Build: isangha-345f-9251).",
   "scripts": {
-    "build": "node ../../scripts/export-hosted-web.mjs"
+    "build": "node -e \"const fs=require('fs'); if(!fs.existsSync('index.html')){console.error('Missing index.html — run pnpm export:web from the monorepo root.'); process.exit(1);} console.log('Static bundle ready.');\""
   }
 }
