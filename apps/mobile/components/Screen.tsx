@@ -188,8 +188,8 @@ export function Screen({
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
     >
       {fetchError ? (
-        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
-          <Text variant="footnote" tone="immersive" style={{ flex: 1 }}>{fetchError}</Text>
+        <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.glassFillStrong as string, borderWidth: 1, borderColor: colors.glassBorder as string }}>
+          <Text variant="footnote" style={{ flex: 1 }}>{fetchError}</Text>
           <Text variant="footnote" style={{ color: '#F2D492', minHeight: 44, lineHeight: 44 }} onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
         </View>
       ) : null}

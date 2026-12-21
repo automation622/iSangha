@@ -6,7 +6,7 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Chip, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { LogoMark } from '../../components/brand/LogoMark';
-import { cinematic, NAVY_SCRIM } from '../../lib/cinematic';
+import { cinematic } from '../../lib/cinematic';
 import { personalArtwork, useDayPhase } from '../../lib/dayPhase';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
@@ -25,7 +25,7 @@ export default function ShareCard() {
   const router = useRouter();
   const { displayName } = useApp();
   const { phase, meta } = useDayPhase();
-  const { reduceMotion } = useTheme();
+  const { reduceMotion, hero } = useTheme();
   const { show: showToast } = useToast();
   const [styleIdx, setStyleIdx] = useState(0);
   const text = params.text?.trim() || 'Today I choose one small kind thing, for myself and for someone else.';
@@ -43,19 +43,19 @@ export default function ShareCard() {
   return (
     <Screen entrance title="Share card" subtitle={`${meta.label} artwork, made for you`} back>
       <Animated.View entering={reduceMotion ? undefined : FadeInUp.springify().damping(18).stiffness(160)}>
-        <View style={{ borderRadius: 32, overflow: 'hidden', minHeight: 440, backgroundColor: '#0A0F1E', shadowColor: '#0F1E4B', shadowOpacity: 0.35, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 10 }}>
+        <View style={{ borderRadius: 32, overflow: 'hidden', minHeight: 440, backgroundColor: hero.surface, shadowColor: hero.shadow, shadowOpacity: hero.light ? 0.18 : 0.35, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 10 }}>
           <Image source={image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Reflection artwork" />
-          <LinearGradient colors={[...NAVY_SCRIM]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+          <LinearGradient colors={[...hero.scrim]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
           <LinearGradient colors={[meta.gradient[0] + '55', 'transparent']} style={{ position: 'absolute', width: '100%', height: '45%' }} />
           <View style={{ flex: 1, padding: 28, justifyContent: 'space-between', minHeight: 440 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <LogoMark variant="glass" size={40} />
-              <Text variant="overline" tone="immersive">{mood ? `Feeling ${mood}` : meta.label}</Text>
+              <Text variant="overline" style={{ color: hero.text }}>{mood ? `Feeling ${mood}` : meta.label}</Text>
             </View>
             <View style={{ gap: 14 }}>
-              <Text variant="title1" tone="immersive">“{text}”</Text>
-              <Text variant="callout" tone="immersive">— {displayName}</Text>
-              <Text variant="footnote" tone="immersive">iSangha · Together in Wisdom · Free forever</Text>
+              <Text variant="title1" style={{ color: hero.text }}>“{text}”</Text>
+              <Text variant="callout" style={{ color: hero.text }}>— {displayName}</Text>
+              <Text variant="footnote" style={{ color: hero.text }}>iSangha · Together in Wisdom · Free forever</Text>
             </View>
           </View>
         </View>

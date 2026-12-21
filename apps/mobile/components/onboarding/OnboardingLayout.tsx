@@ -9,7 +9,7 @@ import { OnboardingScreenInset } from './OnboardingScreenInset';
 import { OnboardingTopBar } from './OnboardingTopBar';
 import { ONBOARDING_SECTION_GAP, ONBOARDING_TITLE_BLOCK_GAP } from './onboardingChrome';
 import { StaggeredFadeIn } from '../motion/StaggeredFadeIn';
-import { NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { PIXEL } from '../../lib/cinematic';
 import { useContentGutter } from '../../lib/responsive';
 import { useTheme } from '../../lib/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -59,7 +59,7 @@ export function OnboardingLayout({
 }: OnboardingLayoutProps) {
   const router = useRouter();
   const gutter = useContentGutter();
-  const { immersive } = useTheme();
+  const { hero } = useTheme();
   const insets = useSafeAreaInsets();
   const cinematic = !!heroImage;
   const centered = !!art && !cinematic;
@@ -71,12 +71,12 @@ export function OnboardingLayout({
           <IconButton
             icon="chevron-back"
             accessibilityLabel="Back"
-            variant={cinematic ? 'immersive' : 'ghost'}
+            variant={cinematic && !hero.light ? 'immersive' : 'ghost'}
             onPress={() => router.back()}
           />
         ) : null
       }
-      right={topRight ?? <SosButton variant={cinematic ? 'immersive' : 'glass'} />}
+      right={topRight ?? <SosButton variant={cinematic && !hero.light ? 'immersive' : 'glass'} />}
     />
   );
 
@@ -84,7 +84,7 @@ export function OnboardingLayout({
     return (
       <Screen
         header="none"
-        background="immersive"
+        background="default"
         keyboardAware
         contentInsets={false}
         contentStyle={{ flexGrow: 1 }}
@@ -97,7 +97,7 @@ export function OnboardingLayout({
               marginHorizontal: -gutter,
               marginTop: -(insets.top + 4),
               minHeight: heroHeight,
-              backgroundColor: '#0A0F1E',
+              backgroundColor: hero.surface,
               borderBottomLeftRadius: 32,
               borderBottomRightRadius: 32,
               ...PIXEL.navyShadow,
@@ -111,7 +111,7 @@ export function OnboardingLayout({
                 borderBottomRightRadius: 32,
                 overflow: 'hidden',
                 borderWidth: 1,
-                borderColor: immersive.border as string,
+                borderColor: hero.border,
               }}
             >
               <Image
@@ -124,7 +124,7 @@ export function OnboardingLayout({
                 accessibilityIgnoresInvertColors
               />
               <LinearGradient
-                colors={[...NAVY_SCRIM]}
+                colors={[...hero.scrim]}
                 locations={[0, 0.55, 1]}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
               />
@@ -139,29 +139,29 @@ export function OnboardingLayout({
                 {art ? <View style={{ marginBottom: 12 }}>{art}</View> : null}
                 {eyebrow ? (
                   <StaggeredFadeIn index={1} delayMs={40}>
-                    <Text variant="overline" tone="immersiveTertiary">
+                    <Text variant="overline" style={{ color: hero.eyebrow }}>
                       {eyebrow}
                     </Text>
                   </StaggeredFadeIn>
                 ) : null}
                 <StaggeredFadeIn index={1} delayMs={40}>
-                  <Text variant="display" tone="immersive" style={{ marginTop: 6 }}>
+                  <Text variant="display" style={{ marginTop: 6, color: hero.text }}>
                     {title}
                   </Text>
                 </StaggeredFadeIn>
                 {subtitle ? (
                   <StaggeredFadeIn index={2} delayMs={80}>
-                    <Text variant="body" tone="immersiveSecondary" style={{ marginTop: 6 }}>
+                    <Text variant="body" style={{ marginTop: 6, color: hero.textSecondary }}>
                       {subtitle}
                     </Text>
                   </StaggeredFadeIn>
                 ) : null}
-                <View style={{ width: 40, height: 3, borderRadius: 2, backgroundColor: '#D9A441', marginTop: 14 }} />
+                <View style={{ width: 40, height: 3, borderRadius: 2, backgroundColor: hero.eyebrow, marginTop: 14 }} />
                 {heroChips?.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                     {heroChips.map((chip) => (
-                      <View key={chip} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(10,15,30,0.42)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' }}>
-                        <Text variant="caption" tone="immersiveSecondary">{chip}</Text>
+                      <View key={chip} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}>
+                        <Text variant="caption" style={{ color: hero.textSecondary }}>{chip}</Text>
                       </View>
                     ))}
                   </View>

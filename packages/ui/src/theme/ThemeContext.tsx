@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { AccessibilityInfo, Platform, useColorScheme, StyleSheet } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { createTheme } from './createTheme';
-import type { ColorScheme, GlassMode, ThemeContextValue, ThemeMode } from './types';
+import type { ColorScheme, DayPhaseName, GlassMode, ThemeContextValue, ThemeIdentity, ThemeMode } from './types';
 
 export interface ThemeProviderProps {
   mode: ThemeMode;
@@ -82,8 +82,13 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
 
   const glassMode = detectGlassMode(forceGlassMode, reduceTransparency);
 
+  // Identity keeps the four modes visually distinct, not just light/dark.
+  const identity: ThemeIdentity =
+    mode === 'auto' ? 'dawnDusk' : mode === 'system' ? 'system' : mode === 'light' ? 'dawnGlass' : 'cinematic';
+  const phase: DayPhaseName = hour >= 5 && hour < 9 ? 'dawn' : hour >= 9 && hour < 17 ? 'day' : hour >= 17 && hour < 21 ? 'dusk' : 'night';
+
   const value = useMemo<ThemeContextValue>(() => {
-    const theme = createTheme(resolved, { glassMode });
+    const theme = createTheme(resolved, { glassMode, identity, phase });
     return {
       ...theme,
       mode,
@@ -94,7 +99,7 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
       glassMode,
       fontScale: 1,
     };
-  }, [resolved, glassMode, mode, onModeChange, reduceMotion, reduceTransparency]);
+  }, [resolved, glassMode, identity, phase, mode, onModeChange, reduceMotion, reduceTransparency]);
 
   // Crossfade the root surface colour over 160ms on scheme change.
   // (Previously the whole app dimmed to 0.92 opacity — removed: content
@@ -102,11 +107,12 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
   const bgProgress = useSharedValue(1);
   const bgFrom = useRef(value.colors.background as string);
   const bgTo = useRef(value.colors.background as string);
-  const prevResolved = useRef(resolved);
+  const prevResolved = useRef(`${resolved}:${identity}:${phase}`);
 
   useEffect(() => {
-    if (prevResolved.current === resolved) return;
-    prevResolved.current = resolved;
+    const key = `${resolved}:${identity}:${phase}`;
+    if (prevResolved.current === key) return;
+    prevResolved.current = key;
     bgFrom.current = bgTo.current;
     bgTo.current = value.colors.background as string;
     if (reduceMotion) {
@@ -115,7 +121,7 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
     }
     bgProgress.value = 0;
     bgProgress.value = withTiming(1, { duration: 160 });
-  }, [bgProgress, reduceMotion, resolved, value.colors.background]);
+  }, [bgProgress, reduceMotion, resolved, identity, phase, value.colors.background]);
 
   const surfaceStyle = useAnimatedStyle(() => ({
     backgroundColor: interpolateColor(bgProgress.value, [0, 1], [bgFrom.current, bgTo.current]),

@@ -1,6 +1,6 @@
 import { Image, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { cinematic, NAVY_SCRIM_SOFT } from '../../lib/cinematic';
+import { cinematic } from '../../lib/cinematic';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import {
@@ -32,7 +32,7 @@ import { TiltCard } from '../../components/motion/TiltCard';
 import { cinematicForId } from '../../lib/cinematic';
 export default function HomeTab() {
   const router = useRouter();
-  const { motion, reduceMotion } = useTheme();
+  const { motion, reduceMotion, hero } = useTheme();
   // Mount-only cascade: banner 0, hero 1, tiles 2-4, rows/course capped at 5.
   const entering = (index: number) =>
     reduceMotion
@@ -136,10 +136,10 @@ export default function HomeTab() {
         ].map((item, i) => (
           <Animated.View key={item.route} entering={entering(2 + i)} style={{ flex: 1 }}>
             <PressableScale onPress={() => router.push(item.route as never)} scaleTo={0.97} haptic="light" accessibilityRole="button" accessibilityLabel={item.label}>
-              <View style={{ height: 96, borderRadius: 24, backgroundColor: '#0A0F1E', overflow: 'hidden', justifyContent: 'flex-end', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
+              <View style={{ height: 96, borderRadius: 24, backgroundColor: hero.surface, overflow: 'hidden', justifyContent: 'flex-end', borderWidth: 1, borderColor: hero.border }}>
                 <Image source={item.image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
-                <LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
-                <Text variant="headline" tone="immersive" align="center" style={{ paddingBottom: 16 }}>{item.label}</Text>
+                <LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+                <Text variant="headline" align="center" style={{ paddingBottom: 16, color: hero.text }}>{item.label}</Text>
               </View>
             </PressableScale>
           </Animated.View>
@@ -234,7 +234,7 @@ export default function HomeTab() {
             accessibilityLabel={course.title}
           >
             <GlassCard padding={0} radius="xl">
-              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} resizeMode="cover" /><LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
+              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} resizeMode="cover" /><LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
               <View style={{ padding: 16, gap: 8 }}>
                 <Text variant="headline">{course.title}</Text>
                 <Text variant="footnote" tone="secondary">

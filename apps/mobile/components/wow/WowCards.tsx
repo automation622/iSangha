@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Chip, GlassCard, PressableScale, PrimaryButton, ProgressBar, Text } from '@isangha/ui';
 import type { RoomMatch } from '@isangha/shared';
-import { cinematic, NAVY_SCRIM } from '../../lib/cinematic';
+import { cinematic } from '../../lib/cinematic';
 import type { Room } from '../../lib/seed';
 import { useTheme } from '../../lib/theme';
 import { explainMatch, LOCAL_CIRCLES, ritualForHour, type LocalCircle } from '../../lib/wow';
@@ -22,18 +22,18 @@ export function SoulSyncExplainCard({
   answers: Record<string, string>; room: Room; match?: RoomMatch | null; index?: number; onOpenRoom?: () => void;
 }) {
   const entering = useEntering(index);
-  const { colors } = useTheme();
+  const { colors, hero } = useTheme();
   const reasons = useMemo(() => explainMatch(answers, room, match), [answers, room, match]);
   return (
     <Animated.View entering={entering}>
       <GlassCard padding={0} radius="xl">
-        <View style={{ height: 132, backgroundColor: '#0F1E4B' }} accessible={false}>
+        <View style={{ height: 132, backgroundColor: hero.surface }} accessible={false}>
           <Image source={cinematic.roomCircle} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-          <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-            <Text variant="overline" style={{ color: '#F6D47A' }}>Soul Sync · why this match</Text>
-            <Text variant="title2" style={{ color: '#FFFFFF' }}>{room.title}</Text>
-            <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.86)' }}>
+            <Text variant="overline" style={{ color: hero.eyebrow }}>Soul Sync · why this match</Text>
+            <Text variant="title2" style={{ color: hero.text }}>{room.title}</Text>
+            <Text variant="footnote" style={{ color: hero.textSecondary }}>
               {match ? `May fit you` : 'Matched by journey'} · chosen for shared ground, never popularity
             </Text>
           </View>
@@ -70,7 +70,7 @@ const KIND_ICON: Record<LocalCircle['kind'], string> = {
 
 export function LocalCirclesMap({ index = 0, onSos }: { index?: number; onSos?: () => void }) {
   const entering = useEntering(index);
-  const { colors } = useTheme();
+  const { colors, hero } = useTheme();
   const [selected, setSelected] = useState<LocalCircle>(LOCAL_CIRCLES[0]!);
   return (
     <Animated.View entering={entering}>
@@ -82,7 +82,7 @@ export function LocalCirclesMap({ index = 0, onSos }: { index?: number; onSos?: 
         </View>
         <View
           accessible accessibilityLabel="Map-like view of nearby helpers, rooms and practitioners by minutes away"
-          style={{ height: 260, marginHorizontal: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0F1E4B' }}
+          style={{ height: 260, marginHorizontal: 16, borderRadius: 24, overflow: 'hidden', backgroundColor: hero.surface }}
         >
           <Image source={cinematic.community} resizeMode="cover" accessible={false} style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.55 }} />
           <LinearGradient colors={['rgba(15,30,75,0.25)', 'rgba(15,30,75,0.78)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -120,7 +120,7 @@ export function LocalCirclesMap({ index = 0, onSos }: { index?: number; onSos?: 
             );
           })}
           <View pointerEvents="none" style={{ position: 'absolute', left: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(15,30,75,0.72)' }}>
-            <Text variant="caption" style={{ color: '#FFFFFF' }}>You · centre · rings ≈ 5 / 10 / 15 min</Text>
+            <Text variant="caption" style={{ color: hero.text }}>You · centre · rings ≈ 5 / 10 / 15 min</Text>
           </View>
         </View>
         <View style={{ padding: 16, gap: 10 }}>
@@ -151,15 +151,16 @@ export function RitualCoachCard({
   const entering = useEntering(index);
   const ritual = ritualForHour(new Date().getHours());
   const [choice, setChoice] = useState<string | null>(null);
+  const { hero } = useTheme();
   return (
     <Animated.View entering={entering}>
       <GlassCard padding={0} radius="xl">
-        <View style={{ height: 118, backgroundColor: '#0F1E4B' }} accessible={false}>
+        <View style={{ height: 118, backgroundColor: hero.surface }} accessible={false}>
           <Image source={ritual.kind === 'morning' ? cinematic.yogaSunrise : cinematic.journalTea} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
-          <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+          <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-            <Text variant="overline" style={{ color: '#F6D47A' }}>{ritual.eyebrow} · AI coach</Text>
-            <Text variant="title2" style={{ color: '#FFFFFF' }}>{ritual.title}</Text>
+            <Text variant="overline" style={{ color: hero.eyebrow }}>{ritual.eyebrow} · AI coach</Text>
+            <Text variant="title2" style={{ color: hero.text }}>{ritual.title}</Text>
           </View>
         </View>
         <View style={{ padding: 16, gap: 10 }}>

@@ -25,7 +25,7 @@ import { postedAgo, postTypeBadge } from './feedMeta';
 import { PollBlock } from './PollBlock';
 import { RoomShareEmbed } from './RoomShareEmbed';
 import { PostOptionsSheet } from './PostOptionsSheet';
-import { cinematicForId, NAVY_SCRIM_SOFT } from '../../lib/cinematic';
+import { cinematicForId } from '../../lib/cinematic';
 import { BlurUpImage } from '../motion/BlurUpImage';
 import { CURRENT_USER_ID } from '../../lib/seed';
 
@@ -60,7 +60,7 @@ export function PostCard({
   const router = useRouter();
   const { reportPost, blockUser, deleteOwnPost } = useApp();
   const [voicePlaying, setVoicePlaying] = useState(false);
-  const { colors, motion, radius, reduceMotion } = useTheme();
+  const { colors, motion, radius, reduceMotion, hero } = useTheme();
   const heartScale = useSharedValue(1);
   const bookmarkY = useSharedValue(0);
   const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: heartScale.value }] }));
@@ -126,9 +126,9 @@ export function PostCard({
   const media = (
     <>
       {!hasOwnMedia && post.type !== 'poll' && post.type !== 'room-share' ? (
-        <View style={{ marginTop: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#0F1E4B' }} accessible={false}>
+        <View style={{ marginTop: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: hero.surface }} accessible={false}>
           <BlurUpImage source={cinematicForId(post.id, 'feed', index)} recyclingKey={`post:${post.id}:cover`} containerStyle={{ width: '100%', height: 176 }} />
-          <LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80 }} />
+          <LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80 }} />
         </View>
       ) : null}
       {post.type === 'image' && post.coverVariant ? (

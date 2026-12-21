@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { Chip, GlassCard, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
-import { cinematic, NAVY_SCRIM } from '../../lib/cinematic';
+import { cinematic } from '../../lib/cinematic';
 import {
   APP_LANGUAGES,
   CONSENT_GATE_COPY,
@@ -75,7 +75,7 @@ export function DonationPicker({
   onChoose?: (id: DonationChoiceId, amountCents: number) => void;
   index?: number;
 }) {
-  const { colors } = useTheme();
+  const { colors, hero } = useTheme();
   const [choice, setChoice] = useState<DonationChoiceId>('free');
   const [custom, setCustom] = useState('');
   const entering = useEntering(index);
@@ -208,17 +208,18 @@ export function LocalSosCard({
   index?: number;
 }) {
   const entering = useEntering(index);
+  const { hero } = useTheme();
   return (
     <Animated.View entering={entering}>
       <GlassCard padding={0} radius="xl">
         <View style={{ borderRadius: 24, overflow: 'hidden' }}>
           <Image source={cinematic.circleDusk} resizeMode="cover" style={{ width: '100%', height: 150 }} />
-          <LinearGradient colors={[...NAVY_SCRIM]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }} />
+          <LinearGradient colors={[...hero.scrim]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-            <Text variant="overline" style={{ color: '#F6D47A' }}>
+            <Text variant="overline" style={{ color: hero.eyebrow }}>
               Local community SOS
             </Text>
-            <Text variant="title2" style={{ color: '#FFFFFF' }}>
+            <Text variant="title2" style={{ color: hero.text }}>
               Help nearby, in minutes
             </Text>
           </View>

@@ -26,7 +26,7 @@ import { CURRENT_USER_ID, seedRoomHighlights } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
-import { cinematic, cinematicAt, cinematicForId, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { cinematic, cinematicAt, cinematicForId, PIXEL } from '../../lib/cinematic';
 import { SharedElementSource } from '../../components/motion/SharedElement';
 import { SwipeableRow } from '../../components/motion/SwipeableRow';
 import { roomToMatchable } from '../../lib/matching';
@@ -39,7 +39,7 @@ import { SoulSyncExplainCard } from '../../components/wow/WowCards';
 export default function RoomsHome() {
   const router = useRouter();
   const toast = useToast();
-  const { motion, reduceMotion } = useTheme();
+  const { motion, reduceMotion, hero } = useTheme();
   const entering = (index: number) =>
     reduceMotion
       ? undefined
@@ -164,12 +164,12 @@ export default function RoomsHome() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4, paddingRight: 4 }}>
         {seedRoomHighlights.map((highlight, index) => (
           <Animated.View key={highlight.id} entering={entering(index)} style={{ width: 248 }}>
-            <View style={{ height: 148, borderRadius: 24, overflow: 'hidden', backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', ...PIXEL.navyShadowSoft }}>
+            <View style={{ height: 148, borderRadius: 24, overflow: 'hidden', backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border, ...PIXEL.navyShadowSoft }}>
               <Image source={cinematicAt('rooms', index + 2)} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }} />
-              <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
-                <Text variant="overline" tone="immersiveTertiary">{highlight.topic}</Text>
-                <Text variant="callout" tone="immersive" numberOfLines={2}>{highlight.body}</Text>
+                <Text variant="overline" style={{ color: hero.eyebrow }}>{highlight.topic}</Text>
+                <Text variant="callout" style={{ color: hero.text }} numberOfLines={2}>{highlight.body}</Text>
               </View>
             </View>
           </Animated.View>

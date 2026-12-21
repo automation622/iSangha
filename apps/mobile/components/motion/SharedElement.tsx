@@ -25,7 +25,6 @@ import Animated, {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
-import { NAVY_SCRIM } from '../../lib/cinematic';
 import { easeEmphasized, easeEmphasizedAccelerate } from '../../lib/motion';
 
 export interface SharedPayload {
@@ -70,7 +69,7 @@ export const useSharedElement = () => useContext(SharedCtx);
  * release the busy lock — a cancelled morph can never wedge later taps.
  */
 export function SharedElementProvider({ children }: { children: ReactNode }) {
-  const { motion, reduceMotion } = useTheme();
+  const { motion, reduceMotion, hero } = useTheme();
   const { width: W, height: H } = useWindowDimensions();
   const [state, setState] = useState<{ rect: Rect; payload: SharedPayload } | null>(null);
   const progress = useSharedValue(0);
@@ -221,17 +220,17 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
           </Animated.View>
           <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
             <LinearGradient
-              colors={[...NAVY_SCRIM]}
+              colors={[...hero.scrim]}
               locations={[0, 0.55, 1]}
               style={StyleSheet.absoluteFill}
             />
           </Animated.View>
           <Animated.View style={[styles.caption, captionStyle]}>
-            <Text variant="title1" style={{ color: '#FFFFFF' }}>
+            <Text variant="title1" style={{ color: hero.text }}>
               {state.payload.title}
             </Text>
             {state.payload.subtitle ? (
-              <Text variant="callout" style={{ color: 'rgba(255,255,255,0.82)' }}>
+              <Text variant="callout" style={{ color: hero.textSecondary }}>
                 {state.payload.subtitle}
               </Text>
             ) : null}

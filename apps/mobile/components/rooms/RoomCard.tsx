@@ -16,7 +16,7 @@ import {
 } from '@isangha/ui';
 import type { Room } from '../../lib/seed';
 import { useTheme } from '../../lib/theme';
-import { cinematicAt, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { cinematicAt, PIXEL } from '../../lib/cinematic';
 import { BlurUpImage } from '../motion/BlurUpImage';
 import {
   categoryCoverVariant,
@@ -62,7 +62,7 @@ export function RoomCard({
   matchPercent,
   matchWhy,
 }: RoomCardProps) {
-  const { colors, categoryCover, radius } = useTheme();
+  const { colors, categoryCover, radius, hero } = useTheme();
   const cover = room.coverVariant ?? categoryCoverVariant(room.category, categoryCover);
 
   if (variant === 'row') {
@@ -167,16 +167,16 @@ export function RoomCard({
       onPress={onPress}
       accessibilityLabel={a11y}
     >
-      <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 16, height: 176, backgroundColor: '#0F1E4B' }} accessible={false}>
+      <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 16, height: 176, backgroundColor: hero.surface }} accessible={false}>
         <BlurUpImage source={cinematicAt('rooms', index)} recyclingKey={`room:${room.id}:live`} containerStyle={{ width: '100%', height: '100%' }} />
-        <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ position: 'absolute', left: 16, bottom: 12, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {Array.from({ length: cap }).map((_, i) => (
-              <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i < taken ? '#7EE2B8' : 'rgba(255,255,255,0.35)' }} />
+              <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i < taken ? '#2E9E6B' : hero.chipBorder }} />
             ))}
           </View>
-          <Text variant="caption" tone="immersiveSecondary">{taken} of {cap} seats</Text>
+          <Text variant="caption" style={{ color: hero.textSecondary }}>{taken} of {cap} seats</Text>
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>

@@ -80,7 +80,7 @@ export function BlurUpImage({
   recyclingKey,
   priority = 'normal',
 }: BlurUpImageProps) {
-  const { reduceMotion } = useTheme();
+  const { reduceMotion, hero } = useTheme();
   const [loaded, setLoaded] = useState(false);
   const progress = useSharedValue(reduceMotion ? 1 : 0);
   const key = recyclingKey ?? defaultRecyclingKey(source);
@@ -98,7 +98,7 @@ export function BlurUpImage({
   }));
 
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: '#0F1E4B' }, containerStyle]}>
+    <View style={[{ overflow: 'hidden', backgroundColor: hero.surface }, containerStyle]}>
       <Animated.View style={[StyleSheet.absoluteFill, anim]}>
         <ExpoImage
           source={source as never}

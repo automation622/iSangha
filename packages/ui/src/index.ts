@@ -8,6 +8,9 @@ export { toneColors } from './theme/tone';
 export type {
   ColorScheme,
   ThemeMode,
+  ThemeIdentity,
+  DayPhaseName,
+  HeroTokens,
   GlassMode,
   TypeVariant,
   TextTone,

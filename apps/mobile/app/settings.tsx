@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import Animated, {
   Easing,
@@ -175,27 +176,30 @@ function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
 
 function ThemePreviewCards({ mode, resolved, onChange }: { mode: ThemeMode; resolved: string; onChange: (m: ThemeMode) => void }) {
   const { colors, radius } = useTheme();
-  const previews: { value: ThemeMode; label: string; bg: string; card: string; ink: string; sub: string }[] = [
-    { value: 'auto', label: 'Dawn/Dusk', bg: resolved === 'dark' ? (colors.navyDeep as string) : '#F3F1EA', card: resolved === 'dark' ? (colors.navy as string) : '#FFFDF8', ink: resolved === 'dark' ? '#FFFFFF' : '#121A2C', sub: colors.goldText as string },
-    { value: 'system', label: 'System', bg: colors.bg as string, card: colors.bgElevated as string, ink: colors.text as string, sub: colors.textSecondary as string },
-    { value: 'light', label: 'Dawn Glass', bg: '#F3F1EA', card: '#FFFDF8', ink: '#121A2C', sub: '#7A4F00' },
-    { value: 'dark', label: 'Cinematic', bg: colors.navyDeep as string, card: colors.navy as string, ink: '#FFFFFF', sub: '#F2D492' },
+  // Each preview shows its real identity: phase gradient, neutral
+  // split, warm ivory/amber, deep navy/gold — never the current theme.
+  const previews: { value: ThemeMode; label: string; gradient: [string, string, string]; card: string; ink: string; sub: string }[] = [
+    { value: 'auto', label: 'Dawn/Dusk', gradient: ['#F7C98B', '#E88CA0', '#1B1430'], card: 'rgba(255,246,238,0.92)', ink: '#FFFFFF', sub: '#F7C98B' },
+    { value: 'system', label: 'System', gradient: ['#F2F2F7', '#AEAEB2', '#1C1C1E'], card: '#FFFFFF', ink: '#FFFFFF', sub: '#D1D1D6' },
+    { value: 'light', label: 'Dawn Glass', gradient: ['#FBF3E2', '#F6EFE1', '#EAD9A8'], card: '#FFF9EC', ink: '#2B2118', sub: '#9A6206' },
+    { value: 'dark', label: 'Cinematic', gradient: ['#0A1430', '#050914', '#04070F'], card: '#132040', ink: '#FFFFFF', sub: '#F2D492' },
   ];
   return (
-    <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+    <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
       {previews.map((p) => {
         const active = mode === p.value;
         return (
-          <PressableScale key={p.value} onPress={() => onChange(p.value)} haptic="selection" scaleTo={0.97} accessibilityRole="radio" accessibilityState={{ selected: active }} accessibilityLabel={`${p.label} theme preview`} style={{ flex: 1 }}>
-            <View style={{ borderRadius: radius.lg, padding: 6, backgroundColor: p.bg, borderWidth: active ? 2 : 1, borderColor: active ? (colors.donationSolid as string) : (colors.separator as string), minHeight: 104 }}>
+          <PressableScale key={p.value} onPress={() => onChange(p.value)} haptic="selection" scaleTo={0.97} accessibilityRole="radio" accessibilityState={{ selected: active }} accessibilityLabel={`${p.label} theme preview`} style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ borderRadius: radius.lg, paddingVertical: 6, paddingHorizontal: 2, overflow: 'hidden', borderWidth: active ? 2 : 1, borderColor: active ? (colors.donationSolid as string) : (colors.separator as string), minHeight: 104 }}>
+              <LinearGradient colors={p.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ height: 34, borderRadius: 10, backgroundColor: p.card, padding: 6, justifyContent: 'center' }}>
-                <View style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: p.ink }} />
+                <View style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: p.value === 'light' ? '#2B2118' : p.value === 'dark' ? '#FFFFFF' : '#33202A' }} />
                 <View style={{ width: '45%', height: 5, borderRadius: 3, backgroundColor: p.sub, marginTop: 5 }} />
               </View>
               <View style={{ height: 22, borderRadius: 8, backgroundColor: p.card, marginTop: 6, padding: 5 }}>
                 <View style={{ width: '55%', height: 5, borderRadius: 3, backgroundColor: p.sub }} />
               </View>
-              <Text variant="caption" align="center" style={{ marginTop: 7, color: p.ink, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
+              <Text variant="caption" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 7, color: p.ink, fontSize: 11, letterSpacing: 0, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
             </View>
           </PressableScale>
         );
@@ -219,7 +223,7 @@ export default function Settings() {
   const { show: showToast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
-  const { locale: language, setLocale: setLanguage, t } = useI18n();
+  const { locale: language, setLocale: setLanguage } = useI18n();
   const [feel, setFeel] = useState(getFeedbackPrefs());
   useEffect(() => { void loadFeedbackPrefs().then(setFeel); }, []);
 
@@ -252,7 +256,7 @@ export default function Settings() {
           <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={() => router.back()} size={40} variant="glass" />
         }
       >
-          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title={t('settings.title')} subtitle="Make iSangha feel like yours — appearance, language, safety and support" height={224} />
+          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title="Make it yours" subtitle="Appearance, language, safety and support — calm controls, in your hands" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
           <SharedAxisEntrance index={0}>
           <ListGroup title="Appearance">

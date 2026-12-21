@@ -3,7 +3,7 @@ import { Image, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { cinematic, cinematicAt, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { cinematic, cinematicAt, PIXEL } from '../../lib/cinematic';
 import {
   GhostButton,
   GlassCard,
@@ -43,7 +43,7 @@ const TYPING_MS = 140 * 3;
 export default function CoachTab() {
   const router = useRouter();
   const toast = useToast();
-  const { colors, radius } = useTheme();
+  const { colors, radius, hero } = useTheme();
   const { hydrated, moodCheckIns, coachMessages, logMood, sendCoachMessage, displayName, practiceStreak, completedPracticeDays, completedLessons, karmaBalance } = useApp();
 
   const [draft, setDraft] = useState('');
@@ -268,11 +268,11 @@ export default function CoachTab() {
 
         {daily ? (
           <GlassCard padding={0} radius="xl">
-            <View style={{ height: 104, backgroundColor: '#0F1E4B' }} accessible={false}>
+            <View style={{ height: 104, backgroundColor: hero.surface }} accessible={false}>
               <Image source={cinematicAt('breathing', 1)} resizeMode="cover" style={{ width:'100%', height:'100%' }} />
-              <LinearGradient colors={[...NAVY_SCRIM]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
+              <LinearGradient colors={[...hero.scrim]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
               <View style={{position:'absolute',left:16,bottom:12,right:16}}>
-                <Text variant="overline" tone="immersiveTertiary">A practice for today, if you would like · AI coach</Text>
+                <Text variant="overline" style={{ color: hero.eyebrow }}>A practice for today, if you would like · AI coach</Text>
               </View>
             </View>
             <View style={{ padding: 16 }}>
@@ -287,7 +287,7 @@ export default function CoachTab() {
         {insight ? (
           <GlassCard>
             <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
-              <View style={{width:56,height:56,borderRadius:16,overflow:'hidden',backgroundColor:'#0F1E4B'}} accessible={false}>
+              <View style={{width:56,height:56,borderRadius:16,overflow:'hidden',backgroundColor:hero.surface}} accessible={false}>
                 <Image source={cinematic.journalTea} resizeMode="cover" style={{width:'100%',height:'100%'}} />
               </View>
               <Text variant="overline" tone="accent">Reflection</Text>
