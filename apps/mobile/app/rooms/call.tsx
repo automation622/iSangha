@@ -16,6 +16,7 @@ import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useToast } from '../../components/shell/Toast';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { formatElapsed } from '../../lib/format';
+import { feedback } from '../../lib/feedback';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import {
@@ -142,11 +143,13 @@ export default function LiveCallScreen() {
         if (event.type === 'moderation') {
           fireDemoWarning(event.level, CURRENT_USER_ID);
           if (event.level >= 3) {
+            feedback('warning');
             toast.show({ title: 'Removed after 3 warnings', tone: 'warning' });
           }
         }
       });
       await session.join();
+      if (!cancelled) feedback('joinRoom');
     })();
     return () => {
       cancelled = true;
@@ -244,7 +247,7 @@ export default function LiveCallScreen() {
     void sessionRef.current?.leave();
     sessionRef.current = null;
     endCall();
-    haptic('medium');
+    feedback('leaveRoom');
     router.replace('/karma/feedback');
   };
 

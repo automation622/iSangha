@@ -35,6 +35,7 @@ import { CURRENT_USER_ID } from '../../lib/seed';
 import { useApp } from '../../lib/AppContext';
 import { firstName } from '../../lib/format';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { defaultFeatureFlags } from '../../lib/featureFlags';
 
 
@@ -195,9 +196,11 @@ export default function KarmaFeedback() {
       concernNote: quick === 'concern' && concernNote.trim() ? concernNote.trim() : undefined,
     });
     if (!res.ok) {
+      feedback('warning');
       setError(res.error === 'same_rating_blocked' ? 'same' : 'other');
       return;
     }
+    feedback('success');
     if (index < subjects.length - 1) {
       setIndex(index + 1);
       resetSubjectLocal();

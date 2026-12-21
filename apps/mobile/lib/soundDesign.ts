@@ -4,11 +4,16 @@
  * expo-audio dev build ships real samples — honest, never fake.
  * Pair with lib/haptics patterns of the same name.
  */
-export type SoundMoment = 'tap' | 'bloom' | 'success' | 'celebrate' | 'breathIn' | 'breathOut' | 'joinRoom' | 'warning';
+export type SoundMoment =
+  | 'tap' | 'select' | 'toggleOn' | 'toggleOff' | 'bloom' | 'success' | 'celebrate'
+  | 'breathIn' | 'breathOut' | 'joinRoom' | 'leaveRoom' | 'warning' | 'error'
+  | 'heartbeat' | 'send' | 'appreciate' | 'save' | 'donate' | 'sos';
 let enabled = true;
 let volume = 0.5;
 export const setSoundEnabled = (v: boolean) => { enabled = v; };
+export const soundEnabled = () => enabled;
 export const setSoundVolume = (v: number) => { volume = Math.min(1, Math.max(0, v)); };
+export const soundVolume = () => volume;
 
 /** [frequency Hz, start offset s, length s] — pentatonic, calm. */
 const TONES: Record<SoundMoment, [number, number, number][]> = {
@@ -20,6 +25,18 @@ const TONES: Record<SoundMoment, [number, number, number][]> = {
   breathOut: [[196, 0, 1.8]],
   joinRoom: [[440, 0, 0.4], [659.25, 0.16, 0.6]],
   warning: [[220, 0, 0.25], [220, 0.32, 0.25]],
+  select: [[880, 0, 0.06]],
+  toggleOn: [[523.25, 0, 0.12], [783.99, 0.07, 0.16]],
+  toggleOff: [[783.99, 0, 0.12], [523.25, 0.07, 0.16]],
+  leaveRoom: [[659.25, 0, 0.35], [440, 0.14, 0.5]],
+  error: [[196, 0, 0.3], [164.81, 0.16, 0.4]],
+  // Low double-thump, felt more than heard — SOS / heartbeat.
+  heartbeat: [[98, 0, 0.22], [98, 0.18, 0.18], [98, 0.72, 0.22], [98, 0.9, 0.18]],
+  sos: [[98, 0, 0.22], [98, 0.18, 0.18], [98, 0.72, 0.22], [98, 0.9, 0.18]],
+  send: [[659.25, 0, 0.1], [880, 0.06, 0.14]],
+  appreciate: [[659.25, 0, 0.25], [987.77, 0.1, 0.35]],
+  save: [[587.33, 0, 0.14], [880, 0.08, 0.2]],
+  donate: [[392, 0, 0.45], [523.25, 0.12, 0.5], [659.25, 0.26, 0.65], [1046.5, 0.44, 0.8]],
 };
 
 let ctx: any = null;

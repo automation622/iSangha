@@ -27,9 +27,11 @@ import { CelebrationHost } from '../components/shell/CelebrationHost';
 import { GlobalWebStyles } from '../lib/web/globalStyles';
 import { bootstrapBackground } from '../lib/bootstrapBg';
 import { initTelemetry } from '../lib/telemetry';
+import { loadFeedbackPrefs } from '../lib/feedback';
 import { I18nProvider } from '../lib/i18n';
 SplashScreen.preventAutoHideAsync();
 initTelemetry();
+void loadFeedbackPrefs();
 
 /** iPhone-like insets so web / Playwright toasts clear the status bar. */
 const WEB_SAFE_AREA = {

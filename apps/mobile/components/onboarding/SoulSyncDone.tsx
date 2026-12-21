@@ -1,8 +1,9 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { GlowOrb, GhostButton, PrimaryButton, Text, haptic } from '@isangha/ui';
+import { GlowOrb, GhostButton, PrimaryButton, Text } from '@isangha/ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { firstName } from '../../lib/format';
 import { Screen } from '../Screen';
 
@@ -37,7 +38,7 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
             size="lg"
             fullWidth
             onPress={() => {
-              haptic('success');
+              feedback('bloom');
               router.replace('/(tabs)/rooms');
             }}
           />

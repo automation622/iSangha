@@ -3,12 +3,13 @@ import { Image, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { Chip, GlassCard, PrimaryButton, Text, haptic } from '@isangha/ui';
+import { Chip, GlassCard, PrimaryButton, Text } from '@isangha/ui';
 import { Screen } from '../components/Screen';
 import { LogoMark } from '../components/brand/LogoMark';
 import { StaggeredFadeIn } from '../components/motion/StaggeredFadeIn';
 import { cinematic, NAVY_SCRIM } from '../lib/cinematic';
 import { useTheme } from '../lib/theme';
+import { feedback } from '../lib/feedback';
 
 const PATTERNS = [
   { id: '446', label: '4 · 4 · 6 calm', inhale: 4, hold: 4, exhale: 6 },
@@ -53,7 +54,8 @@ export default function Breathing() {
           setTimeout(() => {
             setPhase(step.phase);
             setRound(r + 1);
-            haptic('selection');
+            if (step.phase === 'inhale') feedback('breathIn');
+            else if (step.phase === 'exhale') feedback('breathOut');
             scale.value = reduceMotion ? 1 : withSpring(step.to, motion.spring.gentle);
           }, delay),
         );
@@ -63,7 +65,7 @@ export default function Breathing() {
     timers.current.push(
       setTimeout(() => {
         setPhase('done');
-        haptic('success');
+        feedback('celebrate');
         scale.value = withSpring(1, motion.spring.gentle);
       }, at * 1000),
     );

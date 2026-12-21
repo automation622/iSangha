@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text, haptic } from '@isangha/ui';
+import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
 import { SosButton } from '../../components/SosButton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { BreathingOrb } from '../../components/motion/BreathingOrb';
 import { CountdownRing } from '../../components/motion/ProgressRing';
 import type { BreathPhase } from '@isangha/ui';
@@ -47,7 +48,8 @@ export default function PracticeSession() {
     onBreathPhase: (nextPhase, secondsLeftInPhase) => {
       setBreathPhase(nextPhase);
       setBreathSecondsLeft(secondsLeftInPhase);
-      haptic('selection');
+      if (nextPhase === 'inhale') feedback('breathIn');
+      else if (nextPhase === 'exhale') feedback('breathOut');
     },
     onBreathSecond: (secs) => setBreathSecondsLeft(secs),
     onComplete: () => setPhase('complete'),
@@ -65,7 +67,7 @@ export default function PracticeSession() {
     if (phase !== 'complete' || completedRef.current || !dayId || !programId) return;
     completedRef.current = true;
     completePracticeDay(String(dayId), String(programId));
-    haptic('success');
+    feedback('celebrate');
   }, [completePracticeDay, dayId, phase, programId]);
 
   const finishNow = useCallback(() => setPhase('complete'), []);

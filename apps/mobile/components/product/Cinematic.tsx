@@ -75,7 +75,7 @@ export function CinematicHero({
           }}
         >
           <ParallaxImage height={height}>
-            <BlurUpImage source={image} containerStyle={{ width: '100%', height: '100%' }} />
+            <BlurUpImage source={image} priority="high" containerStyle={{ width: '100%', height: '100%' }} />
           </ParallaxImage>
           {aurora ? <SkiaAurora variant={aurora} /> : null}
           <LinearGradient
@@ -149,7 +149,7 @@ export function CinematicRow({
         <GlassCard padding={0} radius="xl">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>
             <View style={{ width: PIXEL.rowThumb, height: PIXEL.rowThumb, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' }}>
-              <BlurUpImage source={image} containerStyle={{ width: '100%', height: '100%' }} />
+              <BlurUpImage source={image} recyclingKey={`row:${title}`} containerStyle={{ width: '100%', height: '100%' }} />
               <LinearGradient colors={['transparent', 'rgba(10,15,30,0.35)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             </View>
             <View style={{ flex: 1, gap: 4 }}>

@@ -12,7 +12,6 @@ import {
   ListRow,
   PrimaryButton,
   Text,
-  haptic,
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { Illustration } from '../../components/ui/Illustration';
@@ -20,6 +19,7 @@ import { VerificationSteps } from '../../components/account/VerificationSteps';
 import { useApp } from '../../lib/AppContext';
 import { useToast } from '../../components/shell/Toast';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 
 export default function VerifyIdentityScreen() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function VerifyIdentityScreen() {
   useEffect(() => {
     if (verificationStatus === 'verified' && !hailedVerified.current) {
       hailedVerified.current = true;
-      haptic('success');
+      feedback('success');
     }
   }, [verificationStatus]);
 

@@ -5,7 +5,7 @@ import Animated, {
   withSequence,
   withSpring,
 } from 'react-native-reanimated';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,12 +19,14 @@ import {
 } from '@isangha/ui';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import type { FeedPost } from '../../lib/seed';
 import { postedAgo, postTypeBadge } from './feedMeta';
 import { PollBlock } from './PollBlock';
 import { RoomShareEmbed } from './RoomShareEmbed';
 import { PostOptionsSheet } from './PostOptionsSheet';
 import { cinematicForId, NAVY_SCRIM_SOFT } from '../../lib/cinematic';
+import { BlurUpImage } from '../motion/BlurUpImage';
 import { CURRENT_USER_ID } from '../../lib/seed';
 
 export interface PostCardProps {
@@ -73,6 +75,7 @@ export function PostCard({
         withSpring(1, motion.spring.bouncy),
       );
     }
+    if (!liked) feedback('appreciate');
     onLike();
   };
 
@@ -83,6 +86,7 @@ export function PostCard({
         withSpring(0, motion.spring.bouncy),
       );
     }
+    if (!saved) feedback('save');
     onSave();
   };
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -123,13 +127,13 @@ export function PostCard({
     <>
       {!hasOwnMedia && post.type !== 'poll' && post.type !== 'room-share' ? (
         <View style={{ marginTop: 16, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#0F1E4B' }} accessible={false}>
-          <Image source={cinematicForId(post.id, 'feed', index)} resizeMode="cover" style={{ width: '100%', height: 176 }} />
+          <BlurUpImage source={cinematicForId(post.id, 'feed', index)} recyclingKey={`post:${post.id}:cover`} containerStyle={{ width: '100%', height: 176 }} />
           <LinearGradient colors={[...NAVY_SCRIM_SOFT]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 80 }} />
         </View>
       ) : null}
       {post.type === 'image' && post.coverVariant ? (
         <View style={{ marginTop: 16 }} accessible accessibilityLabel={post.mediaAlt}>
-          <Image source={post.photoUri && !post.photoUri.startsWith('seam://') ? { uri: post.photoUri } : cinematicForId(post.id, 'feed', index)} resizeMode="cover" style={{ width: '100%', height: 184, borderRadius: radius.lg }} />
+          <BlurUpImage source={post.photoUri && !post.photoUri.startsWith('seam://') ? { uri: post.photoUri } : cinematicForId(post.id, 'feed', index)} recyclingKey={`post:${post.id}:photo`} accessible accessibilityLabel={post.mediaAlt} containerStyle={{ width: '100%', height: 184, borderRadius: radius.lg }} />
         </View>
       ) : null}
       {post.voiceDurationSec ? (
@@ -143,7 +147,7 @@ export function PostCard({
       ) : null}
       {post.type === 'video' && post.coverVariant ? (
         <View style={{ marginTop: 16, position: 'relative' }}>
-          <Image source={cinematicForId(post.id, 'feed', index)} resizeMode="cover" style={{ width: '100%', height: 184, borderRadius: radius.lg }} />
+          <BlurUpImage source={cinematicForId(post.id, 'feed', index)} recyclingKey={`post:${post.id}:video`} containerStyle={{ width: '100%', height: 184, borderRadius: radius.lg }} />
           {variant === 'list' ? (
             <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
               <IconButton

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Divider, GhostButton, PrimaryButton, Text, TextField, haptic } from '@isangha/ui';
+import { Divider, GhostButton, PrimaryButton, Text, TextField } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { SocialButtons } from '../../components/onboarding/SocialButtons';
@@ -10,6 +10,7 @@ import { LogoMark } from '../../components/brand/LogoMark';
 import { LegalFooterText } from '../../components/onboarding/LegalFooterText';
 import { useApp } from '../../lib/AppContext';
 import { cinematic } from '../../lib/cinematic';
+import { feedback } from '../../lib/feedback';
 
 const AUTH_MS = 480;
 const SUCCESS_HOLD_MS = 420;
@@ -42,7 +43,7 @@ export default function LoginScreen() {
     if (!isValidContact(contact)) {
       setTouched(true);
       setShakeKey((k) => k + 1);
-      haptic('warning');
+      feedback('warning');
       return;
     }
     setLoading(true);
@@ -50,7 +51,7 @@ export default function LoginScreen() {
       setTimeout(() => {
         setLoading(false);
         setSuccess(true);
-        haptic('success');
+        feedback('success');
         timers.current.push(
           setTimeout(() => {
             router.push({

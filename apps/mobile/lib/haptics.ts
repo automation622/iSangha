@@ -20,7 +20,8 @@ const { Success, Error } = Haptics.NotificationFeedbackType;
 
 export type HapticPattern =
   | 'tap' | 'select' | 'toggleOn' | 'toggleOff' | 'bloom' | 'success'
-  | 'celebrate' | 'warning' | 'error' | 'heartbeat' | 'breathIn' | 'breathOut' | 'joinRoom' | 'leaveRoom';
+  | 'celebrate' | 'warning' | 'error' | 'heartbeat' | 'breathIn' | 'breathOut' | 'joinRoom' | 'leaveRoom'
+  | 'send' | 'appreciate' | 'save' | 'donate' | 'sos';
 
 const PATTERNS: Record<HapticPattern, Step[]> = {
   tap: [{ at: 0, run: impact(Light) }],
@@ -41,6 +42,12 @@ const PATTERNS: Record<HapticPattern, Step[]> = {
   breathOut: [{ at: 0, run: impact(Light) }],
   joinRoom: [{ at: 0, run: impact(Soft) }, { at: 120, run: notify(Success) }],
   leaveRoom: [{ at: 0, run: impact(Light) }, { at: 120, run: impact(Soft) }],
+  send: [{ at: 0, run: impact(Light) }],
+  // Warm double-tap: gratitude, not a like-button buzz.
+  appreciate: [{ at: 0, run: impact(Soft) }, { at: 90, run: impact(Light) }],
+  save: [{ at: 0, run: select }],
+  donate: [{ at: 0, run: impact(Soft) }, { at: 110, run: impact(Light) }, { at: 260, run: notify(Success) }],
+  sos: [{ at: 0, run: impact(Heavy) }, { at: 160, run: impact(Medium) }, { at: 700, run: impact(Heavy) }, { at: 860, run: impact(Medium) }],
 };
 
 let timers: ReturnType<typeof setTimeout>[] = [];

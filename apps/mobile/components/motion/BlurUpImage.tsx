@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  Image,
   StyleSheet,
   View,
-  type ImageProps,
   type ImageSourcePropType,
+  type ImageStyle,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import Animated, {
+  cancelAnimation,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -16,23 +17,56 @@ import Animated, {
 import { spring } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
 
-const AnimatedImage = Animated.createAnimatedComponent(Image);
+/**
+ * Solid deep-navy (#0F1E4B) 1x1 blurhash. Every cinematic surface sits
+ * on navy, so the placeholder is the same colour as the card behind it:
+ * remote media fades up out of navy instead of flashing white/grey.
+ * Pass a real per-image `blurhash` (computed at upload time) when the
+ * backend supplies one — that is the full blur-up.
+ */
+export const NAVY_BLURHASH = '001y-O';
+
+export interface BlurUpImageProps {
+  source: ImageSourcePropType;
+  style?: StyleProp<ImageStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
+  resizeMode?: 'cover' | 'contain' | 'fill' | 'center' | 'repeat' | 'stretch';
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  onLoad?: () => void;
+  /** Per-image blurhash from the server; defaults to solid navy. */
+  blurhash?: string;
+  /**
+   * Identity of the image inside a recycled FlashList cell. Changing it
+   * resets the view to the placeholder instead of flashing the previous
+   * row's image. Defaults to the source URI / asset id.
+   */
+  recyclingKey?: string;
+  priority?: 'low' | 'normal' | 'high';
+}
+
+function defaultRecyclingKey(source: ImageSourcePropType): string | undefined {
+  if (typeof source === 'number') return `asset:${source}`;
+  if (source && typeof source === 'object' && !Array.isArray(source) && 'uri' in source) {
+    return source.uri;
+  }
+  return undefined;
+}
 
 /**
- * BlurUpImage — blur-up seam for cinematic imagery.
+ * BlurUpImage — expo-image blur-up for cinematic imagery.
  *
- * Today: a navy placeholder with a blurred, slightly scaled copy of the
- * image that springs to sharp (blurRadius 18 -> 0, scale 1.06 -> 1,
- * opacity 0 -> 1 on the float spring) when the real image loads. Local
- * bundled assets resolve near-instantly, so this mostly reads as a soft
- * settle; remote practitioner/feed media gets the full blur-up.
+ * expo-image (SDWebImage on iOS, Glide on Android) gives memory+disk
+ * caching, blurhash placeholders, cross-dissolve transitions that skip
+ * on cache hit, decode downscaling to the view size, and recyclingKey
+ * support for FlashList cells. On top of that we keep the iSangha
+ * settle: the image springs scale 1.06 -> 1 on the float spring as it
+ * arrives, so heroes and cards feel like they exhale into place.
  *
- * Seam: when expo-image lands in the dev build, swap the inner Image for
- * expo-image with `placeholder` (blurhash) + `transition` and keep this
- * API — call sites do not change. Until then no new dependency is added
- * and Expo Go keeps working.
- *
- * Under Reduce Motion the image appears sharp with no scale/blur travel.
+ * Bundled assets resolve near-instantly (transition skips, settle is a
+ * soft breath); remote practitioner/feed media gets the full blur-up.
+ * Under Reduce Motion the image appears sharp with no scale travel
+ * and no cross-dissolve.
  */
 export function BlurUpImage({
   source,
@@ -42,45 +76,74 @@ export function BlurUpImage({
   accessible = false,
   accessibilityLabel,
   onLoad,
-  ...rest
-}: {
-  source: ImageSourcePropType;
-  style?: ImageProps['style'];
-  containerStyle?: StyleProp<ViewStyle>;
-  resizeMode?: ImageProps['resizeMode'];
-  accessible?: boolean;
-  accessibilityLabel?: string;
-  onLoad?: ImageProps['onLoad'];
-} & Omit<ImageProps, 'source' | 'style' | 'resizeMode' | 'accessible' | 'accessibilityLabel' | 'onLoad'>) {
+  blurhash = NAVY_BLURHASH,
+  recyclingKey,
+  priority = 'normal',
+}: BlurUpImageProps) {
   const { reduceMotion } = useTheme();
   const [loaded, setLoaded] = useState(false);
   const progress = useSharedValue(reduceMotion ? 1 : 0);
+  const key = recyclingKey ?? defaultRecyclingKey(source);
+
+  // Recycled cell showing a new image: replay the settle for it.
+  useEffect(() => {
+    setLoaded(false);
+    progress.value = reduceMotion ? 1 : 0;
+    return () => cancelAnimation(progress);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   const anim = useAnimatedStyle(() => ({
-    opacity: progress.value,
     transform: [{ scale: 1.06 - progress.value * 0.06 }],
   }));
 
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: '#0F1E4B' }, containerStyle]}>
-      <AnimatedImage
-        {...rest}
-        source={source}
-        resizeMode={resizeMode}
-        resizeMethod="resize"
-        fadeDuration={0}
-        blurRadius={loaded || reduceMotion ? 0 : 18}
-        accessible={accessible}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityIgnoresInvertColors
-        onLoad={(e) => {
-          setLoaded(true);
-          if (!reduceMotion) progress.value = withSpring(1, spring.float);
-          else progress.value = 1;
-          onLoad?.(e);
-        }}
-        style={[StyleSheet.absoluteFill, style, anim]}
-      />
+      <Animated.View style={[StyleSheet.absoluteFill, anim]}>
+        <ExpoImage
+          source={source as never}
+          placeholder={{ blurhash }}
+          placeholderContentFit="cover"
+          contentFit={resizeMode === 'stretch' ? 'fill' : resizeMode === 'repeat' ? 'cover' : resizeMode === 'center' ? 'none' : resizeMode}
+          transition={
+            reduceMotion
+              ? null
+              : { duration: 320, timing: 'ease-out', skipOnCacheHit: 'all' }
+          }
+          cachePolicy="memory-disk"
+          priority={priority}
+          recyclingKey={key}
+          accessible={accessible}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityIgnoresInvertColors
+          onLoad={() => {
+            setLoaded(true);
+            progress.value = reduceMotion ? 1 : withSpring(1, spring.float);
+            onLoad?.();
+          }}
+          style={[StyleSheet.absoluteFill, style]}
+        />
+      </Animated.View>
+      {/* Navy veil until first load so a slow remote image never shows
+          a half-decoded frame over the placeholder. */}
+      {!loaded && !reduceMotion ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15,30,75,0.18)' }]} />
+      ) : null}
     </View>
   );
+}
+
+/**
+ * Prefetch remote image URLs into the memory+disk cache (e.g. the next
+ * screen's practitioner photos). Bundled assets are skipped — they are
+ * already on device and expo-image prefetch rejects catalog images.
+ */
+export async function prefetchImages(urls: readonly (string | null | undefined)[]): Promise<boolean> {
+  const remote = urls.filter((u): u is string => !!u && /^https?:\/\//.test(u));
+  if (remote.length === 0) return true;
+  try {
+    return await ExpoImage.prefetch(remote, 'memory-disk');
+  } catch {
+    return false;
+  }
 }

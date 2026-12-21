@@ -10,7 +10,6 @@ import {
   SegmentedControl,
   SegmentedProgress,
   Text,
-  haptic,
 } from '@isangha/ui';
 import {
   soulSyncQuestionConfig,
@@ -19,6 +18,7 @@ import {
   serializeSoulSyncAnswer,
 } from '../../lib/soulSyncOptions';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
 import { SoulSyncOptionCard } from './SoulSyncOptionCard';
@@ -62,7 +62,7 @@ export function SoulSyncQuestion({
 
   useEffect(() => {
     if (answeredCount >= 3 && prevAnswered.current < 3) {
-      haptic('success');
+      feedback('success');
     }
     prevAnswered.current = answeredCount;
   }, [answeredCount]);

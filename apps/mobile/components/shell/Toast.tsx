@@ -4,9 +4,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { IconButton } from '@isangha/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { GlassSurface, GhostButton, Text, haptic, toneColors, type IconName } from '@isangha/ui';
+import { GlassSurface, GhostButton, Text, toneColors, type IconName } from '@isangha/ui';
 import type { Tone } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 
 /** Clear nav chrome + large title + subtitle so toasts sit under the header. */
 function toastTop(insetsTop: number, navBarHeight: number): number {
@@ -49,8 +50,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       setRendered(o);
       progress.value = 0;
       progress.value = reduceMotion ? 1 : withSpring(1, motion.spring.snappy);
-      if (o.tone === 'success') haptic('success');
-      if (o.tone === 'warning') haptic('warning');
+      if (o.tone === 'success') feedback('success');
+      if (o.tone === 'warning') feedback('warning');
+      if (o.tone === 'danger') feedback('error');
+      if (o.tone === 'karma') feedback('bloom');
       void AccessibilityInfo.announceForAccessibility(o.title);
       timer.current = setTimeout(hide, o.duration ?? 2000);
     },

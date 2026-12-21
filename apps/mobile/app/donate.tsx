@@ -9,6 +9,7 @@ import { marketplaceApi } from '../lib/marketplaceApi';
 import { loadLocalList, saveLocal } from '../lib/localStore';
 import { TRUST_COPY, type DonationRecord } from '../lib/trust';
 import { useTheme } from '../lib/theme';
+import { feedback } from '../lib/feedback';
 
 type Choice = 'free' | 'upkeep' | 'custom';
 
@@ -37,6 +38,7 @@ export default function DonateScreen() {
       };
       const existing = await loadLocalList<DonationRecord>('donations', []);
       await saveLocal('donations', [record, ...existing]);
+      feedback(choice === 'free' ? 'bloom' : 'donate');
       toast.show({
         title: choice === 'free' ? 'Welcome — joining free, complete' : 'Thank you — pledge recorded, no payment taken yet',
         tone: 'success',

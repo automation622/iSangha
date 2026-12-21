@@ -8,7 +8,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppBackground, Text, ThemeProvider as UIThemeProvider, type AuroraVariant } from '@isangha/ui';
@@ -51,6 +51,13 @@ export interface ScreenProps {
   keyboardAware?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   scrollRef?: React.RefObject<ScrollView | null>;
+  /**
+   * Scroll offset owned by a VirtualList child on `scroll={false}`
+   * screens. Header morph, hero parallax and liquid chrome read this
+   * instead of the internal ScrollView, so a FlashList that owns its
+   * own scrolling still drives the chrome in sync.
+   */
+  scrollOffset?: SharedValue<number>;
   testID?: string;
   children: ReactNode;
   /** Cascade children in on the float spring with exit/layout physics. */
@@ -82,6 +89,7 @@ export function Screen({
   keyboardAware,
   contentStyle,
   scrollRef: scrollRefProp,
+  scrollOffset,
   children,
   entrance = false,
   contentInsets = true,
@@ -97,7 +105,8 @@ export function Screen({
   const [refreshing, setRefreshing] = useState(false);
   const [actionH, setActionH] = useState<number | undefined>();
   const innerRef = useRef<ScrollView | null>(null);
-  const scrollY = useSharedValue(0);
+  const internalScrollY = useSharedValue(0);
+  const scrollY = scrollOffset ?? internalScrollY;
   const onScroll = useAnimatedScrollHandler((e) => { scrollY.value = e.contentOffset.y; chromeScrollY.value = e.contentOffset.y; });
   useFocusEffect(useCallback(() => { chromeScrollY.value = scrollY.value; }, [scrollY]));
   const scrollRef = scrollRefProp ?? innerRef;

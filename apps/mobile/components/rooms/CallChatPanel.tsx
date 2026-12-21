@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { GlassSurface, Text } from '@isangha/ui';
 import type { LiveChatMessage } from '../../lib/liveRoom';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 
 type Props = {
   messages: LiveChatMessage[];
@@ -31,6 +32,7 @@ export function CallChatPanel({ messages, currentUserId, onSend, onClose }: Prop
     const body = draft.trim();
     if (!body) return;
     setDraft('');
+    feedback('send');
     onSend(body);
   };
 

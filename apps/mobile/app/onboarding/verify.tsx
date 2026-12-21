@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { GhostButton, OTPInput, PrimaryButton, Text, haptic } from '@isangha/ui';
+import { GhostButton, OTPInput, PrimaryButton, Text } from '@isangha/ui';
 import { OnboardingLayout } from '../../components/onboarding/OnboardingLayout';
 import { StepBar } from '../../components/onboarding/StepBar';
 import { useCountdown } from '../../components/motion/useCountdown';
@@ -16,6 +16,7 @@ import { LogoMark } from '../../components/brand/LogoMark';
 import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { RiveLotus } from '../../components/motion/RiveMotion';
 import { coreApi, coreApiEnabled } from '../../lib/coreApi';
+import { feedback } from '../../lib/feedback';
 
 const RESEND_SECONDS = 30;
 /** Hold on the verified state so the OTP check draw + halo finish (520ms)
@@ -149,7 +150,7 @@ export default function VerifyScreen() {
     const succeed = () => {
       setLoading(false);
       setVerified(true);
-      haptic('success');
+      feedback('success');
       timers.current.push(setTimeout(() => finish(), SUCCESS_HOLD_MS + 260));
     };
     const fail = () => {
@@ -157,7 +158,7 @@ export default function VerifyScreen() {
       setError(true);
       setVerified(false);
       submittedRef.current = '';
-      haptic('warning');
+      feedback('error');
     };
     if (realApi) {
       const r = await coreApi.verifyOtp(contactStr, attempt, displayName || undefined);

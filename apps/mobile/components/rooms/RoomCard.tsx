@@ -1,4 +1,4 @@
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -17,6 +17,7 @@ import {
 import type { Room } from '../../lib/seed';
 import { useTheme } from '../../lib/theme';
 import { cinematicAt, NAVY_SCRIM, PIXEL } from '../../lib/cinematic';
+import { BlurUpImage } from '../motion/BlurUpImage';
 import {
   categoryCoverVariant,
   durationLabel,
@@ -70,7 +71,7 @@ export function RoomCard({
         title={room.title}
         subtitle={room.isLive ? liveMeta(room) : room.scheduledAt ?? 'Upcoming'}
         leading={
-          <Image source={cinematicAt('rooms', index)} resizeMode="cover" accessible={false} style={{ width: 40, height: 40, borderRadius: radius.sm }} />
+          <BlurUpImage source={cinematicAt('rooms', index)} recyclingKey={`room:${room.id}:row`} containerStyle={{ width: 40, height: 40, borderRadius: radius.sm }} />
         }
         trailing={
           room.isLive ? (
@@ -97,7 +98,7 @@ export function RoomCard({
           haptic="light"
           style={{ flexDirection: 'row', gap: 16 }}
         >
-          <Image source={cinematicAt('rooms', index + 1)} resizeMode="cover" accessible={false} style={{ width: 88, height: 88, borderRadius: radius.lg }} />
+          <BlurUpImage source={cinematicAt('rooms', index + 1)} recyclingKey={`room:${room.id}:upcoming`} containerStyle={{ width: 88, height: 88, borderRadius: radius.lg }} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="headline" numberOfLines={2}>
               {room.title}
@@ -168,7 +169,7 @@ export function RoomCard({
       accessibilityLabel={a11y}
     >
       <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 16, height: 176, backgroundColor: '#0F1E4B' }} accessible={false}>
-        <Image source={cinematicAt('rooms', index)} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
+        <BlurUpImage source={cinematicAt('rooms', index)} recyclingKey={`room:${room.id}:live`} containerStyle={{ width: '100%', height: '100%' }} />
         <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         <View style={{ position: 'absolute', left: 16, bottom: 12, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 4 }}>

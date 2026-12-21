@@ -15,6 +15,7 @@ import {
 import { Screen } from '../../components/Screen';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useApp } from '../../lib/AppContext';
+import { feedback } from '../../lib/feedback';
 import { useToast } from '../../components/shell/Toast';
 import { useTheme } from '../../lib/theme';
 import { REFLECTION_MOODS, REFLECTION_TOPICS } from '../../lib/reflectionFeed';
@@ -81,6 +82,7 @@ export default function CreateFeed() {
       const pollOptions = options.map((o) => o.trim()).filter(Boolean);
       addFeedPost(question.trim(), { type: 'poll', pollOptions });
     }
+    feedback('bloom');
     showToast({ title: 'Shared with the community' });
     router.back();
   };

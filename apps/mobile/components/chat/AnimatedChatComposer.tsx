@@ -13,6 +13,7 @@ import { Text, TextField } from '@isangha/ui';
 import { PIXEL } from '../../lib/cinematic';
 import { chromeScrollY, LIQUID } from '../../lib/liquidChrome';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 
 const MIN_COMPOSER_HEIGHT = 48;
 const LINE_HEIGHT = 22;
@@ -129,7 +130,7 @@ export function AnimatedChatComposer({
       <View style={{ paddingBottom: 2 }}>
         <Animated.View style={sendStyle}>
           <Pressable
-            onPress={onSend}
+            onPress={() => { feedback('send'); onSend(); }}
             disabled={!enabled}
             accessibilityRole="button"
             accessibilityLabel={sendLabel}

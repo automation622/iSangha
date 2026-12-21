@@ -10,6 +10,7 @@ import { cinematic } from '../lib/cinematic';
 import { audioPlayer } from '../lib/audioPlayer';
 import { track } from '../lib/telemetry';
 import { useTheme } from '../lib/theme';
+import { feedback } from '../lib/feedback';
 
 function fmt(s: number) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -39,7 +40,7 @@ export default function Player() {
   useEffect(() => {
     if (done) {
       setPlaying(false);
-      haptic('success');
+      feedback('success');
     }
   }, [done]);
 
@@ -74,6 +75,7 @@ export default function Player() {
                 onPress={() => {
                   if (done) setElapsed(0);
                   const next = !playing;
+                  feedback(next ? 'toggleOn' : 'toggleOff');
                   setPlaying(next);
                   if (next) { void audioPlayer.play(); track({ name: 'practice_start', kind: params.kind ?? 'meditation', minutes: Math.round(total / 60) }); }
                   else void audioPlayer.pause();

@@ -30,8 +30,7 @@ import { LanguagePicker, WarningStepsCard } from '../components/vision/VisionCar
 import { CinematicHero } from '../components/product/Cinematic';
 import { cinematic } from '../lib/cinematic';
 import { useI18n } from '../lib/i18n';
-import { hapticsEnabled, setHapticsEnabled } from '../lib/haptics';
-import { safeGetItem, safeSetItem } from '../lib/safeStorage';
+import { getFeedbackPrefs, loadFeedbackPrefs, setFeedbackPref } from '../lib/feedback';
 
 const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' | 'partly-sunny-outline' }[] = [
   { value: 'auto', label: 'Dawn/Dusk', icon: 'partly-sunny-outline' },
@@ -221,8 +220,8 @@ export default function Settings() {
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const { locale: language, setLocale: setLanguage, t } = useI18n();
-  const [hapticsOn, setHapticsOn] = useState(hapticsEnabled());
-  useEffect(() => { void safeGetItem('isangha-haptics').then((v) => { if (v != null) { const on = v !== '0'; setHapticsEnabled(on); setHapticsOn(on); } }); }, []);
+  const [feel, setFeel] = useState(getFeedbackPrefs());
+  useEffect(() => { void loadFeedbackPrefs().then(setFeel); }, []);
 
   const appearanceNote =
     mode === 'auto'
@@ -301,8 +300,9 @@ export default function Settings() {
           </ListGroup>
           </SharedAxisEntrance>
           <SharedAxisEntrance index={2}>
-          <ListGroup title="Feel" footer="One switch controls every vibration in iSangha.">
-            <ListRow title="Haptics" subtitle="Gentle taps, blooms and warnings" leading="pulse-outline" switchValue={hapticsOn} onSwitchChange={(v) => { setHapticsOn(v); setHapticsEnabled(v); void safeSetItem('isangha-haptics', v ? '1' : '0'); }} />
+          <ListGroup title="Feel" footer="Haptics and sound for meaningful moments — blooms, breath, rooms, SOS. Ordinary taps stay quiet.">
+            <ListRow title="Haptics" subtitle="Gentle taps, blooms and warnings" leading="pulse-outline" switchValue={feel.haptics} onSwitchChange={(v) => { setFeedbackPref({ haptics: v }); setFeel(getFeedbackPrefs()); }} />
+            <ListRow title="Sound" subtitle="Soft pentatonic chimes, never loud" leading="musical-notes-outline" switchValue={feel.sound} onSwitchChange={(v) => { setFeedbackPref({ sound: v }); setFeel(getFeedbackPrefs()); }} />
           </ListGroup>
           </SharedAxisEntrance>
           <LanguagePicker value={language} onChange={setLanguage} index={2} />
