@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -327,11 +327,11 @@ export default function KarmaFeedback() {
       )}
 
       {showDetail && !legacyDetail ? (
-        <Pressable onPress={() => setShowDetail(false)} accessibilityRole="button" accessibilityLabel="Hide detail" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <PressableScale scaleTo={0.97} haptic="selection" onPress={() => setShowDetail(false)} accessibilityRole="button" accessibilityLabel="Hide detail" hitSlop={12} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text variant="footnote" tone="tertiary" align="center">
             Hide detail
           </Text>
-        </Pressable>
+        </PressableScale>
       ) : null}
 
       <ConfirmSheet

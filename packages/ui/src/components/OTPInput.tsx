@@ -9,6 +9,7 @@ import Animated, {
   withSequence,
   cancelAnimation,
   interpolateColor,
+  runOnJS,
   withRepeat,
   withSpring,
   withTiming,
@@ -66,11 +67,35 @@ function OtpCell({
   const digitOpacity = useSharedValue(1);
   const caretOpacity = useSharedValue(0);
   const stateProgress = useSharedValue(0);
+  const errorProgress = useSharedValue(0);
+  const [leavingDigit, setLeavingDigit] = useState('');
   const draw = useSharedValue(verified ? 1 : 0);
 
   useEffect(() => {
-    if (!digit.trim() || digit === prevDigit) return;
-    if (reduceMotion) return;
+    if (digit === prevDigit) return;
+    if (!digit.trim() && prevDigit.trim()) {
+      // Delete-exit: keep the removed digit mounted just long enough to
+      // roll down and fade, instead of vanishing on backspace.
+      if (reduceMotion) return;
+      setLeavingDigit(prevDigit);
+      digitScale.value = 1;
+      digitY.value = 0;
+      digitOpacity.value = 1;
+      digitY.value = withSpring(14, motion.spring.snappy);
+      digitScale.value = withSpring(0.82, motion.spring.snappy);
+      digitOpacity.value = withTiming(0, { duration: motion.duration.fast }, (finished) => {
+        if (finished) runOnJS(setLeavingDigit)('');
+      });
+      return;
+    }
+    if (!digit.trim()) return;
+    setLeavingDigit('');
+    if (reduceMotion) {
+      digitScale.value = 1;
+      digitY.value = 0;
+      digitOpacity.value = 1;
+      return;
+    }
     const delay = cascade ? index * 45 : 0;
     digitScale.value = 0.7;
     digitY.value = 14;
@@ -80,8 +105,8 @@ function OtpCell({
       withSpring(1, motion.spring.bouncy),
     ));
     digitY.value = withDelay(delay, withSpring(0, motion.spring.float ?? motion.spring.gentle));
-    digitOpacity.value = withDelay(delay, withTiming(1, { duration: 160 }));
-  }, [cascade, digit, digitOpacity, digitScale, digitY, index, motion.spring.bouncy, motion.spring.float, motion.spring.gentle, prevDigit, reduceMotion]);
+    digitOpacity.value = withDelay(delay, withSpring(1, motion.spring.gentle));
+  }, [cascade, digit, digitOpacity, digitScale, digitY, index, motion.duration.fast, motion.spring.bouncy, motion.spring.float, motion.spring.gentle, motion.spring.snappy, prevDigit, reduceMotion]);
 
   useEffect(() => {
     if (!verified) {
@@ -97,8 +122,16 @@ function OtpCell({
   }, [draw, index, reduceMotion, verified]);
 
   useEffect(() => {
-    stateProgress.value = withTiming(verified ? 1 : 0, { duration: 240 });
-  }, [stateProgress, verified]);
+    stateProgress.value = reduceMotion
+      ? (verified ? 1 : 0)
+      : withSpring(verified ? 1 : 0, motion.spring.gentle);
+  }, [motion.spring.gentle, reduceMotion, stateProgress, verified]);
+
+  useEffect(() => {
+    errorProgress.value = reduceMotion
+      ? (error ? 1 : 0)
+      : withSpring(error ? 1 : 0, motion.spring.snappy);
+  }, [error, errorProgress, motion.spring.snappy, reduceMotion]);
 
   const showCaret = active && focused && !digit.trim() && !verified && !error;
   useEffect(() => {
@@ -114,10 +147,22 @@ function OtpCell({
   }));
   const caretStyle = useAnimatedStyle(() => ({ opacity: caretOpacity.value }));
   const cellStyle = useAnimatedStyle(() => ({
-    borderColor: error
-      ? (colors.danger as string)
-      : interpolateColor(stateProgress.value, [0, 1], [colors.controlBorder as string, colors.success as string]),
-    backgroundColor: interpolateColor(stateProgress.value, [0, 1], [colors.glassFillStrong as string, colors.successSoft as string]),
+    borderColor: interpolateColor(
+      errorProgress.value,
+      [0, 1],
+      [
+        interpolateColor(stateProgress.value, [0, 1], [colors.controlBorder as string, colors.success as string]),
+        colors.danger as string,
+      ],
+    ),
+    backgroundColor: interpolateColor(
+      errorProgress.value,
+      [0, 1],
+      [
+        interpolateColor(stateProgress.value, [0, 1], [colors.glassFillStrong as string, colors.successSoft as string]),
+        colors.dangerSoft as string,
+      ],
+    ),
   }));
 
   const checkProps = useAnimatedProps(() => ({
@@ -125,7 +170,8 @@ function OtpCell({
   }));
 
   const showCheck = verified;
-  const showDigit = digit.trim() && !showCheck;
+  const visibleDigit = digit.trim() || leavingDigit;
+  const showDigit = visibleDigit && !showCheck;
 
   return (
     <Animated.View
@@ -161,7 +207,7 @@ function OtpCell({
       ) : null}
       {showDigit ? (
         <Animated.View style={digitStyle}>
-          <Text variant="numeralM">{digit}</Text>
+          <Text variant="numeralM">{visibleDigit}</Text>
         </Animated.View>
       ) : null}
     </Animated.View>
@@ -222,14 +268,16 @@ export function OTPInput({
   useEffect(() => {
     if (!error) return;
     if (reduceMotion) return;
+    // Interruptible spring shake: each target inherits velocity, so a
+    // second wrong attempt mid-shake never snaps back to a keyframe.
     shakeX.value = withSequence(
-      withTiming(-8, { duration: 55 }),
-      withTiming(7, { duration: 55 }),
-      withTiming(-5, { duration: 55 }),
-      withTiming(3, { duration: 55 }),
-      withTiming(0, { duration: 100 }),
+      withSpring(-8, motion.spring.pop),
+      withSpring(7, motion.spring.pop),
+      withSpring(-5, motion.spring.pop),
+      withSpring(3, motion.spring.pop),
+      withSpring(0, motion.spring.snappy),
     );
-  }, [error, reduceMotion, shakeX]);
+  }, [error, motion.spring.pop, motion.spring.snappy, reduceMotion, shakeX]);
 
   useEffect(() => {
     if (!verified) {
@@ -241,15 +289,15 @@ export function OTPInput({
       return;
     }
     halo.value = 0;
-    halo.value = withTiming(1, { duration: 420, easing: Easing.out(Easing.quad) });
-  }, [halo, reduceMotion, verified]);
+    halo.value = withSpring(1, motion.spring.gentle);
+  }, [halo, motion.spring.gentle, reduceMotion, verified]);
 
   useEffect(() => {
     cancelAnimation(breathe);
     if (!verifying || reduceMotion) { breathe.value = withTiming(1, { duration: 160 }); return; }
-    breathe.value = withRepeat(withTiming(1.018, { duration: 720, easing: Easing.inOut(Easing.quad) }), -1, true);
+    breathe.value = withRepeat(withSpring(1.018, motion.spring.float), -1, true);
     return () => cancelAnimation(breathe);
-  }, [breathe, reduceMotion, verifying]);
+  }, [breathe, motion.spring.float, reduceMotion, verifying]);
 
   useEffect(() => {
     if (value.length === length) onComplete?.(value);

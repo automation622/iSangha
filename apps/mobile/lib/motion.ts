@@ -9,7 +9,9 @@
 import {
   Easing,
   FadeInDown,
+  FadeOut,
   FadeOutDown,
+  FadeOutUp,
   LinearTransition,
   ZoomIn,
   ZoomOut,
@@ -103,4 +105,22 @@ export function layoutTransition(reduced = false) {
     .damping(spring.sheet.damping ?? 24)
     .stiffness(spring.sheet.stiffness ?? 220)
     .mass(spring.sheet.mass ?? 1);
+}
+
+/** Plain fade exit for banners/toasts/typing — 90ms accelerate, no sink. */
+export function fadeExit(reduced = false) {
+  if (reduced) return undefined;
+  return FadeOut.duration(duration.instant).easing(easeExit);
+}
+
+/** Upward exit for items leaving the top of a stack (toasts, live pill). */
+export function exitUp(reduced = false) {
+  if (reduced) return undefined;
+  return FadeOutUp.duration(duration.fast).easing(easeExit);
+}
+
+/** Chip/filter removal: shrink-pop out so rails reflow around the gap. */
+export function chipExit(reduced = false) {
+  if (reduced) return undefined;
+  return ZoomOut.duration(duration.instant).easing(easeExit);
 }

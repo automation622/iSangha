@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
@@ -222,7 +222,7 @@ export function LiveRoomPill() {
           />
         ) : null}
         <View style={{ flex: 1, paddingHorizontal: 14, paddingVertical: 10 }}>
-          <Pressable onPress={() => setExpanded((v) => !v)} accessibilityRole="button" accessibilityLabel={expanded ? `Live room ${activeCallRoom.title}, collapse controls` : `Live room ${activeCallRoom.title}, expand controls`} accessibilityState={{ expanded }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+          <PressableScale scaleTo={0.985} haptic="selection" onPress={() => setExpanded((v) => !v)} accessibilityRole="button" accessibilityLabel={expanded ? `Live room ${activeCallRoom.title}, collapse controls` : `Live room ${activeCallRoom.title}, expand controls`} accessibilityState={{ expanded }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
             <LivePulseDot reduceMotion={reduceMotion} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="caption" style={{ color: expanded ? 'rgba(255,255,255,0.8)' : undefined }}>
@@ -236,7 +236,7 @@ export function LiveRoomPill() {
             <Animated.View style={chevronStyle}>
               <Ionicons name="chevron-down" size={16} color={expanded ? '#FFFFFF' : (colors.textSecondary as string)} />
             </Animated.View>
-          </Pressable>
+          </PressableScale>
           <Animated.View style={expandedContentStyle} pointerEvents={expanded ? 'auto' : 'none'}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
               <PressableScale onPress={goToCall} accessibilityLabel="Return to call" scaleTo={0.92} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>

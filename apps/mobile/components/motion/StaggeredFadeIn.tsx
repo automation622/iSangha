@@ -6,7 +6,7 @@ import Animated, {
   withDelay,
   withSpring,
 } from 'react-native-reanimated';
-import { stagger, staggerDelay } from '../../lib/motion';
+import { exit, layoutTransition, stagger, staggerDelay } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
 
 /**
@@ -22,8 +22,9 @@ export function StaggeredFadeIn({
   delayMs,
   children,
   style,
+  animateExit = false,
   ...rest
-}: ViewProps & { index: number; delayMs?: number; children: React.ReactNode }) {
+}: ViewProps & { index: number; delayMs?: number; animateExit?: boolean; children: React.ReactNode }) {
   const { motion, reduceMotion } = useTheme();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -39,7 +40,7 @@ export function StaggeredFadeIn({
   }));
 
   return (
-    <Animated.View style={[style, anim]} {...rest}>
+    <Animated.View style={[style, anim]} exiting={animateExit ? exit(reduceMotion) : undefined} layout={animateExit ? layoutTransition(reduceMotion) : undefined} {...rest}>
       {children}
     </Animated.View>
   );

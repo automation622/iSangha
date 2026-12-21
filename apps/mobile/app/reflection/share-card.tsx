@@ -11,6 +11,7 @@ import { personalArtwork, useDayPhase } from '../../lib/dayPhase';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
 import { useToast } from '../../components/shell/Toast';
+import { PinchZoom } from '../../components/motion/PinchZoom';
 
 const STYLES = [
   { label: 'Personal', image: null },
@@ -43,6 +44,7 @@ export default function ShareCard() {
   return (
     <Screen entrance title="Share card" subtitle={`${meta.label} artwork, made for you`} back>
       <Animated.View entering={reduceMotion ? undefined : FadeInUp.springify().damping(18).stiffness(160)}>
+        <PinchZoom>
         <View style={{ borderRadius: 32, overflow: 'hidden', minHeight: 440, backgroundColor: hero.surface, shadowColor: hero.shadow, shadowOpacity: hero.light ? 0.18 : 0.35, shadowRadius: 28, shadowOffset: { width: 0, height: 14 }, elevation: 10 }}>
           <Image source={image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" accessibilityLabel="Reflection artwork" />
           <LinearGradient colors={[...hero.scrim]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
@@ -59,6 +61,7 @@ export default function ShareCard() {
             </View>
           </View>
         </View>
+        </PinchZoom>
       </Animated.View>
 
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>

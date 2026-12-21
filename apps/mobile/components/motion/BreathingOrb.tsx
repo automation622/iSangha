@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GlowOrb, Text, useBreathCycle, type BreathPattern } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { springFloat, springSoft } from '../../lib/motion';
 import { LogoMark } from '../brand/LogoMark';
 import { SkiaCoachOrb } from './SkiaCoachOrb';
 
@@ -119,15 +120,15 @@ function WaveformBar({
       return;
     }
     const speaking = state === 'speaking';
-    // Speaking: 4 -> 18px over a 600ms loop. Listening: 4 -> 8px over 1200ms.
+    // Speaking bars spring taller/faster; listening stays low and slow.
+    // Springs keep state changes interruptible from current height.
     const peak = speaking ? 18 / WAVE_BASE_HEIGHT : 8 / WAVE_BASE_HEIGHT;
-    const half = speaking ? 300 : 600;
     scaleY.value = withDelay(
       index * WAVE_STAGGER_MS,
       withRepeat(
         withSequence(
-          withTiming(peak, { duration: half, easing: Easing.inOut(Easing.quad) }),
-          withTiming(1, { duration: half, easing: Easing.inOut(Easing.quad) }),
+          withSpring(peak, speaking ? springSoft : springFloat),
+          withSpring(1, speaking ? springSoft : springFloat),
         ),
         -1,
         false,
@@ -220,24 +221,13 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
       return;
     }
     if (state === 'idle') {
-      ringScale.value = withRepeat(
-        withTiming(1.12, { duration: IDLE_BREATH_MS / 2, easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
-        -1,
-        true,
-      );
+      ringScale.value = withRepeat(withSpring(1.12, springFloat), -1, true);
       ringOpacity.value = withRepeat(
         withTiming(0.2, { duration: IDLE_BREATH_MS / 2, easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
         -1,
         true,
       );
-      ring2Scale.value = withDelay(
-        600,
-        withRepeat(
-          withTiming(1.12, { duration: IDLE_BREATH_MS / 2, easing: Easing.bezier(0.45, 0.05, 0.55, 0.95) }),
-          -1,
-          true,
-        ),
-      );
+      ring2Scale.value = withDelay(600, withRepeat(withSpring(1.12, springFloat), -1, true));
       ring2Opacity.value = withDelay(
         600,
         withRepeat(
@@ -267,14 +257,7 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
       }),
     );
     if (state === 'speaking' || state === 'listening') {
-      pulseOpacity.value = withRepeat(
-        withSequence(
-          withTiming(0.85, { duration: 360, easing: Easing.inOut(Easing.quad) }),
-          withTiming(0.45, { duration: 360, easing: Easing.inOut(Easing.quad) }),
-        ),
-        -1,
-        true,
-      );
+      pulseOpacity.value = withRepeat(withSpring(0.85, springSoft), -1, true);
     } else {
       pulseOpacity.value = withTiming(0.4, { duration: 200 });
     }

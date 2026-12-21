@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
-import { Text } from '@isangha/ui';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { entrance, exit, layoutTransition, popEntrance } from '../../lib/motion';
+import { PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { CAPTION_LANGUAGES, DEMO_CAPTIONS } from '../../lib/wow';
 
@@ -27,11 +28,16 @@ export function LiveCaptions({ visible }: { visible: boolean }) {
 
   return (
     <Animated.View
-      entering={reduceMotion ? undefined : FadeIn.duration(220)}
+      entering={entrance(0, reduceMotion)}
+      exiting={exit(reduceMotion)}
+      layout={layoutTransition(reduceMotion)}
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 16, right: 16, bottom: 176, zIndex: 7, alignItems: 'center', gap: 8 }}
     >
-      <View
+      <Animated.View
+        key={`${ix}-${lang}`}
+        entering={popEntrance(reduceMotion)}
+        layout={layoutTransition(reduceMotion)}
         accessible
         accessibilityLiveRegion="polite"
         accessibilityLabel={`Demo caption preview, ${line.speaker}: ${translated}`}
@@ -48,12 +54,14 @@ export function LiveCaptions({ visible }: { visible: boolean }) {
         {lang !== 'en' ? (
           <Text variant="caption" align="center" style={{ color: 'rgba(255,255,255,0.72)' }}>{line.original}</Text>
         ) : null}
-      </View>
+      </Animated.View>
       <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Caption language">
         {CAPTION_LANGUAGES.map((l) => {
           const active = lang === l.code;
           return (
-            <Pressable
+            <PressableScale
+              scaleTo={0.96}
+              haptic="selection"
               key={l.code}
               accessibilityRole="radio"
               accessibilityLabel={`Captions in ${l.label}`}
@@ -67,7 +75,7 @@ export function LiveCaptions({ visible }: { visible: boolean }) {
               }}
             >
               <Text variant="caption" style={{ color: active ? '#0F1E4B' : '#FFFFFF' }}>{l.label}</Text>
-            </Pressable>
+            </PressableScale>
           );
         })}
       </View>

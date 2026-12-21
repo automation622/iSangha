@@ -4,6 +4,8 @@ import Animated, {
   cancelAnimation,
   Easing,
   FadeIn,
+  FadeOut,
+  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -77,6 +79,8 @@ export function TypingIndicator() {
   return (
     <Animated.View
       entering={reduceMotion ? undefined : FadeIn.duration(160)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(90)}
+      layout={reduceMotion ? undefined : LinearTransition.springify().damping(24).stiffness(220)}
       style={{
         alignSelf: 'flex-start',
         flexDirection: 'row',

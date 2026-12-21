@@ -1,3 +1,4 @@
+// motion-lint-allow: rn-easing navigation transitionSpec wants the RN easing fn, not a Reanimated worklet
 import { Animated, Easing, View } from 'react-native';
 import { Tabs } from 'expo-router/js-tabs';
 import { useTheme } from '../../lib/theme';

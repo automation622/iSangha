@@ -14,7 +14,9 @@
     "db:migrate": "pnpm --filter @isangha/server db:migrate",
     "db:seed": "pnpm --filter @isangha/server db:seed",
     "contrast": "node scripts/check-contrast.mjs",
-    "export:web": "node scripts/export-hosted-web.mjs"
+    "export:web": "node scripts/export-hosted-web.mjs",
+    "motion": "node scripts/check-motion.mjs",
+    "motion:strict": "node scripts/check-motion.mjs --strict"
   },
   "devDependencies": {
     "playwright": "1.52.0",

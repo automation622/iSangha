@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
-import { Pressable, View, type ViewStyle } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { GlassSurface } from '@isangha/ui';
+import { GlassSurface, PressableScale } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 
 export interface LogoMarkProps {
@@ -92,7 +92,9 @@ export function LogoMark({
   }
   if (!onLongPress) return mark;
   return (
-    <Pressable
+    <PressableScale
+      scaleTo={0.97}
+      haptic="none"
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={`${accessibilityLabel}, long press for demo menu`}
@@ -100,6 +102,6 @@ export function LogoMark({
       delayLongPress={450}
     >
       {mark}
-    </Pressable>
+    </PressableScale>
   );
 }

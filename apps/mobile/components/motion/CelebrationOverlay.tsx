@@ -1,8 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { Modal, View } from 'react-native';
 import Animated, {
-  FadeIn,
-  FadeOut,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,7 +9,7 @@ import Animated, {
 import { GlassCard, Text, useFrame } from '@isangha/ui';
 import { RiveLotus } from './RiveMotion';
 import { useTheme } from '../../lib/theme';
-import { springPop } from '../../lib/motion';
+import { entrance, exit, springFloat } from '../../lib/motion';
 
 type Props = {
   visible: boolean;
@@ -32,7 +30,7 @@ function Particle({ index, total }: { index: number; total: number }) {
   useEffect(() => {
     progress.value = withDelay(
       (index % 6) * 45,
-      withSpring(1, { damping: 14, stiffness: 90, mass: springPop.mass ?? 1 }),
+      withSpring(1, springFloat),
     );
   }, [index, progress]);
 
@@ -87,8 +85,8 @@ export function CelebrationOverlay({ visible, title, subtitle, onDismiss }: Prop
   return (
     <Modal transparent visible animationType="none" accessibilityViewIsModal>
       <Animated.View
-        entering={FadeIn}
-        exiting={FadeOut}
+        entering={entrance(0, reduceMotion)}
+        exiting={exit(reduceMotion)}
         style={{
           flex: 1,
           alignItems: 'center',

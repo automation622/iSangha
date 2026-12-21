@@ -3,6 +3,7 @@ import { Image, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
+import { exit, layoutTransition } from '../../lib/motion';
 import {
   GlassCard,
   IconButton,
@@ -163,7 +164,7 @@ export default function RoomsHome() {
       <SectionHeader title="Circle moments · preview" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingVertical: 4, paddingRight: 4 }}>
         {seedRoomHighlights.map((highlight, index) => (
-          <Animated.View key={highlight.id} entering={entering(index)} style={{ width: 248 }}>
+          <Animated.View key={highlight.id} entering={entering(index)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)} style={{ width: 248 }}>
             <View style={{ height: 148, borderRadius: 24, overflow: 'hidden', backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border, ...PIXEL.navyShadowSoft }}>
               <Image source={cinematicAt('rooms', index + 2)} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }} />
               <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
@@ -223,7 +224,7 @@ export default function RoomsHome() {
           {live.map((room, index) => {
             const match = matchById.get(room.id);
             return (
-              <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
+              <Animated.View key={room.id} entering={entering(index)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
               <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
                 {(open) => (
               <RoomCard
@@ -262,7 +263,7 @@ export default function RoomsHome() {
           {upcoming.map((room, index) => {
             const match = matchById.get(room.id);
             return (
-              <Animated.View key={`${filter}-${room.id}`} entering={entering(index)}>
+              <Animated.View key={room.id} entering={entering(index)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
               <SwipeableRow right={{ label: roomReminders.has(room.id) ? 'Reminder on' : 'Remind me', onAction: () => { const on = toggleRoomReminder(room.id); toast.show({ title: on ? "We'll gently remind you before it starts" : 'Reminder off — no worries', tone: 'neutral' }); } }}>
               <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index + 2), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
                 {(open) => (
@@ -294,7 +295,7 @@ export default function RoomsHome() {
 
       <SectionHeader title="Your rooms" />
       <ListGroup>
-        <Animated.View entering={entering(0)}>
+        <Animated.View entering={entering(0)} layout={layoutTransition(reduceMotion)}>
         <ListRow
           title="Rooms you host"
           leading="mic-outline"
@@ -302,7 +303,7 @@ export default function RoomsHome() {
           onPress={() => router.push('/rooms/my?tab=hosting')}
         />
         </Animated.View>
-        <Animated.View entering={entering(1)}>
+        <Animated.View entering={entering(1)} layout={layoutTransition(reduceMotion)}>
         <ListRow
           title="Joined and reminders"
           leading="alarm-outline"

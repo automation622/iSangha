@@ -29,6 +29,8 @@ import {
   type LiveRoomSession,
 } from '../../lib/liveRoom';
 import { useTheme } from '../../lib/theme';
+import Animated from 'react-native-reanimated';
+import { layoutTransition } from '../../lib/motion';
 
 /** Simulated participant who keeps camera on (Diego Alvarez). */
 const DEMO_CAMERA_ON_ID = 'u4';
@@ -384,8 +386,9 @@ export default function LiveCallScreen() {
           const isSpotlight = index === 0 && orderedTiles.length > 1;
           const canAct = !t.isYou;
           return (
-            <View
+            <Animated.View
               key={t.id}
+              layout={layoutTransition(reduceMotion)}
               style={{
                 width: isSpotlight ? '100%' : '48%',
                 flexGrow: isSpotlight ? 1 : 0,
@@ -426,7 +429,7 @@ export default function LiveCallScreen() {
                 onLongPress={canAct ? () => openParticipantMenu(t.id) : undefined}
                 onMenuPress={canAct ? () => openParticipantMenu(t.id) : undefined}
               />
-            </View>
+            </Animated.View>
           );
         })}
       </ScrollView>

@@ -18,7 +18,7 @@ export default function Explore() {
   const show = (tag: string) => filter === 'All' || tag === filter;
 
   return (
-    <Screen entrance title="Explore" subtitle="Begin where you are — everything here is free" header="large">
+    <Screen entrance refreshable title="Explore" subtitle="Begin where you are — everything here is free" header="large">
       <CinematicHero
         image={cinematic.heroDawn}
         eyebrow="A gentle suggestion"

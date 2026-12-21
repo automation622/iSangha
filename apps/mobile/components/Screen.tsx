@@ -226,7 +226,7 @@ export function Screen({
           )}
         </View>
       ) : null}
-      {(refreshable ?? showTabs) ? <LotusRefreshIndicator refreshing={refreshing} /> : null}
+      {(refreshable ?? showTabs) ? <LotusRefreshIndicator refreshing={refreshing} scrollY={scrollY} /> : null}
       {entrance ? <ScreenEntrance>{children}</ScreenEntrance> : children}
       <View testID="screen-scroll-end" style={{ height: 1 }} />
     </Animated.ScrollView>

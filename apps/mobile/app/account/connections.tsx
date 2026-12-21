@@ -6,10 +6,17 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { CURRENT_USER_ID } from '../../lib/seed';
 import { ConsentGateCard } from '../../components/vision/VisionCards';
+import Animated from 'react-native-reanimated';
+import { entrance, exit, layoutTransition } from '../../lib/motion';
+import { SwipeableRow } from '../../components/motion/SwipeableRow';
+import { useTheme } from '../../lib/theme';
+import { useToast } from '../../components/shell/Toast';
 
 export default function ConnectionsScreen() {
   const router = useRouter();
-  const { connections, getUser, blockedUserIds } = useApp();
+  const { connections, getUser, blockedUserIds, unmatchConnection } = useApp();
+  const { reduceMotion } = useTheme();
+  const toast = useToast();
 
   const rows = useMemo(() => {
     return connections
@@ -37,9 +44,10 @@ export default function ConnectionsScreen() {
         />
       ) : (
         <ListGroup footer="1-on-1 chat begins only when both of you choose it, after a shared circle. Either of you can close it anytime.">
-          {rows.map(({ connection, peer }) => (
+          {rows.map(({ connection, peer }, i) => (
+            <Animated.View key={connection.id} entering={entrance(i, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
+            <SwipeableRow right={{ label: 'Close chat', onAction: () => { unmatchConnection(connection.id); toast.show({ title: 'Chat closed — no explanation needed', tone: 'neutral' }); } }}>
             <ListRow
-              key={connection.id}
               title={peer.name}
               subtitle="Met in a circle, stayed in touch by choice"
               leading={
@@ -47,6 +55,8 @@ export default function ConnectionsScreen() {
               }
               onPress={() => router.push(`/chat/${connection.id}`)}
             />
+            </SwipeableRow>
+            </Animated.View>
           ))}
         </ListGroup>
       )}

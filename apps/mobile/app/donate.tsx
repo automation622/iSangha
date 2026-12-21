@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Chip, GlassCard, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
+import Animated from 'react-native-reanimated';
 import { Screen } from '../components/Screen';
+import { RiveLotus } from '../components/motion/RiveMotion';
+import { entrance, exit, layoutTransition, popEntrance } from '../lib/motion';
 import { FreeForeverCard } from '../components/vision/VisionCards';
 import { useToast } from '../components/shell/Toast';
 import { marketplaceApi } from '../lib/marketplaceApi';
@@ -20,11 +23,13 @@ import {
 export default function DonateScreen() {
   const toast = useToast();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const [choice, setChoice] = useState<DonationChoiceId>('free');
   const [custom, setCustom] = useState('');
   const [cadence, setCadence] = useState<'once' | 'monthly'>('once');
   const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selected = DONATION_CHOICES.find((item) => item.id === choice);
   const customCents = parseCustomDonationCents(custom);
@@ -33,6 +38,13 @@ export default function DonateScreen() {
   const invalid = choice === 'custom' && customCents <= 0;
   const amountLabel = formatDonationUsd(amountCents);
   const cadenceLabel = cadence === 'monthly' ? 'monthly' : 'one-time';
+
+  useEffect(
+    () => () => {
+      if (navTimer.current) clearTimeout(navTimer.current);
+    },
+    [],
+  );
 
   const confirm = async () => {
     if (busy || invalid) return;
@@ -50,6 +62,13 @@ export default function DonateScreen() {
       const existing = await loadLocalList<DonationRecord>('donations', []);
       await saveLocal('donations', [record, ...existing]);
       feedback(choice === 'free' ? 'bloom' : 'donate');
+      // Equal-dignity signature moment: free and every amount get the same
+      // lotus bloom + receipt slide-in before the Trust Centre.
+      setReceipt(
+        choice === 'free'
+          ? 'Welcome in — free is complete. Receipt saved in Trust Centre.'
+          : `${amountLabel} ${cadenceLabel} pledge recorded — no payment taken. Receipt saved in Trust Centre.`,
+      );
       toast.show({
         title:
           choice === 'free'
@@ -57,7 +76,7 @@ export default function DonateScreen() {
             : `Thank you, truly — your ${amountLabel} ${cadenceLabel} pledge is recorded. No payment has been taken`,
         tone: 'success',
       });
-      router.push('/trust');
+      navTimer.current = setTimeout(() => router.push('/trust'), reduceMotion ? 350 : 1100);
     } catch {
       toast.show({
         title: "That didn't go through — nothing was recorded or charged. Try once more, whenever you're ready",
@@ -108,7 +127,24 @@ export default function DonateScreen() {
               {selected.note}
             </Text>
           ) : null}
+          <Animated.View
+            key={`${choice}-${amountLabel}-${cadence}`}
+            entering={popEntrance(reduceMotion)}
+            layout={layoutTransition(reduceMotion)}
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={
+              choice === 'free'
+                ? 'Free, complete access'
+                : `${amountLabel} ${cadenceLabel} optional pledge, no payment yet`
+            }
+            style={{ alignSelf: 'flex-start' }}
+          >
+            <Text variant="headline" tone="accent">
+              {choice === 'free' ? '$0 · complete' : `${amountLabel} · ${cadenceLabel}`}
+            </Text>
+          </Animated.View>
           {choice === 'custom' ? (
+            <Animated.View entering={entrance(0, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
             <TextInput
               value={custom}
               onChangeText={setCustom}
@@ -126,9 +162,10 @@ export default function DonateScreen() {
                 fontSize: 17,
               }}
             />
+            </Animated.View>
           ) : null}
           {choice !== 'free' ? (
-            <>
+            <Animated.View entering={entrance(1, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Chip
                   label="One-time"
@@ -151,12 +188,23 @@ export default function DonateScreen() {
                 fee and the final total, and ask you to confirm again before anything is charged.{' '}
                 {TRUST_COPY.cancel}
               </Text>
-            </>
+            </Animated.View>
           ) : (
             <Text variant="footnote" tone="tertiary">
               Equal dignity, one tap, no explanation needed. Free is complete — truly.
             </Text>
           )}
+          {receipt ? (
+            <Animated.View
+              entering={entrance(0, reduceMotion)}
+              layout={layoutTransition(reduceMotion)}
+              accessibilityLiveRegion="polite"
+              style={{ alignItems: 'center', gap: 6, paddingVertical: 4 }}
+            >
+              <RiveLotus size={76} state="celebrating" playKey={receipt.length} />
+              <Text variant="bodyStrong" align="center">{receipt}</Text>
+            </Animated.View>
+          ) : null}
           <PrimaryButton
             title={
               choice === 'free'
@@ -165,7 +213,7 @@ export default function DonateScreen() {
                   ? 'Choose an amount that feels right'
                   : `Confirm ${amountLabel} ${cadenceLabel} pledge (no payment yet)`
             }
-            disabled={invalid || busy}
+            disabled={invalid || busy || !!receipt}
             onPress={() => void confirm()}
           />
           <SecondaryButton

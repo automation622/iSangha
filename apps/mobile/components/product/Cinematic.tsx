@@ -148,7 +148,7 @@ export function CinematicRow({
 }) {
   const { colors, radius, hero } = useTheme();
   return (
-    <StaggeredFadeIn index={index}>
+    <StaggeredFadeIn index={index} animateExit>
       <SharedElementSource payload={{ image, title, subtitle }} onNavigate={onPress}>
         {(open) => (
       <PressableScale onPress={open} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel={[title, subtitle, meta].filter(Boolean).join('. ')}>

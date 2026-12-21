@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
 import {
   Checkbox, Chip, GlassCard, ListGroup, ListRow, PrimaryButton, SecondaryButton,
   SectionHeader, Text, TextField,
@@ -11,6 +20,8 @@ import {
   SOS_WAVES, type SosConsentPrefs, type SosNeed, type SosWave,
 } from '../lib/sosMatching';
 import { useToast } from './shell/Toast';
+import { entrance, exit, layoutTransition, springFloat, springSnappy, } from '../lib/motion';
+import { useTheme } from '../lib/theme';
 
 const NEEDS: { id: SosNeed; label: string }[] = [
   { id: 'talk_now', label: 'Talk now' },
@@ -21,8 +32,86 @@ const LANGUAGES = ['English', 'Hindi', 'Assamese'];
 
 type AlertState = { id: string; wave: SosWave; live: boolean } | null;
 
+function SosRing({
+  size,
+  reached,
+  pulse,
+}: {
+  size: number;
+  reached: boolean;
+  pulse: ReturnType<typeof useSharedValue<number>>;
+}) {
+  const { colors } = useTheme();
+  const style = useAnimatedStyle(() => ({
+    opacity: reached ? 0.28 + (pulse.value - 1) * 1.4 : 0.1,
+    transform: [{ scale: reached ? pulse.value : 0.92 }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: 'absolute',
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 1.5,
+          borderColor: colors.warning as string,
+          backgroundColor: colors.warningSoft as string,
+        },
+        style,
+      ]}
+    />
+  );
+}
+
+/**
+ * Calm amber wave rings: the active SOS wave expands 5 -> 15 -> 30 min.
+ * A slow spring heartbeat, never alarm-red flashing. Reduce Motion shows
+ * the reached rings statically.
+ */
+function SosWaveRings({ wave, active }: { wave: SosWave; active: boolean }) {
+  const { colors, reduceMotion } = useTheme();
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    if (!active || reduceMotion) {
+      cancelAnimation(pulse);
+      pulse.value = withSpring(1, springSnappy);
+      return;
+    }
+    pulse.value = withRepeat(
+      withSequence(
+        withSpring(1.12, springFloat),
+        withSpring(1, springFloat),
+      ),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(pulse);
+  }, [active, pulse, reduceMotion]);
+  const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  return (
+    <View
+      accessible
+      accessibilityLabel={active ? `SOS wave ${wave} of 3, asking nearest helpers first` : 'SOS nearest helper matching'}
+      style={{ alignItems: 'center', justifyContent: 'center', height: 92 }}
+    >
+      {[84, 62, 42].map((size, i) => (
+        <SosRing key={size} size={size} reached={i + 1 <= wave} pulse={pulse} />
+      ))}
+      <Animated.View style={heartStyle}>
+        <Ionicons name="heart" size={24} color={colors.warning as string} />
+      </Animated.View>
+      <Text variant="caption" tone="secondary" style={{ marginTop: 54 }}>
+        {active ? SOS_WAVES[wave].label : 'Nearest first, widening gently'}
+      </Text>
+    </View>
+  );
+}
+
 export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () => void }) {
   const toast = useToast();
+  const { reduceMotion } = useTheme();
   const [prefs, setPrefs] = useState<SosConsentPrefs>(DEFAULT_SOS_PREFS);
   const [need, setNeed] = useState<SosNeed>('talk_now');
   const [language, setLanguage] = useState('English');
@@ -99,6 +188,7 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
           </Text>
         </View>
 
+        <SosWaveRings wave={alert?.wave ?? 1} active={!!alert} />
         <SectionHeader title="What would help right now?" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {NEEDS.map((n) => (
@@ -131,19 +221,30 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
             disabled={!prefs.shareCoarseArea || busy} onPress={() => void start()}
           />
         ) : (
-          <View style={{ gap: 10 }}>
+          <Animated.View
+            key={`sos-wave-${alert.wave}`}
+            entering={entrance(0, reduceMotion)}
+            exiting={exit(reduceMotion)}
+            layout={layoutTransition(reduceMotion)}
+            style={{ gap: 10 }}
+          >
             <Text variant="bodyStrong">
               {SOS_WAVES[alert.wave].label} · wave {alert.wave} of 3 {alert.live ? '' : '(preview)'}
             </Text>
             <Text variant="body" tone="secondary">{SOS_WAVES[alert.wave].copy}</Text>
             <ListGroup>
-              {waveHelpers.map((h) => (
-                <ListRow
+              {waveHelpers.map((h, index) => (
+                <Animated.View
                   key={h.id}
+                  entering={entrance(index, reduceMotion)}
+                  layout={layoutTransition(reduceMotion)}
+                >
+                <ListRow
                   title={`${h.displayName} · ${h.reasons[0]}`}
                   subtitle={h.reasons.slice(1).join(' · ') || 'Opted-in nearby helper'}
                   leading="people-outline" trailing="none"
                 />
+                </Animated.View>
               ))}
             </ListGroup>
             <Text variant="footnote" tone="tertiary">
@@ -155,7 +256,7 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
             ) : null}
             <SecondaryButton fullWidth title="I'm safe now" onPress={() => void finish(true)} />
             <SecondaryButton fullWidth title="Cancel and share nothing more" onPress={() => void finish(false)} />
-          </View>
+          </Animated.View>
         )}
 
         {onOpenCrisisLines ? (

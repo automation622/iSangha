@@ -137,7 +137,7 @@ export default function FeedsTab() {
           </View>
         ) : null}
         {hero}
-        <LotusRefreshIndicator refreshing={refreshing} />
+        <LotusRefreshIndicator refreshing={refreshing} scrollY={listScrollY} />
         <SegmentedControl
           options={FILTERS}
           value={filter}

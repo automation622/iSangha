@@ -3,7 +3,6 @@ import { Image, Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
-  Easing,
   FadeInUp,
   interpolate,
   runOnJS,
@@ -20,7 +19,7 @@ import { SkiaLotusBloom } from '../../components/motion/SkiaLotusBloom';
 import { SkiaAurora } from '../../components/motion/SkiaAurora';
 import { Screen } from '../../components/Screen';
 
-const AUTO_ADVANCE_MS = 1400;
+const AUTO_ADVANCE_MS = 1320;
 const AUTO_ADVANCE_REDUCED_MS = 600;
 
 export default function SplashScreen() {
@@ -37,6 +36,7 @@ export default function SplashScreen() {
   const load = useSharedValue(reduceMotion ? 1 : 0);
 
   const exitOpacity = useSharedValue(1);
+  const exitScale = useSharedValue(1);
   const goNext = () => {
     if (gone.current) return;
     gone.current = true;
@@ -44,6 +44,9 @@ export default function SplashScreen() {
       router.replace('/onboarding/intro');
       return;
     }
+    // Opacity owns the crossfade; a barely-there spring sink keeps the
+    // hero from feeling like a hard cut while staying calm.
+    exitScale.value = withSpring(0.985, motion.spring.gentle);
     exitOpacity.value = withTiming(0, { duration: 240, easing: easeEnter }, (finished) => {
       if (finished) runOnJS(router.replace)('/onboarding/intro');
     });
@@ -61,15 +64,17 @@ export default function SplashScreen() {
       logoScale.value = withSpring(1, motion.spring.gentle);
       logoOpacity.value = withTiming(1, { duration: motion.duration.fast, easing: easeEnter });
       markScale.value = withDelay(80, withSpring(1, motion.spring.bouncy));
-      ring1.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) });
-      ring2.value = withDelay(300, withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) }));
-      sweep.value = withDelay(120, withTiming(1, { duration: 600, easing: easeEnter }));
-      load.value = withTiming(1, { duration: 1200, easing: easeEnter });
+      // Signature geometry is spring-driven so it settles with the lotus
+      // instead of running on a separate clock.
+      ring1.value = withSpring(1, motion.spring.float);
+      ring2.value = withDelay(240, withSpring(1, motion.spring.float));
+      sweep.value = withDelay(120, withSpring(1, motion.spring.gentle));
+      load.value = withSpring(1, motion.spring.float);
     }
     const t = setTimeout(goNext, reduceMotion ? AUTO_ADVANCE_REDUCED_MS : AUTO_ADVANCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logoOpacity, logoScale, markScale, motion.spring.bouncy, motion.spring.gentle, reduceMotion, ring1, ring2, sweep]);
+  }, [load, logoOpacity, logoScale, markScale, motion.spring.bouncy, motion.spring.float, motion.spring.gentle, reduceMotion, ring1, ring2, sweep]);
 
   const logoAnim = useAnimatedStyle(() => ({
     transform: [{ scale: logoScale.value }],
@@ -105,7 +110,10 @@ export default function SplashScreen() {
           .damping(motion.spring.snappy.damping)
           .stiffness(motion.spring.snappy.stiffness);
 
-  const exitStyle = useAnimatedStyle(() => ({ opacity: exitOpacity.value }));
+  const exitStyle = useAnimatedStyle(() => ({
+    opacity: exitOpacity.value,
+    transform: [{ scale: exitScale.value }],
+  }));
   const loadStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: load.value }] }));
 
   return (

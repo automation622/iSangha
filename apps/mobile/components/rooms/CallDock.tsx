@@ -2,7 +2,9 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { entrance, layoutTransition, springPop } from '../../lib/motion';
+import { useEffect } from 'react';
 import { Text, haptic } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { useToast } from '../shell/Toast';
@@ -35,6 +37,22 @@ type Control = {
   onPress: () => void;
 };
 
+function DockIcon({ active, danger, reduceMotion, children }: {
+  active?: boolean;
+  danger?: boolean;
+  reduceMotion: boolean;
+  children: React.ReactNode;
+}) {
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (reduceMotion) { scale.value = 1; return; }
+    scale.value = 0.88;
+    scale.value = withSpring(1, springPop);
+  }, [active, danger, reduceMotion, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
 /** One-tap controls with plain labels — no guessing what an icon means. */
 export function CallDock({
   micOn, cameraOn, handRaised, speakerOn = true, captionsOn, chatOpen = false,
@@ -60,7 +78,8 @@ export function CallDock({
 
   return (
     <Animated.View
-      entering={reduceMotion ? undefined : FadeInUp.springify().damping(22).stiffness(200)}
+      entering={entrance(0, reduceMotion)}
+      layout={layoutTransition(reduceMotion)}
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12, alignItems: 'center' }}
       accessibilityRole="toolbar"
@@ -69,7 +88,12 @@ export function CallDock({
       <View style={{ borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}>
         <BlurView intensity={36} tint="dark" style={{ backgroundColor: 'rgba(10,15,30,0.72)' }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10, paddingHorizontal: 8 }}>
-            {controls.map((c) => (
+            {controls.map((c, index) => (
+              <Animated.View
+                key={c.key}
+                entering={entrance(index, reduceMotion)}
+                layout={layoutTransition(reduceMotion)}
+              >
               <Pressable
                 key={c.key}
                 onPress={() => { haptic(c.danger ? 'medium' : 'light'); c.onPress(); }}
@@ -78,6 +102,7 @@ export function CallDock({
                 accessibilityState={{ selected: !!c.active }}
                 style={{ width: 52, alignItems: 'center', gap: 4 }}
               >
+                <DockIcon active={c.active} danger={c.danger} reduceMotion={reduceMotion}>
                 <View
                   style={{
                     width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
@@ -92,10 +117,12 @@ export function CallDock({
                     </View>
                   ) : null}
                 </View>
+                </DockIcon>
                 <Text variant="caption" numberOfLines={1} style={{ color: c.danger ? '#FFB3BE' : 'rgba(255,255,255,0.92)', fontSize: 11 }}>
                   {c.label}
                 </Text>
               </Pressable>
+              </Animated.View>
             ))}
           </View>
         </BlurView>

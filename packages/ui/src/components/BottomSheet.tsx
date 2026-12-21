@@ -4,6 +4,8 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   FadeIn,
+  FadeOut,
+  ZoomOut,
   LinearTransition,
   runOnJS,
   useAnimatedStyle,
@@ -166,7 +168,16 @@ export function BottomSheet({
         return;
       }
       if (e.translationY > 120 || e.velocityY > 900) {
-        runOnJS(closeSheet)();
+        // Continue from the finger: hand drag offset + velocity into the
+        // exit spring, close only once the sheet has left — no jump-cut.
+        translateY.value = translateY.value + dragY.value;
+        dragY.value = 0;
+        scrimOpacity.value = withTiming(0, { duration: motion.duration.fast });
+        translateY.value = withSpring(
+          frame.height,
+          { ...motion.spring.sheet, velocity: Math.max(0, e.velocityY) },
+          (finished) => { if (finished) runOnJS(closeSheet)(); },
+        );
         return;
       }
       // Velocity-projected snap target: where the sheet would land.
@@ -185,9 +196,9 @@ export function BottomSheet({
             best = offset;
           }
         }
-        translateY.value = withSpring(best, motion.spring.sheet);
+        translateY.value = withSpring(best, { ...motion.spring.sheet, velocity: e.velocityY });
       } else {
-        translateY.value = withSpring(0, motion.spring.sheet);
+        translateY.value = withSpring(0, { ...motion.spring.sheet, velocity: e.velocityY });
       }
     });
 
@@ -365,7 +376,7 @@ export function AnimatedFilterChips({
       accessibilityLabel={accessibilityLabel}
     >
       {options.map((opt) => (
-        <Animated.View key={opt} layout={chipLayout} entering={reduceMotion ? undefined : FadeIn.duration(160)}>
+        <Animated.View key={opt} layout={chipLayout} entering={reduceMotion ? undefined : FadeIn.duration(160)} exiting={reduceMotion ? undefined : ZoomOut.duration(90)}>
           <Chip
             label={opt}
             variant="filter"

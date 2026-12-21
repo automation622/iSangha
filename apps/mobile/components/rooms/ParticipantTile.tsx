@@ -4,10 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   cancelAnimation,
-  FadeInUp,
-  FadeOut,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
   withRepeat,
   withSequence,
   withSpring,
@@ -15,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar, Badge, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
-import { springSnappy, staggerDelay } from '../../lib/motion';
+import { entrance, exit, layoutTransition, springFloat, springSnappy, staggerDelay } from '../../lib/motion';
 
 type Props = {
   name: string;
@@ -37,6 +36,35 @@ type Props = {
   onMenuPress?: () => void;
 };
 
+function SpeakingBar({ index, active, reduceMotion }: { index: number; active: boolean; reduceMotion: boolean }) {
+  const scaleY = useSharedValue(1);
+  useEffect(() => {
+    if (!active || reduceMotion) {
+      cancelAnimation(scaleY);
+      scaleY.value = withSpring(1, springSnappy);
+      return;
+    }
+    scaleY.value = withDelay(
+      staggerDelay(index, false),
+      withRepeat(
+        withSequence(
+          withSpring(1.8, springSnappy),
+          withSpring(0.7, springSnappy),
+        ),
+        -1,
+        true,
+      ),
+    );
+    return () => cancelAnimation(scaleY);
+  }, [active, index, reduceMotion, scaleY]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scaleY.value }] }));
+  return (
+    <Animated.View
+      style={[{ width: 4, height: 6 + (index % 3) * 5, borderRadius: 2, backgroundColor: '#F2D492' }, style]}
+    />
+  );
+}
+
 /** Simple, clear call tile. No filters — just a big face, name and state. */
 export function ParticipantTile({
   name, index = 0, spotlight, pinned, isHost, isYou, muted, handRaised,
@@ -51,10 +79,10 @@ export function ParticipantTile({
   const pulse = useSharedValue(0);
   useEffect(() => {
     if (speaking && !reduceMotion) {
-      pulse.value = withRepeat(withTiming(1, { duration: 900 }), -1, true);
+      pulse.value = withRepeat(withSpring(1, springFloat), -1, true);
     } else {
       cancelAnimation(pulse);
-      pulse.value = withTiming(speaking ? 0.6 : 0, { duration: 160 });
+      pulse.value = withSpring(speaking ? 0.6 : 0, springSnappy);
     }
     return () => cancelAnimation(pulse);
   }, [speaking, reduceMotion, pulse]);
@@ -70,7 +98,7 @@ export function ParticipantTile({
     float.value = 0;
     float.value = reduceMotion
       ? withTiming(1, { duration: 200 })
-      : withSequence(withSpring(0.35, springSnappy), withTiming(1, { duration: 1800 }));
+      : withSequence(withSpring(0.35, springSnappy), withSpring(1, springFloat));
     return () => cancelAnimation(float);
   }, [reactionGlyph, reactionKey, reduceMotion, float]);
   const floatStyle = useAnimatedStyle(() => ({
@@ -83,8 +111,9 @@ export function ParticipantTile({
 
   const tile = (
     <Animated.View
-      entering={reduceMotion ? undefined : FadeInUp.delay(staggerDelay(index, false)).springify().damping(20).stiffness(220)}
-      exiting={reduceMotion ? undefined : FadeOut.duration(180)}
+      entering={entrance(index, reduceMotion)}
+      exiting={exit(reduceMotion)}
+      layout={layoutTransition(reduceMotion)}
       style={{ position: 'relative' }}
     >
       {speaking ? (
@@ -122,7 +151,7 @@ export function ParticipantTile({
           {speaking ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessibilityLiveRegion="polite">
               {[0, 1, 2, 3].map((bar) => (
-                <View key={bar} style={{ width: 4, height: 6 + (bar % 3) * 5, borderRadius: 2, backgroundColor: '#F2D492' }} />
+                <SpeakingBar key={bar} index={bar} active={!!speaking} reduceMotion={reduceMotion} />
               ))}
               <Text variant="caption" style={{ color: '#F2D492' }}>Speaking</Text>
             </View>

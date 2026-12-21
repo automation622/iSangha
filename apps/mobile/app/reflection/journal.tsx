@@ -10,6 +10,10 @@ import {
   addJournalEntry, deleteJournalEntry, journalStats, listJournal, promptsForTopic, type JournalEntry,
 } from '../../lib/reflectionJournal';
 import { enqueue, isOnline } from '../../lib/offline';
+import Animated from 'react-native-reanimated';
+import { entrance, exit, layoutTransition } from '../../lib/motion';
+import { SwipeableRow } from '../../components/motion/SwipeableRow';
+import { useTheme } from '../../lib/theme';
 
 /** Private journal — on this device only, shared only by explicit choice. */
 export default function ReflectionJournalScreen() {
@@ -21,6 +25,7 @@ export default function ReflectionJournalScreen() {
   const [topic, setTopic] = useState<ReflectionTopic | null>(null);
   const refresh = useCallback(() => { void listJournal().then(setEntries); }, []);
   useEffect(refresh, [refresh]);
+  const { reduceMotion } = useTheme();
   const stats = journalStats(entries);
   const prompt = promptsForTopic(topic)[0];
 
@@ -61,8 +66,10 @@ export default function ReflectionJournalScreen() {
             <Text variant="footnote" tone="secondary">
               {stats.total} reflection{stats.total === 1 ? '' : 's'} kept{stats.topMood ? ` · often feeling ${stats.topMood.toLowerCase()}` : ''}
             </Text>
-            {entries.map((e) => (
-              <GlassCard key={e.id} padding={16} radius="xl">
+            {entries.map((e, i) => (
+              <Animated.View key={e.id} entering={entrance(i, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
+              <SwipeableRow right={{ label: 'Delete', onAction: () => { void deleteJournalEntry(e.id).then(refresh); } }}>
+              <GlassCard padding={16} radius="xl">
                 <View style={{ gap: 8 }}>
                   <Text variant="body">{e.text}</Text>
                   <Text variant="footnote" tone="secondary">
@@ -76,6 +83,8 @@ export default function ReflectionJournalScreen() {
                   </View>
                 </View>
               </GlassCard>
+              </SwipeableRow>
+              </Animated.View>
             ))}
           </>
         )}

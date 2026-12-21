@@ -7,9 +7,11 @@ import {
   useDerivedValue,
   useSharedValue,
   withRepeat,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { springSoft } from '../../lib/motion';
 
 export interface SkiaCoachOrbProps {
   size?: number;
@@ -23,6 +25,8 @@ const BARS = 9;
 export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
   const { reduceMotion } = useTheme();
   const phase = useSharedValue(0);
+  const amplitudeValue = useSharedValue(5);
+  const groupOpacity = useSharedValue(0.95);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -38,8 +42,19 @@ export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
     return () => cancelAnimation(phase);
   }, [phase, reduceMotion, state]);
 
+  useEffect(() => {
+    const target = state === 'speaking' ? 16 : state === 'listening' ? 8 : state === 'thinking' ? 3 : 5;
+    amplitudeValue.value = reduceMotion ? target : withSpring(target, springSoft);
+    groupOpacity.value = reduceMotion
+      ? (state === 'thinking' ? 0.45 : 0.95)
+      : withSpring(state === 'thinking' ? 0.45 : 0.95, springSoft);
+    return () => {
+      cancelAnimation(amplitudeValue);
+      cancelAnimation(groupOpacity);
+    };
+  }, [amplitudeValue, groupOpacity, reduceMotion, state]);
+
   const c = size / 2;
-  const amplitude = state === 'speaking' ? 16 : state === 'listening' ? 8 : state === 'thinking' ? 3 : 5;
   const ringOpacity = useDerivedValue(() =>
     reduceMotion ? 0.35 : 0.3 + Math.sin(phase.value) * 0.14,
   );
@@ -64,9 +79,9 @@ export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
           opacity={ringOpacity}
         />
       ))}
-      <Group opacity={state === 'thinking' ? 0.45 : 0.95}>
+      <Group opacity={groupOpacity}>
         {Array.from({ length: BARS }, (_, i) => (
-          <WaveBar key={i} index={i} c={c} phase={phase} amplitude={amplitude} calm={reduceMotion} />
+          <WaveBar key={i} index={i} c={c} phase={phase} amplitude={amplitudeValue} calm={reduceMotion} />
         ))}
       </Group>
     </Canvas>
@@ -83,13 +98,13 @@ function WaveBar({
   index: number;
   c: number;
   phase: { value: number };
-  amplitude: number;
+  amplitude: { value: number };
   calm: boolean;
 }) {
   const height = useDerivedValue(() => {
     if (calm) return 6;
     const envelope = 1 - Math.abs(index - (BARS - 1) / 2) / BARS;
-    return 4 + Math.abs(Math.sin(phase.value + index * 0.7)) * amplitude * envelope;
+    return 4 + Math.abs(Math.sin(phase.value + index * 0.7)) * amplitude.value * envelope;
   });
   const y = useDerivedValue(() => c - height.value / 2);
   return (
