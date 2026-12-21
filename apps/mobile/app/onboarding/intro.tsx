@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   ScrollView,
   View,
   type LayoutChangeEvent,
@@ -86,6 +87,13 @@ export default function IntroScreen() {
   const scrollRef = useRef<{ scrollTo: (o: { x: number; animated?: boolean }) => void } | null>(null);
   const { reduceMotion } = useTheme();
   const slideWidth = pageWidth > 0 ? pageWidth : frameWidth;
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      router.prefetch('/onboarding/login');
+      router.prefetch('/onboarding/signup');
+    }
+  }, [router]);
 
   const onCarouselLayout = (e: LayoutChangeEvent) => {
     const w = e.nativeEvent.layout.width;

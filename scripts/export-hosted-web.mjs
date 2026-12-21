@@ -62,16 +62,19 @@ for (const name of fs.readdirSync(tmpDir)) {
   fs.cpSync(path.join(tmpDir, name), path.join(outDir, name), { recursive: true });
 }
 
-if (!fs.existsSync(path.join(outDir, 'vercel.json'))) {
-  fs.writeFileSync(
-    path.join(outDir, 'vercel.json'),
-    JSON.stringify(
-      { buildCommand: 'npm run build', outputDirectory: '.', framework: null },
-      null,
-      2,
-    ) + '\n',
-  );
-}
+const vercelPath = path.join(outDir, 'vercel.json');
+const vercelConfig = {
+  buildCommand: 'npm run build',
+  outputDirectory: '.',
+  framework: null,
+  rewrites: [
+    {
+      source: '/((?!_expo/|assets/|deploy-stamp\\.json|favicon\\.ico).*)',
+      destination: '/index.html',
+    },
+  ],
+};
+fs.writeFileSync(vercelPath, JSON.stringify(vercelConfig, null, 2) + '\n');
 
 const stamp = execSync('git rev-parse HEAD', { cwd: root, encoding: 'utf8' }).trim();
 fs.writeFileSync(

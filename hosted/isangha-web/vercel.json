@@ -1,5 +1,11 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": ".",
-  "framework": null
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/((?!_expo/|assets/|deploy-stamp\\.json|favicon\\.ico).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

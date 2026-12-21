@@ -73,12 +73,16 @@ function RootStack() {
     gestureEnabled: true,
     contentStyle: { backgroundColor: colors.bg as string },
   };
+  const webStackOpts =
+    Platform.OS === 'web'
+      ? ({ animationDuration: 0 } as const)
+      : null;
   const onboardingFade = Platform.OS === 'web' ? ('none' as const) : ('fade' as const);
   return (
     <>
       <StatusBar style={resolved === 'dark' ? 'light' : 'dark'} />
       <GlobalWebStyles />
-      <Stack screenOptions={rootScreenOptions}>
+      <Stack screenOptions={{ ...rootScreenOptions, ...webStackOpts }}>
         <Stack.Screen name="index" options={{ animation: 'none' }} />
         <Stack.Screen name="onboarding/splash" options={{ animation: onboardingFade, gestureEnabled: false }} />
         <Stack.Screen name="onboarding/intro" options={{ animation: onboardingFade, gestureEnabled: false }} />

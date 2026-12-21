@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { GlowOrb, Text, useTheme } from '@isangha/ui';
@@ -25,6 +25,13 @@ export default function SplashScreen() {
     gone.current = true;
     router.replace('/onboarding/intro');
   };
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      router.prefetch('/onboarding/intro');
+      router.prefetch('/onboarding/login');
+    }
+  }, [router]);
 
   useEffect(() => {
     if (!reduceMotion) {
