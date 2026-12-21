@@ -7,5 +7,6 @@ hosted/isangha-web/.export-tmp
 *.log
 .DS_Store
 apps/mobile/package-lock.json
+apps/server/prisma/content-seed.js
 qa-screens/
 qa-out/
