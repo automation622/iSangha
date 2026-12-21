@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
-import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
+import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text, haptic } from '@isangha/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
 import { SosButton } from '../../components/SosButton';
@@ -48,7 +47,7 @@ export default function PracticeSession() {
     onBreathPhase: (nextPhase, secondsLeftInPhase) => {
       setBreathPhase(nextPhase);
       setBreathSecondsLeft(secondsLeftInPhase);
-      void Haptics.selectionAsync();
+      haptic('selection');
     },
     onBreathSecond: (secs) => setBreathSecondsLeft(secs),
     onComplete: () => setPhase('complete'),
@@ -66,7 +65,7 @@ export default function PracticeSession() {
     if (phase !== 'complete' || completedRef.current || !dayId || !programId) return;
     completedRef.current = true;
     completePracticeDay(String(dayId), String(programId));
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    haptic('success');
   }, [completePracticeDay, dayId, phase, programId]);
 
   const finishNow = useCallback(() => setPhase('complete'), []);

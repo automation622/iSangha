@@ -29,7 +29,7 @@ export type {
   LayoutTokens,
   MotionTokens,
 } from './theme/types';
-export { haptic, type HapticKind } from './haptics';
+export { haptic, setHapticsEnabled, hapticsEnabled, subscribeHaptics, type HapticKind } from './haptics';
 
 // Primitives
 export { Text, type TextProps } from './components/Text';

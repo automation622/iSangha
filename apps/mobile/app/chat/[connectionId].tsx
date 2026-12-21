@@ -56,8 +56,8 @@ export default function ChatScreen() {
   const gateState = connection
     ? consentGateState({
         sharedRoom: Boolean(connection.sharedSessionId),
-        youOpened: true,
-        peerOpened: true,
+        youOpened: Boolean((connection as any).youOpened),
+        peerOpened: Boolean((connection as any).peerOpened),
       })
     : 'locked-no-room';
 

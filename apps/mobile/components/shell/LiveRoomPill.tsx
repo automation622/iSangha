@@ -221,18 +221,8 @@ export function LiveRoomPill() {
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
           />
         ) : null}
-        <Pressable
-          onPress={() => setExpanded((v) => !v)}
-          accessibilityRole="button"
-          accessibilityLabel={
-            expanded
-              ? `Live room ${activeCallRoom.title}, expanded controls`
-              : `Live room ${activeCallRoom.title}`
-          }
-          accessibilityState={{ expanded }}
-          style={{ flex: 1, paddingHorizontal: 14, paddingVertical: 10 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+        <View style={{ flex: 1, paddingHorizontal: 14, paddingVertical: 10 }}>
+          <Pressable onPress={() => setExpanded((v) => !v)} accessibilityRole="button" accessibilityLabel={expanded ? `Live room ${activeCallRoom.title}, collapse controls` : `Live room ${activeCallRoom.title}, expand controls`} accessibilityState={{ expanded }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
             <LivePulseDot reduceMotion={reduceMotion} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="caption" style={{ color: expanded ? 'rgba(255,255,255,0.8)' : undefined }}>
@@ -243,50 +233,27 @@ export function LiveRoomPill() {
               </Text>
             </View>
             <WaveBars reduceMotion={reduceMotion} light={expanded} />
-            <Animated.View style={expandedContentStyle} pointerEvents={expanded ? 'auto' : 'none'}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <PressableScale
-                  onPress={goToCall}
-                  accessibilityLabel="Return to call"
-                  scaleTo={0.92}
-                  style={{
-                    minWidth: 44,
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="call" size={22} color={colors.textAccent as string} />
-                </PressableScale>
-                <PressableScale
-                  onPress={() => {
-                    endCall();
-                    setExpanded(false);
-                  }}
-                  accessibilityLabel="Leave call"
-                  scaleTo={0.92}
-                  style={{
-                    minWidth: 44,
-                    minHeight: 44,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="close" size={22} color={colors.danger as string} />
-                </PressableScale>
-              </View>
-            </Animated.View>
             <Animated.View style={chevronStyle}>
               <Ionicons name="chevron-down" size={16} color={expanded ? '#FFFFFF' : (colors.textSecondary as string)} />
             </Animated.View>
-          </View>
+          </Pressable>
+          <Animated.View style={expandedContentStyle} pointerEvents={expanded ? 'auto' : 'none'}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+              <PressableScale onPress={goToCall} accessibilityLabel="Return to call" scaleTo={0.92} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="call" size={22} color={colors.textAccent as string} />
+              </PressableScale>
+              <PressableScale onPress={() => { endCall(); setExpanded(false); }} accessibilityLabel="Leave call" scaleTo={0.92} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close" size={22} color={colors.danger as string} />
+              </PressableScale>
+            </View>
+          </Animated.View>
           <Animated.View
             style={[{ marginTop: 8 }, expandedContentStyle]}
             pointerEvents={expanded ? 'auto' : 'none'}
           >
             <GhostButton title="Open room" size="sm" onPress={goToCall} />
           </Animated.View>
-        </Pressable>
+        </View>
       </Animated.View>
     </View>
   );

@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './Glass';
+import { IconButton } from './IconButton';
 import { Chip } from './Chip';
 import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
@@ -261,16 +262,17 @@ export function BottomSheet({
               padding={0}
             >
               {showHandle ? (
-                <View
-                  style={{
-                    alignSelf: 'center',
-                    width: 36,
-                    height: 5,
-                    borderRadius: 3,
-                    marginTop: 8,
-                    backgroundColor: colors.controlTrack as string,
-                  }}
-                />
+                <Pressable
+                  onPress={dismissible ? closeSheet : undefined}
+                  disabled={!dismissible}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close sheet"
+                  accessibilityHint={draggable ? 'Tap to close, or drag down' : 'Tap to close'}
+                  hitSlop={12}
+                  style={{ alignSelf: 'center', minWidth: 88, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}
+                >
+                  <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.controlTrack as string }} />
+                </Pressable>
               ) : null}
               <ScrollView
                 keyboardShouldPersistTaps="handled"
@@ -312,6 +314,13 @@ export function BottomSheet({
                         </Text>
                       </Animated.View>
                     ) : null}
+                    {dismissible ? (
+                      <IconButton icon="close" accessibilityLabel="Close" onPress={closeSheet} size={32} variant="glass" />
+                    ) : null}
+                  </View>
+                ) : dismissible ? (
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <IconButton icon="close" accessibilityLabel="Close" onPress={closeSheet} size={32} variant="glass" />
                   </View>
                 ) : null}
                 {children}

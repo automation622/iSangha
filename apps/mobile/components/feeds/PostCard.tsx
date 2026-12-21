@@ -107,13 +107,7 @@ export function PostCard({
           {post.mood ? <Badge label={`Feeling ${post.mood.toLowerCase()}`} size="sm" tone="neutral" /> : null}
         </View>
       </View>
-      <IconButton
-        icon="ellipsis-horizontal"
-        variant="ghost"
-        size={32}
-        accessibilityLabel="More options"
-        onPress={() => setOptionsOpen(true)}
-      />
+      <View style={{ width: 44 }} />
     </View>
   );
 
@@ -140,7 +134,7 @@ export function PostCard({
       ) : null}
       {post.voiceDurationSec ? (
         <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconButton icon={voicePlaying ? 'pause' : 'play'} variant="glass" size={40} accessibilityLabel={voicePlaying ? 'Pause voice reflection' : 'Play voice reflection'} onPress={() => setVoicePlaying(!voicePlaying)} />
+          <IconButton icon={voicePlaying ? 'pause' : 'play'} variant="glass" size={40} accessibilityLabel={voicePlaying ? 'Pause voice preview' : 'Play voice preview (no audio yet)'} onPress={() => setVoicePlaying(!voicePlaying)} />
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
             {[10,18,12,22,14,20,9,16,12,19,11,15].map((h,i)=>(<View key={i} style={{ width: 3, height: h, borderRadius: 2, backgroundColor: voicePlaying ? (colors.accent as string) : (colors.textTertiary as string) }} />))}
           </View>
@@ -156,7 +150,7 @@ export function PostCard({
                 icon="play"
                 variant="glass"
                 size={56}
-                accessibilityLabel="Play video"
+                accessibilityLabel="Open video preview (no video playback yet)"
                 onPress={onPress}
               />
             </View>
@@ -187,7 +181,7 @@ export function PostCard({
                 icon="play"
                 variant="glass"
                 size={56}
-                accessibilityLabel="Play video"
+                accessibilityLabel="Open video preview (no video playback yet)"
                 onPress={() => setVideoPlaying(true)}
               />
             </View>
@@ -252,11 +246,21 @@ export function PostCard({
 
   const inner = (
     <View style={{ gap: 0 }}>
-      {header}
-      <View style={{ marginTop: 12, gap: 0 }}>
-        {body}
-        {media}
+      <View style={{ position: 'absolute', right: 0, top: 0, zIndex: 2 }}>
+        <IconButton icon="ellipsis-horizontal" variant="ghost" size={32} accessibilityLabel="More options" onPress={() => setOptionsOpen(true)} />
       </View>
+      {variant === 'list' && onPress ? (
+        <PressableScale onPress={onPress} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel={`Open post by ${post.author}`}>
+          {header}
+          <View style={{ marginTop: 12 }}>{body}</View>
+        </PressableScale>
+      ) : (
+        <>
+          {header}
+          <View style={{ marginTop: 12 }}>{body}</View>
+        </>
+      )}
+      {media}
       {actions}
       <PostOptionsSheet
         visible={optionsOpen}
@@ -280,15 +284,6 @@ export function PostCard({
     );
   }
 
-  return (
-    <PressableScale
-      onPress={onPress}
-      scaleTo={0.985}
-      haptic="light"
-      accessibilityRole="button"
-      accessibilityLabel={`Post by ${post.author}. ${post.body}`}
-    >
-      <GlassCard>{inner}</GlassCard>
-    </PressableScale>
-  );
+  // No whole-card pressable: actions/media controls must not nest inside it.
+  return <GlassCard>{inner}</GlassCard>;
 }

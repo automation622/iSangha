@@ -122,7 +122,7 @@ export function SegmentedControl<T extends string>({
     onChange(v);
   };
 
-  const h = size === 'sm' ? 36 : 44;
+  const h = size === 'sm' ? 44 : 48;
   return (
     <View
       accessibilityRole="tablist"
@@ -164,7 +164,7 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={opt.label}
             accessibilityState={{ selected }}
-            hitSlop={{ top: 4, bottom: 4 }}
+            hitSlop={{ top: 6, bottom: 6 }}
             onPress={() => select(opt.value)}
             haptic="none"
             style={{ flex: 1, minWidth: 72, minHeight: h - 8, justifyContent: 'center', alignItems: 'center' }}

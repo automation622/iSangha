@@ -142,7 +142,8 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           <Text variant="body" tone="secondary" style={{ marginBottom: 12 }}>
             If you are in immediate danger, call your local emergency number now.
           </Text>
-          <SectionHeader title="Nearby community" />
+          <SectionHeader title="Nearby community (preview examples)" />
+          <Text variant="footnote" tone="secondary" style={{ marginBottom: 8 }}>Example helpers only — live nearby matching is not connected yet. Use crisis lines or emergency services for real help.</Text>
           <ListGroup>
             {NEARBY_HELPERS_DEMO.map((h) => (
               <ListRow key={h.id} title={`${h.name} · ~${h.minutesAway} min away`} subtitle={h.can} leading="people-outline" trailing="none" />
@@ -172,12 +173,12 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
             <SecondaryButton
               fullWidth
               icon="notifications-outline"
-              title={hostNotified ? 'Host notified' : 'Quietly alert the host'}
+              title={hostNotified ? 'Alert recorded on this device' : 'Record a host alert'}
               disabled={hostNotified}
               onPress={() => {
                 recordSos('alert_host', sessionId);
                 setHostNotified(true);
-                showToast({ title: 'The host has been notified', tone: 'success' });
+                showToast({ title: 'Recorded here only — host notification is not live yet' });
               }}
               style={{ marginTop: 12 }}
             />
@@ -192,14 +193,7 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           <Text variant="body" tone="secondary" align="center">
             Please stay with us. This is peer support — not emergency care.
           </Text>
-          <GhostButton
-            title="Demo: listener answers now"
-            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceAnswer: true }))}
-          />
-          <GhostButton
-            title="Demo: no listener"
-            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceTimeout: true }))}
-          />
+          <Text variant="footnote" tone="tertiary" align="center">Listener matching is a preview and not connected to a live listener yet.</Text>
           <GhostButton title="Cancel" onPress={onClose} />
         </View>
       ) : null}

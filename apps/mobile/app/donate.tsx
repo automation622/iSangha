@@ -14,12 +14,19 @@ export default function DonateScreen() {
         onChoose={(id) => {
           void marketplaceApi.donate({ amountCents: id === 'free' ? 0 : id === 'upkeep' ? 100 : undefined });
           toast.show({
-            title: id === 'free' ? 'Welcome — joining free' : 'Thank you for supporting upkeep',
+            title: id === 'free' ? 'Welcome — joining free' : 'Pledge recorded — no payment taken yet',
             tone: 'success',
           });
         }}
       />
-      <DonationPicker index={2} title="Host an event or offer a service" />
+      <DonationPicker
+        index={2}
+        title="Host an event or offer a service"
+        onChoose={(id) => {
+          void marketplaceApi.donate({ amountCents: id === 'free' ? 0 : id === 'upkeep' ? 100 : undefined });
+          toast.show({ title: id === 'free' ? 'Hosting interest recorded — free' : 'Pledge recorded — no payment taken yet', tone: 'success' });
+        }}
+      />
     </Screen>
   );
 }

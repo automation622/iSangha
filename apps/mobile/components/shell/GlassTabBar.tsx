@@ -77,7 +77,7 @@ function TabItem({
       accessibilityLabel={label}
       haptic="none"
       onPress={onPress}
-      style={{ flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', gap: 1 }}
+      style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 1 }}
     >
       <Animated.View style={iconStyle}>
         <Ionicons

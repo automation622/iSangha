@@ -13,6 +13,7 @@ import { registerAiRoutes } from './ai/routes';
 import { registerMarketplaceRoutes } from './marketplace';
 import { registerCoreRoutes } from './core';
 import { seedContent } from './content-seed';
+import { callerId, requireAdmin, requireAuth, signToken } from './auth';
 import {
   isKarmaFeedbackComplete,
   evaluateAchievements,
@@ -42,16 +43,7 @@ registerAiRoutes(app);
 registerMarketplaceRoutes(app, prisma);
 registerCoreRoutes(app, prisma);
 
-app.post('/auth/login', async (req, reply) => {
-  const body = z
-    .object({ email: z.string().email(), password: z.string().min(6) })
-    .parse(req.body);
-  const user = await prisma.user.findUnique({ where: { email: body.email } });
-  if (!user) {
-    return reply.status(401).send({ error: 'Invalid credentials' });
-  }
-  return { token: `mock-${user.id}`, user };
-});
+app.post('/auth/login', async (_req, reply) => reply.status(501).send({ error:'password_login_not_enabled', truth:'Use OTP sign-in; password is never ignored.' }));
 
 app.get('/rooms', async () => {
   return prisma.room.findMany({ orderBy: { createdAt: 'desc' } });
@@ -59,13 +51,13 @@ app.get('/rooms', async () => {
 
 app.get('/feeds', async () => {
   return prisma.feedPost.findMany({
-    include: { author: true, _count: { select: { likes: true, comments: true } } },
+    include: { author: true },
     orderBy: { createdAt: 'desc' },
   });
 });
 
-app.post('/karma', async (req, reply) => {
-  const input = karmaSchema.parse(req.body);
+app.post('/karma', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
+  const input = { ...karmaSchema.parse(req.body), raterId: uidAuth };
   if (!validateKarmaScores(input.scores as KarmaScores)) {
     return reply.status(400).send({ error: 'Invalid scores' });
   }
@@ -117,7 +109,7 @@ app.post('/karma', async (req, reply) => {
   return created;
 });
 
-app.get('/karma/can-join', async (req) => {
+app.get('/karma/can-join', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const q = z
     .object({
       userId: z.string(),
@@ -127,7 +119,7 @@ app.get('/karma/can-join', async (req) => {
     .parse(req.query);
 
   const ratings = await prisma.karmaRating.findMany({
-    where: { raterId: q.userId },
+    where: { raterId: uidAuth },
   });
   const lastSession = q.lastSessionId
     ? await prisma.roomSession.findUnique({
@@ -140,7 +132,7 @@ app.get('/karma/can-join', async (req) => {
   if (lastSession) {
     participantsBySession[lastSession.id] = lastSession.participants
       .map((p) => p.userId)
-      .filter((id) => id !== q.userId);
+      .filter((id) => id !== uidAuth);
   }
 
   const result = canJoinRoom({
@@ -159,16 +151,16 @@ app.get('/karma/can-join', async (req) => {
       },
       createdAt: r.createdAt,
     })),
-    userId: q.userId,
+    userId: uidAuth,
     targetRoomSessionId: q.targetRoomId,
   });
   return result;
 });
 
-app.post('/karma/session-complete', async (req) => {
+app.post('/karma/session-complete', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const body = z
     .object({
-      userId: z.string(),
+      userId: z.string().optional(),
       sessionId: z.string(),
       participantIds: z.array(z.string()),
     })
@@ -190,11 +182,11 @@ app.post('/karma/session-complete', async (req) => {
         createdAt: r.createdAt,
       })),
     ),
-    body.userId,
+    uidAuth,
     body.sessionId,
   );
   if (!complete) return { awarded: false };
-  await awardKarmaPoints(prisma, body.userId, 'feedback_complete', body.sessionId);
+  await awardKarmaPoints(prisma, uidAuth, 'feedback_complete', body.sessionId);
   return { awarded: true };
 });
 
@@ -202,9 +194,9 @@ app.get('/practices', async () =>
   prisma.practiceProgram.findMany({ include: { days: { orderBy: { dayIndex: 'asc' } } } }),
 );
 
-app.post('/practices/:slug/enroll', async (req) => {
+app.post('/practices/:slug/enroll', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const { slug } = req.params as { slug: string };
-  const { userId } = z.object({ userId: z.string() }).parse(req.body);
+  const userId = uidAuth;
   const program = await prisma.practiceProgram.findUnique({ where: { slug } });
   if (!program) return { error: 'not_found' };
   return prisma.practiceEnrollment.upsert({
@@ -214,9 +206,9 @@ app.post('/practices/:slug/enroll', async (req) => {
   });
 });
 
-app.post('/practices/days/:dayId/complete', async (req) => {
+app.post('/practices/days/:dayId/complete', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const { dayId } = req.params as { dayId: string };
-  const { userId } = z.object({ userId: z.string() }).parse(req.body);
+  const userId = uidAuth;
   const day = await prisma.practiceDay.findUnique({ where: { id: dayId } });
   if (!day) return { error: 'not_found' };
   const enrollment = await prisma.practiceEnrollment.findFirst({
@@ -242,9 +234,9 @@ app.get('/courses', async () =>
   }),
 );
 
-app.post('/courses/:slug/enroll', async (req) => {
+app.post('/courses/:slug/enroll', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const { slug } = req.params as { slug: string };
-  const { userId } = z.object({ userId: z.string() }).parse(req.body);
+  const userId = uidAuth;
   const course = await prisma.course.findUnique({ where: { slug } });
   if (!course) return { error: 'not_found' };
   return prisma.courseEnrollment.upsert({
@@ -254,9 +246,9 @@ app.post('/courses/:slug/enroll', async (req) => {
   });
 });
 
-app.post('/courses/lessons/:lessonId/complete', async (req) => {
+app.post('/courses/lessons/:lessonId/complete', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const { lessonId } = req.params as { lessonId: string };
-  const { userId } = z.object({ userId: z.string() }).parse(req.body);
+  const userId = uidAuth;
   await prisma.lessonProgress.upsert({
     where: { userId_lessonId: { userId, lessonId } },
     create: { userId, lessonId },
@@ -266,7 +258,7 @@ app.post('/courses/lessons/:lessonId/complete', async (req) => {
   return { ok: true };
 });
 
-app.get('/users/:userId/karma-ledger', async (req) => {
+app.get('/users/:userId/karma-ledger', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return; if((req.params as any).userId!==uidAuth) return reply.status(403).send({error:'forbidden'});
   const { userId } = req.params as { userId: string };
   return prisma.karmaPointLedger.findMany({
     where: { userId },
@@ -274,7 +266,7 @@ app.get('/users/:userId/karma-ledger', async (req) => {
   });
 });
 
-app.get('/users/:userId/achievements', async (req) => {
+app.get('/users/:userId/achievements', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return; if((req.params as any).userId!==uidAuth) return reply.status(403).send({error:'forbidden'});
   const { userId } = req.params as { userId: string };
   const ratings = await prisma.karmaRating.findMany({ where: { subjectId: userId } });
   const mapped = ratings.map((r) => ({
@@ -315,35 +307,35 @@ app.get('/users/:userId/achievements', async (req) => {
   };
 });
 
-app.post('/sos', async (req) => {
+app.post('/sos', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const body = z
     .object({
-      userId: z.string(),
+      userId: z.string().optional(),
       type: z.enum(['breathing', 'helpline', 'alert_host']),
       roomSessionId: z.string().optional(),
       countryCode: z.string().optional(),
       meta: z.string().optional(),
     })
     .parse(req.body);
-  const event = await prisma.sosEvent.create({ data: body });
+  const event = await prisma.sosEvent.create({ data: { ...body, userId: uidAuth } });
   if (body.type === 'alert_host' && body.roomSessionId) {
     req.log.warn({ event }, 'SOS host alert');
   }
   return event;
 });
 
-app.get('/sos/recent', async () =>
-  prisma.sosEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
-);
+app.get('/sos/recent', async (req, reply) => { if(!requireAdmin(req,reply)) return;
+  return prisma.sosEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 50 });
+});
 
-app.post('/admin/seed-content', async () => {
+app.post('/admin/seed-content', async (req, reply) => { if(!requireAdmin(req,reply)) return;
   await seedContent(prisma);
   return { ok: true };
 });
 
-app.post('/rooms/sessions/:sessionId/complete', async (req) => {
+app.post('/rooms/sessions/:sessionId/complete', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
   const { sessionId } = req.params as { sessionId: string };
-  const { userId } = z.object({ userId: z.string() }).parse(req.body);
+  const userId = uidAuth;
   await prisma.roomSession.update({
     where: { id: sessionId },
     data: { endedAt: new Date() },

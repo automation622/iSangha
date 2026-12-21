@@ -16,7 +16,7 @@ export default function SosScreen() {
           index={0}
           onSos={() => {
             void marketplaceApi.sosAlert({ scope: 'local_community' });
-            toast.show({ title: 'Nearby community alerted', tone: 'success' });
+            toast.show({ title: 'SOS preview opened — live nearby alerting is not connected yet' });
             setSheetOpen(true);
           }}
         />
@@ -24,7 +24,7 @@ export default function SosScreen() {
           index={0}
           onSos={() => {
             void marketplaceApi.sosAlert({ scope: 'local_community' });
-            toast.show({ title: 'Nearby community alerted', tone: 'success' });
+            toast.show({ title: 'SOS preview opened — live nearby alerting is not connected yet' });
             setSheetOpen(true);
           }}
         />

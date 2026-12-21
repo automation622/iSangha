@@ -39,13 +39,13 @@ export default function VerifyIdentityScreen() {
   const chooseSource = () => {
     startVerification();
     setSheetOpen(false);
-    showToast({ title: 'ID received' });
+    showToast({ title: 'Preview only — no ID was uploaded or checked' });
   };
 
   if (verificationStatus === 'pending') {
     return (
       <Screen title="Identity verification" back>
-        <Banner tone="info" title="We're reviewing your ID" message="This usually takes a few minutes. We'll let you know." />
+        <Banner tone="info" title="Preview review" message="No ID was uploaded. Real verification is not connected yet." />
         <VerificationSteps status="pending" />
       </Screen>
     );
@@ -67,12 +67,12 @@ export default function VerifyIdentityScreen() {
         <View style={{ alignItems: 'center', gap: 16, marginTop: 8 }}>
           <Illustration name="verify" size={120} />
           <Text variant="title2" align="center">
-            You&apos;re verified
+            Preview complete
           </Text>
           <Text variant="callout" tone="secondary" align="center">
-            Thanks for helping keep iSangha safe. You can now host rooms.
+            This preview does not verify identity. Real ID checking is not connected yet.
           </Text>
-          <Badge label="Verified" tone="success" />
+          <Badge label="Preview only" tone="neutral" />
         </View>
       </Screen>
     );
@@ -94,7 +94,7 @@ export default function VerifyIdentityScreen() {
               Keep the community safe
             </Text>
             <Text variant="callout" tone="secondary" align="center">
-              Verified members can host rooms. Your ID is checked once and never shown to other members.
+              Preview flow only. No photo is taken, uploaded, or checked in this build.
             </Text>
           </View>
         </GlassCard>
@@ -102,14 +102,14 @@ export default function VerifyIdentityScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary as string} />
           <Text variant="footnote" tone="tertiary">
-            Your ID is encrypted and only used for verification.
+            Nothing leaves this device in this preview.
           </Text>
         </View>
       </Screen>
       <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Add your ID">
         <ListGroup>
-          <ListRow title="Take a photo" leading="camera-outline" onPress={chooseSource} />
-          <ListRow title="Choose from library" leading="image-outline" onPress={chooseSource} />
+          <ListRow title="Preview: take a photo" leading="camera-outline" onPress={chooseSource} />
+          <ListRow title="Preview: choose from library" leading="image-outline" onPress={chooseSource} />
         </ListGroup>
       </BottomSheet>
     </>

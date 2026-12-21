@@ -92,18 +92,23 @@ export function DonationPicker({
                 key={c.id}
                 label={c.label}
                 selected={choice === c.id}
-                onPress={() => {
-                  setChoice(c.id);
-                  onChoose?.(c.id);
-                }}
+                onPress={() => setChoice(c.id)}
               />
             ))}
           </View>
           {selected ? (
             <Text variant="footnote" tone="tertiary">
-              {selected.note}
+              {selected.note} Selecting an option does not charge you.
             </Text>
           ) : null}
+          {onChoose ? (
+            <PrimaryButton
+              title={choice === 'free' ? 'Confirm joining free' : 'Confirm pledge (no payment taken yet)'}
+              onPress={() => onChoose(choice)}
+            />
+          ) : (
+            <Text variant="footnote" tone="tertiary">Preview only — donations are not being collected yet.</Text>
+          )}
         </View>
       </GlassCard>
     </Animated.View>

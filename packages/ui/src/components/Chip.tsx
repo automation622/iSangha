@@ -110,7 +110,8 @@ export function Chip({
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
-          minHeight: variant === 'choice' ? 48 : variant === 'tag' ? 24 : 40,
+          minHeight: variant === 'choice' ? 48 : variant === 'tag' && !onPress ? 24 : 44,
+          opacity: disabled ? 0.45 : 1,
           paddingHorizontal: variant === 'tag' ? 8 : 16,
           borderRadius: radius.pill,
           borderWidth: variant === 'choice' ? 1.5 : 1,
@@ -164,12 +165,12 @@ export function Chip({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={role}
-      accessibilityState={{ selected: !!selected }}
+      accessibilityState={{ selected: !!selected, disabled: !!disabled }}
       accessibilityLabel={accessibilityLabel ?? label}
       testID={testID}
       haptic="selection"
       scaleTo={0.96}
-      hitSlop={variant === 'filter' ? { top: 2, bottom: 2 } : undefined}
+      hitSlop={variant === 'tag' ? 10 : undefined}
       style={style}
     >
       {body}

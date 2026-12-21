@@ -20,8 +20,10 @@ export async function setAuthToken(t: string | null): Promise<void> {
 }
 export const getAuthToken = () => token;
 
+export const fallbackTruth={persisted:false,source:'local-fallback',truth:'Not sent to server; saved only on this device / demo.'};
+function labelFallback<T>(f:T):T{return f&&typeof f==='object'&&!Array.isArray(f)?{...f,...fallbackTruth}:f}
 async function call<T>(method: string, path: string, body?: unknown, fallback?: T): Promise<T> {
-  if (!BASE) return fallback as T;
+  if (!BASE) return labelFallback(fallback) as T;
   try {
     if (!token) await loadAuthToken();
     const ctrl = new AbortController();
@@ -33,7 +35,7 @@ async function call<T>(method: string, path: string, body?: unknown, fallback?: 
     clearTimeout(timer);
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()) as T;
-  } catch { return fallback as T; }
+  } catch { return labelFallback(fallback) as T; }
 }
 
 export interface SignedUpload { assetId: string; key: string; uploadUrl: string;

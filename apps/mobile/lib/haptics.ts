@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
+import { hapticsEnabled as uiHapticsEnabled, setHapticsEnabled as setUiHapticsEnabled } from '@isangha/ui';
 
 /**
  * Haptic choreography: named emotional patterns, not random buzzes.
@@ -7,9 +8,8 @@ import { Platform } from 'react-native';
  * a warning feels like two firm knocks, SOS feels like a heartbeat.
  * Web / unsupported = silent no-op. Globally mutable from settings.
  */
-let enabled = true;
-export const setHapticsEnabled = (v: boolean) => { enabled = v; };
-export const hapticsEnabled = () => enabled;
+export const setHapticsEnabled = (v: boolean) => setUiHapticsEnabled(v);
+export const hapticsEnabled = () => uiHapticsEnabled();
 
 type Step = { at: number; run: () => Promise<void> };
 const impact = (s: Haptics.ImpactFeedbackStyle) => () => Haptics.impactAsync(s);
@@ -45,7 +45,7 @@ const PATTERNS: Record<HapticPattern, Step[]> = {
 
 let timers: ReturnType<typeof setTimeout>[] = [];
 export function playHaptic(pattern: HapticPattern) {
-  if (!enabled || Platform.OS === 'web') return;
+  if (!hapticsEnabled() || Platform.OS === 'web') return;
   timers.forEach(clearTimeout); timers = [];
   for (const step of PATTERNS[pattern]) {
     timers.push(setTimeout(() => { void step.run().catch(() => {}); }, step.at));

@@ -23,6 +23,7 @@ export interface AnimatedChatComposerProps {
   placeholder?: string;
   sendLabel?: string;
   maxLength?: number;
+  onVoiceInput?: () => void;
 }
 
 /** Smooth multiline height transition without relayouting the message list. */
@@ -33,6 +34,7 @@ export function AnimatedChatComposer({
   placeholder = "Message your coach",
   sendLabel = 'Send',
   maxLength = 1000,
+  onVoiceInput,
 }: AnimatedChatComposerProps) {
   const { colors, motion, reduceMotion } = useTheme();
   const [contentHeight, setContentHeight] = useState(MIN_COMPOSER_HEIGHT);
@@ -92,7 +94,7 @@ export function AnimatedChatComposer({
         ...PIXEL.navyShadowSoft,
       }}
     >
-      <Pressable accessibilityRole="button" accessibilityLabel="Voice input" style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
+      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input coming soon'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
         <Ionicons name="mic-outline" size={20} color={colors.textAccent as string} />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>

@@ -7,7 +7,9 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
+import { authSecret, callerId, fallbackMeta, hmac, requireAuth, signToken } from './auth';
+export { signToken };
 
 type Row = Record<string, any> & { id: string };
 const mem = {
@@ -20,29 +22,6 @@ async function safe<T>(fn: () => Promise<T>, fallback: () => T): Promise<T> {
   try { return await fn(); } catch { return fallback(); }
 }
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
-function hmac(secret: string, data: string) {
-  return createHmac('sha256', secret).update(data).digest('base64url');
-}
-const authSecret = () => process.env.AUTH_SECRET || 'dev-only-change-me';
-export function signToken(userId: string, ttlSec = 7 * 86400): string {
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64({ alg: 'HS256', typ: 'JWT' });
-  const body = b64({ sub: userId, iat: now, exp: now + ttlSec });
-  return `${head}.${body}.${hmac(authSecret(), `${head}.${body}`)}`;
-}
-function verifyToken(token?: string): string | null {
-  if (!token) return null;
-  const [h, b, s] = token.split('.');
-  if (!h || !b || !s) return null;
-  const expect = hmac(authSecret(), `${h}.${b}`);
-  if (s.length !== expect.length || !timingSafeEqual(Buffer.from(s), Buffer.from(expect))) return null;
-  try {
-    const p = JSON.parse(Buffer.from(b, 'base64url').toString());
-    return p.exp > Date.now() / 1000 ? String(p.sub) : null;
-  } catch { return null; }
-}
-const caller = (req: FastifyRequest, bodyUserId?: string) =>
-  verifyToken((req.headers.authorization || '').replace(/^Bearer /, '')) || bodyUserId || null;
 
 /** SMS provider seam: set SMS_PROVIDER_URL + SMS_PROVIDER_KEY to send real OTP. */
 async function sendOtp(destination: string, code: string): Promise<boolean> {
@@ -97,7 +76,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   });
 
   app.get('/auth/me', async (req, reply) => {
-    const id = caller(req);
+    const id = callerId(req);
     if (!id) return reply.status(401).send({ error: 'unauthorized' });
     return safe(() => prisma.user.findUnique({ where: { id } }),
       () => mem.users.find((u) => u.id === id) ?? { id });
@@ -110,7 +89,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
     capacity: z.number().int().min(2).max(20).default(8), scheduledAt: z.string().optional() });
   app.post('/rooms', async (req, reply) => {
     const b = roomBody.parse(req.body);
-    const hostId = caller(req, b.hostId);
+    const hostId = requireAuth(req, reply);
     if (!hostId) return reply.status(401).send({ error: 'unauthorized' });
     const data = { title: b.title, description: b.description, category: b.category,
       hostId, scheduledAt: b.scheduledAt ? new Date(b.scheduledAt) : undefined };
@@ -118,7 +97,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
       () => { const r = { id: uid(), ...data, language: b.language, mode: b.mode,
         capacity: b.capacity, isLive: false, createdAt: new Date() }; mem.rooms.push(r); return r; });
     mem.members.push({ id: uid(), roomId: room.id, userId: hostId, role: 'host' });
-    return { ...room, language: b.language, mode: b.mode, capacity: b.capacity };
+    return { ...room, language: b.language, mode: b.mode, capacity: b.capacity, ...(mem.rooms.some(r=>r.id===room.id)?fallbackMeta:{persisted:true,source:'database'}) };
   });
   app.get('/rooms/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -127,15 +106,15 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
     if (!room) return reply.status(404).send({ error: 'not_found' });
     return { ...room, members: mem.members.filter((m) => m.roomId === id) };
   });
-  app.patch('/rooms/:id', async (req, reply) => {
+  app.patch('/rooms/:id', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
     const { id } = req.params as { id: string };
     const b = roomBody.partial().extend({ isLive: z.boolean().optional() }).parse(req.body);
-    const room = await safe(() => prisma.room.update({ where: { id }, data: b }),
+    const existing:any=await safe(()=>prisma.room.findUnique({where:{id}}),()=>mem.rooms.find(x=>x.id===id)??null); if(existing&&existing.hostId&&existing.hostId!==uidAuth) return reply.status(403).send({error:'not_owner'}); const room = await safe(() => prisma.room.update({ where: { id }, data: b }),
       () => { const r = mem.rooms.find((x) => x.id === id); if (r) Object.assign(r, b); return r ?? null; });
     if (!room) return reply.status(404).send({ error: 'not_found' });
     return room;
   });
-  app.delete('/rooms/:id', async (req) => {
+  app.delete('/rooms/:id', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
     const { id } = req.params as { id: string };
     await safe(() => prisma.room.delete({ where: { id } }), () => null);
     mem.rooms = mem.rooms.filter((r) => r.id !== id);
@@ -144,7 +123,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   app.post('/rooms/:id/join', async (req, reply) => {
     const { id } = req.params as { id: string };
     const b = z.object({ userId: z.string().optional() }).parse(req.body ?? {});
-    const userId = caller(req, b.userId);
+    const userId = requireAuth(req, reply);
     if (!userId) return reply.status(401).send({ error: 'unauthorized' });
     const room = mem.rooms.find((r) => r.id === id);
     const joined = mem.members.filter((m) => m.roomId === id && m.role !== 'waitlist');
@@ -153,10 +132,10 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
     if (!mem.members.some((m) => m.roomId === id && m.userId === userId)) mem.members.push(member);
     return { ok: true, waitlisted: Boolean(waitlisted), member };
   });
-  app.post('/rooms/:id/leave', async (req) => {
+  app.post('/rooms/:id/leave', async (req, reply) => {
     const { id } = req.params as { id: string };
     const b = z.object({ userId: z.string().optional() }).parse(req.body ?? {});
-    const userId = caller(req, b.userId);
+    const userId = requireAuth(req, reply);
     mem.members = mem.members.filter((m) => !(m.roomId === id && m.userId === userId));
     return { ok: true };
   });
@@ -164,8 +143,12 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   // ---------- LiveKit token ----------
   app.post('/rooms/:roomId/livekit-token', async (req, reply) => {
     const { roomId } = req.params as { roomId: string };
-    const b = z.object({ identity: z.string().min(1), name: z.string().optional(),
-      canPublish: z.boolean().default(true) }).parse(req.body);
+    const identity = requireAuth(req, reply); if (!identity) return;
+    const b = z.object({ identity: z.string().optional(), name: z.string().optional(),
+      canPublish: z.boolean().default(true) }).parse(req.body ?? {});
+    const known = mem.rooms.find((r) => r.id === roomId);
+    if (known && !mem.members.some((m) => m.roomId === roomId && m.userId === identity && m.role !== 'waitlist'))
+      return reply.status(403).send({ error: 'not_room_member', truth: 'Join the room before requesting a call token.' });
     const key = process.env.LIVEKIT_API_KEY, secret = process.env.LIVEKIT_API_SECRET;
     const url = process.env.LIVEKIT_URL || process.env.EXPO_PUBLIC_LIVEKIT_URL;
     if (!key || !secret || !url)
@@ -173,11 +156,11 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
         hint: 'Set LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET on server' });
     const now = Math.floor(Date.now() / 1000);
     const head = b64({ alg: 'HS256', typ: 'JWT' });
-    const body = b64({ iss: key, sub: b.identity, name: b.name, nbf: now, exp: now + 3600,
+    const body = b64({ iss: key, sub: identity, name: b.name, nbf: now, exp: now + 3600,
       video: { room: roomId, roomJoin: true, canPublish: b.canPublish, canSubscribe: true,
         canPublishData: true } });
     return { token: `${head}.${body}.${hmac(secret, `${head}.${body}`)}`, url, room: roomId,
-      identity: b.identity, expiresInSec: 3600 };
+      identity, expiresInSec: 3600 };
   });
 
   // ---------- Feeds / reflection CRUD ----------
@@ -188,7 +171,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
     voiceDurationSec: z.number().optional(), pollOptions: z.array(z.string()).optional() });
   app.post('/feeds/posts', async (req, reply) => {
     const b = postBody.parse(req.body);
-    const authorId = caller(req, b.authorId);
+    const authorId = requireAuth(req, reply);
     if (!authorId) return reply.status(401).send({ error: 'unauthorized' });
     const data = { authorId, type: b.type, body: b.body, mediaUrl: b.mediaUrl,
       pollJson: b.pollOptions ? JSON.stringify(b.pollOptions) : undefined };
@@ -203,15 +186,15 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
       () => [...mem.posts].reverse().slice(0, q.limit));
     return q.topic ? rows.filter((p: any) => p.topic === q.topic) : rows;
   });
-  app.patch('/feeds/posts/:id', async (req, reply) => {
+  app.patch('/feeds/posts/:id', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
     const { id } = req.params as { id: string };
     const b = postBody.partial().parse(req.body);
-    const post = await safe(() => prisma.feedPost.update({ where: { id }, data: b }),
+    const existing:any=await safe(()=>prisma.feedPost.findUnique({where:{id}}),()=>mem.posts.find(x=>x.id===id)??null); if(existing&&existing.authorId&&existing.authorId!==uidAuth) return reply.status(403).send({error:'not_owner'}); const post = await safe(() => prisma.feedPost.update({ where: { id }, data: b }),
       () => { const r = mem.posts.find((x) => x.id === id); if (r) Object.assign(r, b); return r ?? null; });
     if (!post) return reply.status(404).send({ error: 'not_found' });
     return post;
   });
-  app.delete('/feeds/posts/:id', async (req) => {
+  app.delete('/feeds/posts/:id', async (req, reply) => { const uidAuth=requireAuth(req,reply); if(!uidAuth) return;
     const { id } = req.params as { id: string };
     await safe(() => prisma.feedPost.delete({ where: { id } }), () => null);
     mem.posts = mem.posts.filter((p) => p.id !== id);
@@ -224,7 +207,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   };
   app.post('/feeds/posts/:id/appreciate', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const userId = caller(req, (req.body as any)?.userId);
+    const userId = requireAuth(req, reply);
     if (!userId) return reply.status(401).send({ error: 'unauthorized' });
     await safe(() => prisma.postLike.upsert({ where: { postId_userId: { postId: id, userId } },
       create: { postId: id, userId }, update: {} }), () => null);
@@ -232,14 +215,14 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   });
   app.post('/feeds/posts/:id/save', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const userId = caller(req, (req.body as any)?.userId);
+    const userId = requireAuth(req, reply);
     if (!userId) return reply.status(401).send({ error: 'unauthorized' });
     return { saved: toggle(mem.saves, id, userId) };
   });
   app.post('/feeds/posts/:id/replies', async (req, reply) => {
     const { id } = req.params as { id: string };
     const b = z.object({ authorId: z.string().optional(), body: z.string().min(1).max(2000) }).parse(req.body);
-    const authorId = caller(req, b.authorId);
+    const authorId = requireAuth(req, reply);
     if (!authorId) return reply.status(401).send({ error: 'unauthorized' });
     return safe(() => prisma.comment.create({ data: { postId: id, authorId, body: b.body } }),
       () => { const r = { id: uid(), postId: id, authorId, body: b.body, createdAt: new Date() };
@@ -250,10 +233,10 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
     return safe(() => prisma.comment.findMany({ where: { postId: id }, orderBy: { createdAt: 'asc' } }),
       () => mem.replies.filter((r) => r.postId === id));
   });
-  app.post('/feeds/posts/:id/report', async (req) => {
+  app.post('/feeds/posts/:id/report', async (req, reply) => {
     const { id } = req.params as { id: string };
     const b = z.object({ userId: z.string().optional(), reason: z.string().default('concern') }).parse(req.body ?? {});
-    const r = { id: uid(), postId: id, userId: caller(req, b.userId), reason: b.reason, status: 'open' };
+    const r = { id: uid(), postId: id, userId: requireAuth(req, reply), reason: b.reason, status: 'open' };
     mem.reports.push(r);
     await safe(() => prisma.feedReport.create({ data: r }), () => null);
     return { ok: true, reportId: r.id };
@@ -265,7 +248,7 @@ export function registerCoreRoutes(app: FastifyInstance, prisma: any) {
   app.post('/media/sign-upload', async (req, reply) => {
     const b = z.object({ filename: z.string().min(1), contentType: z.string().min(3),
       kind: z.enum(['photo', 'voice', 'video']).default('photo') }).parse(req.body);
-    const userId = caller(req) || 'anon';
+    const userId = requireAuth(req, reply); if (!userId) return;
     const ext = b.filename.split('.').pop()?.slice(0, 8) || 'bin';
     const key = `${b.kind}/${userId}/${uid()}.${ext}`;
     const expiresAt = Date.now() + 15 * 60_000;

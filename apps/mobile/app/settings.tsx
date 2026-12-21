@@ -30,6 +30,8 @@ import { LanguagePicker, WarningStepsCard } from '../components/vision/VisionCar
 import { CinematicHero } from '../components/product/Cinematic';
 import { cinematic } from '../lib/cinematic';
 import { useI18n } from '../lib/i18n';
+import { hapticsEnabled, setHapticsEnabled } from '../lib/haptics';
+import { safeGetItem, safeSetItem } from '../lib/safeStorage';
 
 const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' | 'partly-sunny-outline' }[] = [
   { value: 'auto', label: 'Dawn/Dusk', icon: 'partly-sunny-outline' },
@@ -187,6 +189,8 @@ export default function Settings() {
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const { locale: language, setLocale: setLanguage, t } = useI18n();
+  const [hapticsOn, setHapticsOn] = useState(hapticsEnabled());
+  useEffect(() => { void safeGetItem('isangha-haptics').then((v) => { if (v != null) { const on = v !== '0'; setHapticsEnabled(on); setHapticsOn(on); } }); }, []);
 
   const appearanceNote =
     mode === 'auto'
@@ -254,12 +258,17 @@ export default function Settings() {
             />
           </ListGroup>
           </StaggeredFadeIn>
+          <StaggeredFadeIn index={2}>
+          <ListGroup title="Feel" footer="One switch controls every vibration in iSangha.">
+            <ListRow title="Haptics" subtitle="Gentle taps, blooms and warnings" leading="pulse-outline" switchValue={hapticsOn} onSwitchChange={(v) => { setHapticsOn(v); setHapticsEnabled(v); void safeSetItem('isangha-haptics', v ? '1' : '0'); }} />
+          </ListGroup>
+          </StaggeredFadeIn>
           <LanguagePicker value={language} onChange={setLanguage} index={2} />
           <WarningStepsCard index={2} />
           <StaggeredFadeIn index={2}>
           <ListGroup title="Support">
             <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
-            <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} />
+            {process.env.EXPO_PUBLIC_ADMIN_ENABLED === '1' ? <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} /> : null}
             <TactileListRow title="Local community SOS" leading="people-outline" leadingTone="sos" onPress={() => router.push('/sos')} />
             <TactileListRow title="Donations & free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
             <TactileListRow

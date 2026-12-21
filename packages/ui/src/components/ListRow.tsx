@@ -125,9 +125,9 @@ export function ListRow({
         }}
         accessibilityRole={switchValue != null ? 'switch' : 'button'}
         accessibilityLabel={[title, subtitle, value].filter(Boolean).join('. ')}
-        accessibilityState={switchValue != null ? { checked: switchValue } : undefined}
+        accessibilityState={switchValue != null ? { checked: switchValue, disabled: !!disabled } : { disabled: !!disabled }}
         accessibilityHint={accessibilityHint}
-        style={{ minHeight: 44 }}
+        style={{ minHeight: 44, opacity: disabled ? 0.45 : 1 }}
       >
         {content}
       </PressableScale>

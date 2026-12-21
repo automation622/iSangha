@@ -54,7 +54,7 @@ export default function Player() {
         image={params.kind === 'sleep' ? cinematic.sleepMoon : params.kind === 'breathing' ? cinematic.breathwork : cinematic.community}
         eyebrow={done ? 'Complete' : playing ? 'Now playing' : 'Ready'}
         title={title}
-        subtitle={done ? 'Well sat. Carry this quiet with you.' : 'Guided session · background sound optional'}
+        subtitle={done ? 'Well sat. Carry this quiet with you.' : 'Session timer preview · guided audio not included yet'}
         height={320}
       />
 
@@ -94,7 +94,7 @@ export default function Player() {
             <PressableScale onPress={() => { const next = !ambient; setAmbient(next); void audioPlayer.setAmbient(next ? 'lake' : null); }} scaleTo={0.98} haptic="selection" accessibilityRole="switch" accessibilityState={{ checked: ambient }} accessibilityLabel="Background sound">
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name={ambient ? 'volume-high-outline' : 'volume-mute-outline'} size={20} color={colors.accent as string} />
-                <Text variant="callout">Lake sounds {ambient ? 'on' : 'off'}</Text>
+                <Text variant="callout">Lake sounds {ambient ? 'on (web tone; silent on native)' : 'off'}</Text>
               </View>
             </PressableScale>
           </View>

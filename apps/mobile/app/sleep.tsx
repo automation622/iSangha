@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Chip, PrimaryButton, SectionHeader, Switch, Text } from '@isangha/ui';
@@ -6,6 +6,7 @@ import { Screen } from '../components/Screen';
 import { CinematicHero, CinematicRow } from '../components/product/Cinematic';
 import { StaggeredFadeIn } from '../components/motion/StaggeredFadeIn';
 import { cinematic, cinematicAt } from '../lib/cinematic';
+import { loadLocal, saveLocal } from '../lib/localStore';
 
 const STORIES = [
   { id: 's1', title: 'The lake at dusk', subtitle: 'A slow walk home under first stars', minutes: 18 },
@@ -19,6 +20,9 @@ export default function Sleep() {
   const router = useRouter();
   const [timer, setTimer] = useState<number>(30);
   const [dim, setDim] = useState(true);
+  useEffect(() => { void loadLocal('sleep-prefs', { timer: 30, dim: true }).then((p) => { setTimer(p.timer); setDim(p.dim); }); }, []);
+  const updateTimer = (t: number) => { setTimer(t); void saveLocal('sleep-prefs', { timer: t, dim }); };
+  const updateDim = (d: boolean) => { setDim(d); void saveLocal('sleep-prefs', { timer, dim: d }); };
 
   const play = (title: string, minutes: number) =>
     router.push(`/player?title=${encodeURIComponent(title)}&minutes=${minutes}&kind=sleep`);
@@ -29,7 +33,7 @@ export default function Sleep() {
         image={cinematic.sleepMoon}
         eyebrow="Tonight"
         title="Release the day"
-        subtitle="12 min · sleep story · timer stops playback"
+        subtitle="12 min · sleep story preview · guided audio not included yet"
         height={320}
       >
         <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
@@ -57,11 +61,11 @@ export default function Sleep() {
       <StaggeredFadeIn index={4}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 8 }}>
           {TIMERS.map((t) => (
-            <Chip key={t} label={`${t} min`} selected={timer === t} onPress={() => setTimer(t)} />
+            <Chip key={t} label={`${t} min`} selected={timer === t} onPress={() => updateTimer(t)} />
           ))}
         </ScrollView>
         <Text variant="footnote" tone="secondary" style={{ marginTop: 8 }}>
-          Playback fades out after {timer} minutes. No sudden silence, no bright screen.
+          Preference saved on this device. Automatic fade-out arrives with real audio playback.
         </Text>
       </StaggeredFadeIn>
 
@@ -69,9 +73,9 @@ export default function Sleep() {
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="headline">Dim screen</Text>
-            <Text variant="footnote" tone="secondary">Keep the room dark while audio plays</Text>
+            <Text variant="footnote" tone="secondary">Preference saved; screen dimming arrives with the native player</Text>
           </View>
-          <Switch value={dim} onValueChange={setDim} accessibilityLabel="Dim screen" />
+          <Switch value={dim} onValueChange={updateDim} accessibilityLabel="Dim screen" />
         </View>
       </StaggeredFadeIn>
     </Screen>

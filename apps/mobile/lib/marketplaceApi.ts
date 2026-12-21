@@ -3,18 +3,21 @@
  * EXPO_PUBLIC_API_URL; every call falls back to local mock result
  * offline/on error so UI never dead-ends. Donation $0 always valid.
  */
+import { getAuthToken, loadAuthToken } from './coreApi';
 const BASE = process.env.EXPO_PUBLIC_API_URL;
+export const fallbackTruth={persisted:false,source:'local-fallback',truth:'Not sent to server; saved only on this device / demo.'};
+function labelFallback<T>(f:T):T{return f&&typeof f==='object'&&!Array.isArray(f)?{...f,...fallbackTruth}:f}
 async function call<T>(path: string, body?: unknown, fallback?: T): Promise<T> {
-  if (!BASE) return fallback as T;
+  if (!BASE) return labelFallback(fallback) as T;
   try {
-    const r = await fetch(`${BASE}${path}`, {
+    await loadAuthToken(); const tok=getAuthToken(); const r = await fetch(`${BASE}${path}`, {
       method: body ? 'POST' : 'GET',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(tok?{authorization:`Bearer ${tok}`}:{}) },
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!r.ok) throw new Error(String(r.status));
     return (await r.json()) as T;
-  } catch { return fallback as T; }
+  } catch { return labelFallback(fallback) as T; }
 }
 export const marketplaceApi = {
   practitioners: () => call('/marketplace/practitioners', undefined, [] as unknown[]),
