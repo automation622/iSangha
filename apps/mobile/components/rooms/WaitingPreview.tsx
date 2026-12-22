@@ -19,7 +19,7 @@ export function WaitingPreview({ displayName, cameraOn, width, maxHeight }: Prop
         <CoverArt variant="night" height={h} radius={radius.xxl} style={{ width: '100%' }}>
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 16 }}>
             <Text variant="footnote" style={{ color: immersive.textSecondary as string }}>
-              Camera preview
+              Demo preview — not your camera
             </Text>
           </View>
         </CoverArt>
@@ -30,7 +30,7 @@ export function WaitingPreview({ displayName, cameraOn, width, maxHeight }: Prop
             {displayName}
           </Text>
           <Text variant="footnote" tone="secondary">
-            Camera off
+            Camera off — that's completely fine
           </Text>
         </View>
       )}

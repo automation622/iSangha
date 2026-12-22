@@ -58,7 +58,8 @@ export function Switch({ value, onValueChange, accessibilityLabel, disabled, tes
         haptic('selection');
         onValueChange(!value);
       }}
-      hitSlop={6}
+      hitSlop={8}
+      style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }}
     >
       <Animated.View
         style={[

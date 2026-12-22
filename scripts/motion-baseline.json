@@ -1,0 +1,42 @@
+{
+  "generated": "2026-12-21",
+  "note": "Per-file legacy counts. check-motion fails if any count grows or a new file appears. Lower is better; regenerate after fixing sites.",
+  "ratchet": {
+    "hardcoded-duration": {
+      "apps/mobile/app/karma/feedback.tsx": 2,
+      "apps/mobile/app/onboarding/splash.tsx": 1,
+      "apps/mobile/components/account/VerificationSteps.tsx": 6,
+      "apps/mobile/components/chat/AnimatedChatComposer.tsx": 1,
+      "apps/mobile/components/chat/ChatMessageBubble.tsx": 1,
+      "apps/mobile/components/chat/TypingIndicator.tsx": 2,
+      "apps/mobile/components/motion/BlurUpImage.tsx": 1,
+      "apps/mobile/components/motion/BreathingOrb.tsx": 4,
+      "apps/mobile/components/motion/ProgressRing.tsx": 2,
+      "apps/mobile/components/motion/SkiaLotusBloom.native.tsx": 1,
+      "apps/mobile/components/onboarding/SoulSyncQuestion.tsx": 4,
+      "apps/mobile/components/rooms/ParticipantTile.tsx": 1,
+      "apps/mobile/components/shell/GlassTabBar.tsx": 1,
+      "apps/mobile/components/shell/LiveRoomPill.tsx": 1,
+      "apps/mobile/components/shell/Toast.tsx": 1,
+      "packages/ui/src/components/BottomSheet.tsx": 3,
+      "packages/ui/src/components/ButtonBase.tsx": 3,
+      "packages/ui/src/components/Chip.tsx": 2,
+      "packages/ui/src/components/GlowOrb.tsx": 1,
+      "packages/ui/src/components/OTPInput.tsx": 3,
+      "packages/ui/src/components/Progress.tsx": 1,
+      "packages/ui/src/components/Skeleton.tsx": 2,
+      "packages/ui/src/components/TextField.tsx": 6,
+      "packages/ui/src/theme/ThemeContext.tsx": 1
+    },
+    "raw-pressable": {
+      "apps/mobile/app/onboarding/splash.tsx": 1,
+      "apps/mobile/app/rooms/call.tsx": 1,
+      "apps/mobile/components/chat/AnimatedChatComposer.tsx": 2,
+      "apps/mobile/components/rooms/CallChatPanel.tsx": 2,
+      "apps/mobile/components/rooms/CallDock.tsx": 1,
+      "apps/mobile/components/rooms/ParticipantTile.tsx": 2,
+      "packages/ui/src/components/BottomSheet.tsx": 2,
+      "packages/ui/src/components/Switch.tsx": 1
+    }
+  }
+}

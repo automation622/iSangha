@@ -1,22 +1,17 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import Animated, {
   Easing,
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AppBackground,
   Badge,
   GlassCard,
-  GlassSurface,
   IconButton,
   ListGroup,
   ListRow,
@@ -27,24 +22,26 @@ import {
 import { WarningCard } from '../components/safety/WarningCard';
 import { ConfirmSheet } from '../components/shell/ConfirmSheet';
 import { SosSheet } from '../components/SosSheet';
-import { NAV_BAR_HEIGHT } from '../components/shell/layout';
+import { CollapsingHeader } from '../components/account/CollapsingHeader';
+import { SharedAxis, SharedAxisEntrance, type SharedAxisDirection } from '../components/motion/SharedAxis';
 import { useApp } from '../lib/AppContext';
 import { useTheme, type ThemeMode } from '../lib/theme';
 import { useToast } from '../components/shell/Toast';
+import { LanguagePicker, WarningStepsCard } from '../components/vision/VisionCards';
+import { CinematicHero } from '../components/product/Cinematic';
+import { cinematic } from '../lib/cinematic';
+import { useI18n } from '../lib/i18n';
+import { getFeedbackPrefs, loadFeedbackPrefs, setFeedbackPref } from '../lib/feedback';
 
-const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' }[] = [
+const APPEARANCE: { value: ThemeMode; label: string; icon: 'contrast-outline' | 'sunny-outline' | 'moon-outline' | 'partly-sunny-outline' }[] = [
+  { value: 'auto', label: 'Dawn/Dusk', icon: 'partly-sunny-outline' },
   { value: 'system', label: 'System', icon: 'contrast-outline' },
   { value: 'light', label: 'Light', icon: 'sunny-outline' },
   { value: 'dark', label: 'Dark', icon: 'moon-outline' },
 ];
 
-const HEADER_COLLAPSE = 80;
 const ROW_PRESS_SCALE = 0.985;
 const ICON_MORPH_MS = 260;
-
-function useAndroidLegacyGlass(): boolean {
-  return Platform.OS === 'android' && Platform.Version < 31;
-}
 
 function ThemeSunMoonPill({
   isDark,
@@ -176,102 +173,37 @@ function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
   return <ListRow {...props} />;
 }
 
-function SettingsScroll({
-  title,
-  onBack,
-  children,
-}: {
-  title: string;
-  onBack: () => void;
-  children: ReactNode;
-}) {
-  const { colors, layout, reduceMotion } = useTheme();
-  const insets = useSafeAreaInsets();
-  const legacyGlass = useAndroidLegacyGlass();
-  const scrollY = useSharedValue(0);
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
-  });
 
-  const largeTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
-    return {
-      opacity: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [1, 0], Extrapolation.CLAMP),
-      transform: [
-        {
-          translateY: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [0, -10], Extrapolation.CLAMP),
-        },
-      ],
-    };
-  });
-
-  const compactTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 0 };
-    return {
-      opacity: interpolate(scrollY.value, [32, HEADER_COLLAPSE], [0, 1], Extrapolation.CLAMP),
-    };
-  });
-
-  const padTop = insets.top + NAV_BAR_HEIGHT;
-
+function ThemePreviewCards({ mode, resolved, onChange }: { mode: ThemeMode; resolved: string; onChange: (m: ThemeMode) => void }) {
+  const { colors, radius } = useTheme();
+  // Each preview shows its real identity: phase gradient, neutral
+  // split, warm ivory/amber, deep navy/gold — never the current theme.
+  const previews: { value: ThemeMode; label: string; gradient: [string, string, string]; card: string; ink: string; sub: string }[] = [
+    { value: 'auto', label: 'Dawn/Dusk', gradient: ['#F7C98B', '#E88CA0', '#1B1430'], card: 'rgba(255,246,238,0.92)', ink: '#FFFFFF', sub: '#F7C98B' },
+    { value: 'system', label: 'System', gradient: ['#F2F2F7', '#AEAEB2', '#1C1C1E'], card: '#FFFFFF', ink: '#FFFFFF', sub: '#D1D1D6' },
+    { value: 'light', label: 'Dawn Glass', gradient: ['#FBF3E2', '#F6EFE1', '#EAD9A8'], card: '#FFF9EC', ink: '#2B2118', sub: '#9A6206' },
+    { value: 'dark', label: 'Cinematic', gradient: ['#0A1430', '#050914', '#04070F'], card: '#132040', ink: '#FFFFFF', sub: '#F2D492' },
+  ];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg as string }}>
-      <AppBackground variant="default" />
-      <Animated.ScrollView
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        contentContainerStyle={{
-          paddingTop: padTop + 16,
-          paddingHorizontal: layout.gutter,
-          paddingBottom: 48,
-          gap: layout.contentGap,
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Animated.View style={largeTitleStyle}>
-          <Text variant="largeTitle">{title}</Text>
-        </Animated.View>
-        {children}
-      </Animated.ScrollView>
-      <View
-        pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: padTop + 4, zIndex: 5 }}
-      >
-        <GlassSurface
-          level="chrome"
-          blur={legacyGlass ? false : 'chrome'}
-          radius={0}
-          elevation="e0"
-          padding={0}
-          style={{
-            flex: 1,
-            backgroundColor: legacyGlass ? (colors.glassChromeSolid as string) : undefined,
-          }}
-        >
-          <View
-            style={{
-              flex: 1,
-              paddingTop: insets.top,
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 12,
-              gap: 8,
-            }}
-          >
-            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={40} variant="glass" />
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Animated.View style={compactTitleStyle}>
-                <Text variant="headline" numberOfLines={1}>
-                  {title}
-                </Text>
-              </Animated.View>
+    <View style={{ flexDirection: 'row', gap: 6, marginBottom: 12 }}>
+      {previews.map((p) => {
+        const active = mode === p.value;
+        return (
+          <PressableScale key={p.value} onPress={() => onChange(p.value)} haptic="selection" scaleTo={0.97} accessibilityRole="radio" accessibilityState={{ selected: active }} accessibilityLabel={`${p.label} theme preview`} style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ borderRadius: radius.lg, paddingVertical: 6, paddingHorizontal: 2, overflow: 'hidden', borderWidth: active ? 2 : 1, borderColor: active ? (colors.donationSolid as string) : (colors.separator as string), minHeight: 104 }}>
+              <LinearGradient colors={p.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+              <View style={{ height: 34, borderRadius: 10, backgroundColor: p.card, padding: 6, justifyContent: 'center' }}>
+                <View style={{ width: '70%', height: 6, borderRadius: 3, backgroundColor: p.value === 'light' ? '#2B2118' : p.value === 'dark' ? '#FFFFFF' : '#33202A' }} />
+                <View style={{ width: '45%', height: 5, borderRadius: 3, backgroundColor: p.sub, marginTop: 5 }} />
+              </View>
+              <View style={{ height: 22, borderRadius: 8, backgroundColor: p.card, marginTop: 6, padding: 5 }}>
+                <View style={{ width: '55%', height: 5, borderRadius: 3, backgroundColor: p.sub }} />
+              </View>
+              <Text variant="caption" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 7, color: p.ink, fontSize: 11, letterSpacing: 0, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
             </View>
-            <View style={{ width: 40 }} />
-          </View>
-        </GlassSurface>
-      </View>
+          </PressableScale>
+        );
+      })}
     </View>
   );
 }
@@ -291,15 +223,25 @@ export default function Settings() {
   const { show: showToast } = useToast();
   const [resetOpen, setResetOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
+  const { locale: language, setLocale: setLanguage } = useI18n();
+  const [feel, setFeel] = useState(getFeedbackPrefs());
+  useEffect(() => { void loadFeedbackPrefs().then(setFeel); }, []);
 
   const appearanceNote =
-    mode === 'system'
+    mode === 'auto'
+      ? `Dawn/dusk auto: ${resolved} now, follows your local time.`
+      : mode === 'system'
       ? `Using ${resolved} appearance to match your device.`
       : mode === 'light'
-        ? 'Using light appearance.'
+        ? 'Dawn Glass light: warm and clear, easy on tired eyes.'
         : 'Using dark appearance.';
 
   const isDarkResolved = resolved === 'dark';
+  const appearanceOrder: ThemeMode[] = ['auto', 'system', 'light', 'dark'];
+  const previousMode = useRef(mode);
+  const appearanceDirection: SharedAxisDirection =
+    appearanceOrder.indexOf(mode) >= appearanceOrder.indexOf(previousMode.current) ? 1 : -1;
+  useEffect(() => { previousMode.current = mode; }, [mode]);
 
   const toggleCalmTheme = () => {
     setMode(isDarkResolved ? 'light' : 'dark');
@@ -307,24 +249,40 @@ export default function Settings() {
 
   return (
     <>
-      <SettingsScroll title="Settings" onBack={() => router.back()}>
+      <CollapsingHeader
+        title="Settings"
+        bottomPadding={48}
+        headerLeft={
+          <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={() => router.back()} size={40} variant="glass" />
+        }
+      >
+          <CinematicHero image={cinematic.community} title="Make it yours" subtitle="Appearance, language, safety and support — calm controls, in your hands" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
+          <SharedAxisEntrance index={0}>
           <ListGroup title="Appearance">
             <GlassCard compact>
               <ThemeSunMoonPill isDark={isDarkResolved} onToggle={toggleCalmTheme} />
               <View style={{ height: 12 }} />
+              <ThemePreviewCards mode={mode} resolved={resolved} onChange={setMode} />
               <SegmentedControl
                 options={APPEARANCE}
                 value={mode}
                 onChange={setMode}
                 accessibilityLabel="Appearance"
               />
-              <Text variant="footnote" tone="tertiary" style={{ marginTop: 12 }}>
-                {appearanceNote}
-              </Text>
+              <View style={{ marginTop: 12, minHeight: 36, justifyContent: 'center' }}>
+                <SharedAxis key={mode} axis="x" direction={appearanceDirection} distance={30}>
+                  <Text variant="footnote" tone="tertiary">
+                    {appearanceNote}
+                  </Text>
+                </SharedAxis>
+              </View>
             </GlassCard>
           </ListGroup>
-          <ListGroup title="Notifications" footer="You can change these anytime.">
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={1}>
+          <ListGroup title="Notifications" footer="Change these anytime. Rest is practice — nothing here will guilt you back.">
+            <TactileListRow title="All notification preferences" subtitle="Quiet hours, SOS, coach and more" leading="notifications-outline" onPress={() => router.push('/notifications')} />
             <ListRow
               title="Room reminders"
               subtitle="Before rooms you've saved"
@@ -333,19 +291,33 @@ export default function Settings() {
             />
             <ListRow
               title="Practice reminders"
-              subtitle="A gentle nudge each day"
+              subtitle="One gentle invitation a day — skip it freely"
               switchValue={notificationPrefs.practiceReminders}
               onSwitchChange={(v) => setNotificationPref('practiceReminders', v)}
             />
             <ListRow
               title="Community activity"
-              subtitle="Replies and likes on your posts"
+              subtitle="Replies in your topics — no counts, no clout"
               switchValue={notificationPrefs.communityActivity}
               onSwitchChange={(v) => setNotificationPref('communityActivity', v)}
             />
           </ListGroup>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={2}>
+          <ListGroup title="Feel" footer="Haptics and sound for meaningful moments — blooms, breath, rooms, SOS. Ordinary taps stay quiet.">
+            <ListRow title="Haptics" subtitle="Soft taps for meaningful moments" leading="pulse-outline" switchValue={feel.haptics} onSwitchChange={(v) => { setFeedbackPref({ haptics: v }); setFeel(getFeedbackPrefs()); }} />
+            <ListRow title="Sound" subtitle="Soft pentatonic chimes, never loud" leading="musical-notes-outline" switchValue={feel.sound} onSwitchChange={(v) => { setFeedbackPref({ sound: v }); setFeel(getFeedbackPrefs()); }} />
+          </ListGroup>
+          </SharedAxisEntrance>
+          <LanguagePicker value={language} onChange={setLanguage} index={2} />
+          <WarningStepsCard index={2} />
+          <SharedAxisEntrance index={2}>
           <ListGroup title="Support">
             <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
+            {process.env.EXPO_PUBLIC_ADMIN_ENABLED === '1' ? <TactileListRow title="Community admin" subtitle="Moderation and practitioner approvals" leading="shield-outline" onPress={() => router.push('/admin')} /> : null}
+            <TactileListRow title="Local community SOS" leading="people-outline" leadingTone="sos" onPress={() => router.push('/sos')} />
+            <TactileListRow title="Give if it feels right — free forever" leading="heart-outline" onPress={() => router.push('/donate')} />
+            <TactileListRow title="Trust Centre" subtitle="Where support goes, receipts, and who looks after this" leading="shield-checkmark-outline" onPress={() => router.push('/trust')} />
             <TactileListRow
               title="Crisis resources"
               leading="heart-circle-outline"
@@ -353,17 +325,21 @@ export default function Settings() {
               onPress={() => setSosOpen(true)}
             />
           </ListGroup>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={3}>
           <ListGroup title="About">
             <TactileListRow title="Version" value="1.0.0" trailing="none" />
           </ListGroup>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={4}>
           <ListGroup title="Sample data" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Load sample data"
-              subtitle="Fills Home and Account with example progress"
+              subtitle="Preview only — fills Home and Account with example moments"
               trailing={useDemoDataset ? <Badge label="Loaded" tone="success" size="sm" /> : 'chevron'}
               onPress={() => {
                 loadDemoDataset();
-                showToast({ title: 'Sample data loaded' });
+                showToast({ title: 'Preview moments loaded — this is example data, not yours' });
               }}
             />
             <TactileListRow
@@ -378,6 +354,8 @@ export default function Settings() {
               onPress={() => setResetOpen(true)}
             />
           </ListGroup>
+          </SharedAxisEntrance>
+          <SharedAxisEntrance index={5}>
           <ListGroup title="Demo safety" titleAccessory={<Badge label="Demo" size="sm" />}>
             <TactileListRow
               title="Simulate warning on me"
@@ -385,26 +363,27 @@ export default function Settings() {
               leading="warning-outline"
               onPress={() => {
                 simulateAiModeratorStrike('u1');
-                showToast({ title: 'Warning applied to you', tone: 'warning' });
+                showToast({ title: 'Preview warning shown — nothing has happened to your account', tone: 'warning' });
               }}
             />
             <TactileListRow
               title="Simulate warning on peer (Sam)"
-              subtitle="Adds a strike for Sam Rivera"
+              subtitle="Preview only — shows a safety warning for a sample member"
               leading="flag-outline"
               onPress={() => {
                 simulateAiModeratorStrike('u4');
-                showToast({ title: 'Warning applied to Sam', tone: 'neutral' });
+                showToast({ title: 'Preview warning shown for Sam — sample data only', tone: 'neutral' });
               }}
             />
           </ListGroup>
-      </SettingsScroll>
+          </SharedAxisEntrance>
+      </CollapsingHeader>
       <ConfirmSheet
         visible={resetOpen}
         title="Reset onboarding?"
-        message="This clears progress on this device and returns to the welcome screen."
-        confirmLabel="Reset"
-        cancelLabel="Cancel"
+        message="This clears progress saved on this device and returns to the welcome screen. You are welcome to begin again, where you are."
+        confirmLabel="Yes, start again"
+        cancelLabel="Keep my progress"
         tone="danger"
         onConfirm={async () => {
           setResetOpen(false);

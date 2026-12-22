@@ -44,7 +44,7 @@ function GalleryBody({ solid }: { solid?: boolean }) {
       <Banner title="Info banner" message="Calm glass foundation gallery." />
       <Badge label="Verified" tone="success" />
       <View style={{ gap: 4 }}>
-        <TextField label="Formats" value={format.formatGreeting('Robert Fox')} onChangeText={() => undefined} />
+        <TextField label="Formats" value={format.formatGreeting('Arjun Mehta')} onChangeText={() => undefined} />
       </View>
     </ScrollView>
   );

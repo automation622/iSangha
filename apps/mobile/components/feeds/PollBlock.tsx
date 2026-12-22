@@ -4,7 +4,6 @@ import { GlassSurface, PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import type { FeedPost } from '../../lib/seed';
 import { formatPollEndsIn } from './feedMeta';
-import { pluralize as pluralizeLib } from '../../lib/format';
 import { CURRENT_USER_ID } from '../../lib/seed';
 
 type PollBlockProps = {
@@ -75,7 +74,6 @@ export function PollBlock({ post, votedIndex, onVote }: PollBlockProps) {
             </Text>
             {showResults ? (
               <>
-                <Text variant="label">{pct}%</Text>
                 {chosen ? (
                   <Ionicons name="checkmark-circle" size={20} color={colors.accent as string} />
                 ) : null}
@@ -106,8 +104,8 @@ export function PollBlock({ post, votedIndex, onVote }: PollBlockProps) {
       })}
       <Text variant="footnote" tone="tertiary">
         {votedIndex != null
-          ? `You voted · ${pluralizeLib(total, 'vote', 'votes')} · ${endsIn}`
-          : `${pluralizeLib(total, 'vote', 'votes')} · ${endsIn}`}
+          ? `Thank you for sharing what helps you · open for ${endsIn} more`
+          : `Choose whatever helps you most · open for ${endsIn}`}
       </Text>
     </View>
   );

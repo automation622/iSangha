@@ -9,7 +9,6 @@ import { useTheme } from '../../lib/theme';
 import { LESSON_CONTENT } from '../../components/courses/lessonContent';
 import { formatDuration } from '../../lib/format';
 import { useToast } from '../../components/shell/Toast';
-import { KARMA_POINT_VALUES } from '@isangha/shared';
 
 export default function LessonPlayer() {
   const { lessonId, slug } = useLocalSearchParams<{ lessonId: string; slug: string }>();
@@ -52,7 +51,7 @@ export default function LessonPlayer() {
   const onMarkComplete = () => {
     completeLesson(lesson.id);
     toast({
-      title: `+${KARMA_POINT_VALUES.lesson_complete} karma · Lesson complete`,
+      title: 'Lesson complete — thank you for sitting with it',
       tone: 'karma',
     });
     if (allDoneAfter) {
@@ -74,7 +73,7 @@ export default function LessonPlayer() {
             ) : null}
           </View>
         ) : (
-          <PrimaryButton title="Mark complete" onPress={onMarkComplete} />
+          <PrimaryButton title="I have sat with this lesson" onPress={onMarkComplete} />
         )
       }
     >
@@ -97,7 +96,7 @@ export default function LessonPlayer() {
       </View>
       <GlassSurface tint="accent" radius="lg" padding={16}>
         <Text variant="overline" tone="accent">
-          TRY THIS
+          A SMALL INVITATION, IF YOU LIKE
         </Text>
         <Text variant="title3" style={{ marginTop: 8 }}>
           {lesson.body}

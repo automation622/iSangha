@@ -1,5 +1,8 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { cinematic } from '../../lib/cinematic';
 import { useRouter } from 'expo-router';
+import Animated, { FadeInUp } from 'react-native-reanimated';
 import {
   GlassCard,
   ListGroup,
@@ -16,12 +19,27 @@ import { GateBanner } from '../../components/home/GateBanner';
 import { TodayHero } from '../../components/home/TodayHero';
 import { DailyIntention } from '../../components/home/DailyIntention';
 import { RoomCard } from '../../components/rooms/RoomCard';
-import { CoverArt, coverFor } from '../../components/ui/CoverArt';
 import { EmptyState } from '../../components/ui/EmptyState';
-import { formatGreeting, formatTodayLabel, formatScore } from '../../lib/format';
+import { formatGreeting, formatTodayLabel } from '../../lib/format';
 import { useApp } from '../../lib/AppContext';
+import { useTheme } from '../../lib/theme';
+import { FreeForeverCard, LocalSosCard } from '../../components/vision/VisionCards';
+import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
+import { personalArtwork, useDayPhase } from '../../lib/dayPhase';
+import { MoodGarden } from '../../components/wow/MoodGarden';
+import { SharedElementSource } from '../../components/motion/SharedElement';
+import { cinematicForId } from '../../lib/cinematic';
 export default function HomeTab() {
   const router = useRouter();
+  const { motion, reduceMotion, hero } = useTheme();
+  // Mount-only cascade: banner 0, hero 1, tiles 2-4, rows/course capped at 5.
+  const entering = (index: number) =>
+    reduceMotion
+      ? undefined
+      : FadeInUp.delay(Math.min(index, 5) * 40)
+          .springify()
+          .damping(motion.spring.snappy.damping)
+          .stiffness(motion.spring.snappy.stiffness);
   const {
     displayName,
     loading,
@@ -33,10 +51,11 @@ export default function HomeTab() {
     courses,
     completedLessons,
     karmaBalance,
-    achievementScore,
     practiceStreak,
+    moodCheckIns,
     getUser,
   } = useApp();
+  const { phase, meta } = useDayPhase();
   const program = activeProgram;
   const totalDays = program.days.length;
   const completedCount = program.days.filter((d) => completedPracticeDays.has(d.id)).length;
@@ -60,29 +79,40 @@ export default function HomeTab() {
 
   const courseDone = course?.lessons.filter((l) => completedLessons.has(l.id)).length ?? 0;
   const nextLesson = course?.lessons.find((l) => !completedLessons.has(l.id));
-  const cover = course ? coverFor('course', course.slug) : coverFor('course', 'mindful-communication');
 
   const showZeroCaption = practiceStreak === 0 && karmaBalance === 0;
-
-  const largeTitle = (
-    <View style={{ gap: 4 }}>
-      <Text variant="overline" tone="tertiary">
-        {formatTodayLabel()}
-      </Text>
-      <Text variant="largeTitle">{formatGreeting(displayName)}</Text>
-    </View>
-  );
 
   return (
     <Screen
       title="Today"
-      largeTitle={largeTitle}
-      header="large"
+      hero={
+        <CinematicHero
+          image={personalArtwork(displayName, phase)}
+          eyebrow={`${formatTodayLabel()} · ${meta.label}`}
+          title={formatGreeting(displayName)}
+          subtitle={meta.line}
+          height={TAB_HERO_HEIGHT}
+          aurora="home"
+        />
+      }
       headerLeft={<LogoMark variant="glass" size={32} />}
       showTabs
       refreshable
     >
       <GateBanner />
+
+      <SectionHeader title="Sit with people" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
+      <Animated.View entering={entering(1)}>
+        <PressableScale onPress={() => router.push('/soul-sync')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Soul Sync — circles that may fit you">
+          <CinematicHero
+            image={cinematic.roomCircle}
+            eyebrow="Soul Sync · small circles"
+            title="People who may understand your journey"
+            subtitle="No followers and nothing to perform. A 1-on-1 chat opens only after a room, and only if you both choose it."
+            height={184}
+          />
+        </PressableScale>
+      </Animated.View>
 
       <TodayHero
         loading={loading}
@@ -94,7 +124,26 @@ export default function HomeTab() {
         totalDays={totalDays}
       />
 
-      <SectionHeader title="Your rhythm" first />
+      <SectionHeader title="Explore" actionLabel="See all" onAction={() => router.push('/explore')} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[
+          { label: 'Breathing', route: '/breathing', image: cinematic.breathwork },
+          { label: 'Sleep', route: '/sleep', image: cinematic.sleepMoon },
+          { label: 'Progress', route: '/progress', image: cinematic.circleDusk },
+        ].map((item, i) => (
+          <Animated.View key={item.route} entering={entering(2 + i)} style={{ flex: 1 }}>
+            <PressableScale onPress={() => router.push(item.route as never)} scaleTo={0.97} haptic="light" accessibilityRole="button" accessibilityLabel={item.label}>
+              <View style={{ height: 96, borderRadius: 24, backgroundColor: hero.surface, overflow: 'hidden', justifyContent: 'flex-end', borderWidth: 1, borderColor: hero.border }}>
+                <Image source={item.image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+                <LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
+                <Text variant="headline" align="center" style={{ paddingBottom: 16, color: hero.text }}>{item.label}</Text>
+              </View>
+            </PressableScale>
+          </Animated.View>
+        ))}
+      </View>
+
+      <SectionHeader title="Your rhythm" />
       {loading ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Skeleton height={88} style={{ flex: 1 }} />
@@ -103,37 +152,37 @@ export default function HomeTab() {
         </View>
       ) : (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
+          <Animated.View entering={entering(2)} style={{ flex: 1 }}>
             <StatTile
-              label="Day streak"
+              label="Recent rhythm"
               value={String(practiceStreak)}
               unit="days"
-              icon="flame-outline"
-              tone="warning"
-              caption={showZeroCaption ? 'Builds as you go' : undefined}
+              icon="leaf-outline"
+              tone="accent"
+              caption={showZeroCaption ? 'Begin whenever you are ready' : 'Rest days count too'}
               onPress={() => router.push('/practices')}
             />
-          </View>
-          <View style={{ flex: 1 }}>
+          </Animated.View>
+          <Animated.View entering={entering(3)} style={{ flex: 1 }}>
             <StatTile
               label="Karma"
+              caption="Gratitude, not a score"
               value={String(karmaBalance)}
               icon="sparkles"
               tone="karma"
               onPress={() => router.push('/account/ledger')}
             />
-          </View>
-          <View style={{ flex: 1 }}>
-            <StatTile
-              label="Peer score"
-              value={formatScore(achievementScore)}
-              icon="ribbon-outline"
-              tone="accent"
-              onPress={() => router.push('/account/karma')}
-            />
-          </View>
+          </Animated.View>
         </View>
       )}
+
+      <MoodGarden checkIns={moodCheckIns} streak={practiceStreak} sessions={completedPracticeDays.size} />
+      <PressableScale onPress={() => router.push('/reflection/share-card')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Share a reflection, if you would like">
+        <GlassCard compact>
+          <Text variant="headline">Share a reflection, if you'd like</Text>
+          <Text variant="footnote" tone="secondary">Your words, held gently on {meta.label.toLowerCase()} artwork. Share only if it feels right.</Text>
+        </GlassCard>
+      </PressableScale>
 
       <SectionHeader title="Coming up" actionLabel="See all" onAction={() => router.push('/(tabs)/rooms')} />
       {loading ? (
@@ -145,35 +194,44 @@ export default function HomeTab() {
         <EmptyState
           compact
           illustration="rooms"
-          title="Nothing on your calendar"
-          body="Find a room that fits your week."
-          actionLabel="Find a room"
+          title="Nothing planned — that's okay"
+          body="When you would like company, a circle will be here."
+          actionLabel="Find my circle"
           onAction={() => router.push('/(tabs)/rooms')}
         />
       ) : (
         <ListGroup>
-          {comingUp.map((room) => (
-            <RoomCard
-              key={room.id}
-              room={room}
-              variant="row"
-              getUser={getUser}
-              onPress={() => router.push(`/rooms/${room.id}`)}
-            />
+          {comingUp.map((room, index) => (
+            <Animated.View key={room.id} entering={entering(5 + index)}>
+              <SharedElementSource payload={{ image: cinematicForId(room.id, 'rooms', index), title: room.title, subtitle: room.category }} onNavigate={() => router.push(`/rooms/${room.id}`)}>
+                {(open) => (
+              <RoomCard
+                index={index}
+                room={room}
+                variant="row"
+                getUser={getUser}
+                onPress={open}
+              />
+                )}
+              </SharedElementSource>
+            </Animated.View>
           ))}
         </ListGroup>
       )}
 
       {course ? (
         <>
-          <SectionHeader title="Keep learning" />
+          <SectionHeader title="Learn at your pace" />
+          <Animated.View entering={entering(5)}>
           <PressableScale
             onPress={() => router.push(`/courses/${course.slug}`)}
+            scaleTo={0.985}
+            haptic="light"
             accessibilityRole="button"
             accessibilityLabel={course.title}
           >
             <GlassCard padding={0} radius="xl">
-              <CoverArt variant={cover.variant} motif={cover.motif} height={88} />
+              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} resizeMode="cover" /><LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
               <View style={{ padding: 16, gap: 8 }}>
                 <Text variant="headline">{course.title}</Text>
                 <Text variant="footnote" tone="secondary">
@@ -185,9 +243,12 @@ export default function HomeTab() {
               </View>
             </GlassCard>
           </PressableScale>
+          </Animated.View>
         </>
       ) : null}
 
+      <LocalSosCard index={5} onSos={() => router.push('/sos')} />
+      <FreeForeverCard index={5} onDonate={() => router.push('/donate')} />
       <DailyIntention />
     </Screen>
   );

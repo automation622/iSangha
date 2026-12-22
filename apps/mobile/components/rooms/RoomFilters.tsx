@@ -1,5 +1,6 @@
 import { ScrollView, View } from 'react-native';
 import { Chip, type IconName } from '@isangha/ui';
+import { useTheme } from '../../lib/theme';
 
 export const ROOM_FILTERS = [
   { id: 'for-you', label: 'For you', icon: 'sparkles-outline' as IconName },
@@ -19,13 +20,19 @@ type Props = {
 };
 
 export function RoomFilters({ value, onChange }: Props) {
+  const { layout } = useTheme();
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="radiogroup"
       accessibilityLabel="Filter rooms"
-      contentContainerStyle={{ gap: 8, paddingRight: 20, marginHorizontal: -20, paddingLeft: 20 }}
+      contentContainerStyle={{
+        gap: 8,
+        paddingRight: layout.gutter,
+        marginHorizontal: -layout.gutter,
+        paddingLeft: layout.gutter,
+      }}
     >
       {ROOM_FILTERS.map((f) => (
         <Chip

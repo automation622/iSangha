@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   Banner,
+  Checkbox,
   Chip,
   GhostButton,
   ListRow,
@@ -15,11 +16,13 @@ import { Screen } from '../../components/Screen';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
+import { saveLocal } from '../../lib/localStore';
+import { APP_LANGUAGES } from '../../lib/vision';
 
-const TOPICS = ['Anxiety', 'Stress', 'Grief', 'Loneliness', 'Burnout'] as const;
+const TOPICS = ['Anxiety', 'Stress', 'Grief', 'Loneliness', 'Burnout', 'Recovery', 'Parenting', 'Study'] as const;
 const LENGTHS = [30, 45, 60, 90] as const;
 const SEATS = [4, 6, 8, 12] as const;
-const LANGS = ['English', 'Hindi', 'Spanish', 'French'] as const;
+const LANGS = APP_LANGUAGES.map((l) => l.label);
 
 export default function CreateRoom() {
   const { title: titleParam } = useLocalSearchParams<{ title?: string }>();
@@ -38,6 +41,9 @@ export default function CreateRoom() {
   const [seats, setSeats] = useState(6);
   const [langs, setLangs] = useState<string[]>(['English']);
   const [approval, setApproval] = useState(false);
+  const [mode, setMode] = useState<'video' | 'audio'>('video');
+  const [local, setLocal] = useState(false);
+  const [guidelines, setGuidelines] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
 
   const dirty =
@@ -61,6 +67,8 @@ export default function CreateRoom() {
     title.trim().length >= 3 &&
     topic != null &&
     (when === 'now' || (dayChip && timeChip)) &&
+    guidelines &&
+    langs.length > 0 &&
     verificationStatus === 'verified';
 
   const onSubmit = () => {
@@ -78,7 +86,8 @@ export default function CreateRoom() {
       capacity: seats,
       recurrence,
     });
-    toast.show({ title: 'Room created', tone: 'success' });
+    saveLocal(`room-extra-${id}`, { mode, local });
+    toast.show({ title: 'Your circle is ready — thank you for hosting', tone: 'success' });
     if (when === 'now') {
       startCall(id, true);
       router.replace(`/rooms/call?roomId=${id}&role=host&cam=off`);
@@ -93,7 +102,7 @@ export default function CreateRoom() {
   };
 
   return (
-    <Screen
+    <Screen entrance
       title="New room"
       header="compact"
       headerLeft={<GhostButton title="Cancel" onPress={onCancel} />}
@@ -112,8 +121,8 @@ export default function CreateRoom() {
         <Banner
           tone="warning"
           title="Verify your identity to host"
-          message="Hosts are verified to keep rooms safe. It takes about a minute."
-          actionLabel="Verify now"
+          message="A quick identity check helps everyone feel safer with hosts. Take your time."
+          actionLabel="Verify when ready"
           onAction={() => router.push('/account/verify-identity')}
         />
       ) : null}
@@ -208,18 +217,38 @@ export default function CreateRoom() {
         ))}
       </View>
 
+      <SegmentedControl
+        accessibilityLabel="Room mode"
+        options={[{ value: 'video', label: 'Video room' }, { value: 'audio', label: 'Audio only' }]}
+        value={mode}
+        onChange={(v) => setMode(v as 'video' | 'audio')}
+      />
       <ListRow
-        title="Require host approval"
-        subtitle="You'll let each person in yourself."
+        title="Local room"
+        subtitle="Welcome people nearby. We only use a coarse area, never an exact place."
+        switchValue={local}
+        onSwitchChange={setLocal}
+        trailing="none"
+      />
+      <ListRow
+        title="Welcome each person myself"
+        subtitle="You will see each request before they join."
         switchValue={approval}
         onSwitchChange={setApproval}
         trailing="none"
       />
 
+      <Checkbox
+        checked={guidelines}
+        onChange={setGuidelines}
+        label="I will host with kindness"
+        description="Kindness first. AI safety checks listen for harm so we can step in; repeated harm can mean leaving the room. A small circle where everyone can be heard."
+      />
+      <Banner tone="info" title="Your circle, at a glance" message={`${seats} seats · ${length} min · ${mode === 'video' ? 'Video' : 'Audio only'}${local ? ' · Local' : ''} · ${langs.join(', ')}`} />
       <ConfirmSheet
         visible={discardOpen}
-        title="Discard this room?"
-        confirmLabel="Discard"
+        title="Let this room go?"
+        confirmLabel="Let it go"
         cancelLabel="Keep editing"
         tone="danger"
         onConfirm={() => {

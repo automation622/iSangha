@@ -44,7 +44,7 @@ export function Banner({
   const tc = toneColors(colors, mapped);
   return (
     <GlassSurface level="strong" radius="lg" padding={4} style={style}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
         <View
           style={{
             width: 32,
@@ -66,15 +66,10 @@ export function Banner({
               {message}
             </Text>
           ) : null}
-          {actionLabel ? (
-            <GhostButton
-              title={actionLabel}
-              size="sm"
-              onPress={onAction}
-              style={{ alignSelf: 'flex-end', marginTop: 8 }}
-            />
-          ) : null}
         </View>
+        {actionLabel ? (
+          <GhostButton title={actionLabel} size="sm" onPress={onAction} />
+        ) : null}
         {onDismiss ? (
           <IconButton icon="close" accessibilityLabel="Dismiss" onPress={onDismiss} size={32} variant="ghost" />
         ) : null}

@@ -11,13 +11,15 @@ export interface SosButtonProps {
   testID?: string;
 }
 
-export function SosButton({ sessionId, variant = 'glass', compact, testID = 'sos-button' }: SosButtonProps) {
-  const { colors, radius, immersive } = useTheme();
+export function SosButton({ sessionId, compact, testID = 'sos-button' }: SosButtonProps) {
+  const { radius, immersive } = useTheme();
   const [open, setOpen] = useState(false);
-  const isImmersive = variant === 'immersive';
-  const fill = isImmersive ? immersive.sosFill : colors.sosFill;
-  const border = isImmersive ? immersive.sosBorder : colors.sosBorder;
-  const fg = isImmersive ? immersive.sosText : colors.sos;
+  // One SOS variant everywhere: gold heart + label on dark navy glass.
+  // It reads identically on light, dark and immersive chrome, so the
+  // support affordance is recognisable at a glance in any state.
+  const fill = 'rgba(10,15,30,0.78)';
+  const border = 'rgba(242,212,146,0.55)';
+  const fg = immersive.gold as string;
 
   return (
     <>
@@ -36,28 +38,28 @@ export function SosButton({ sessionId, variant = 'glass', compact, testID = 'sos
       >
         <View
           style={{
-            height: 36,
+            height: 32,
             minWidth: compact ? 36 : undefined,
-            paddingHorizontal: compact ? 0 : 12,
+            paddingHorizontal: compact ? 0 : 10,
             borderRadius: radius.pill,
-            backgroundColor: fill as string,
+            backgroundColor: fill,
             borderWidth: 1,
-            borderColor: border as string,
+            borderColor: border,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 6,
           }}
         >
-          <Ionicons name="heart" size={16} color={fg as string} />
+          <Ionicons name="heart-outline" size={14} color={fg} />
           {!compact ? (
-            <Text variant="footnote" style={{ color: fg as string, letterSpacing: 0.6 }}>
+            <Text variant="footnote" style={{ color: fg, letterSpacing: 0.4, fontSize: 11, fontWeight: '700' }}>
               SOS
             </Text>
           ) : null}
         </View>
       </PressableScale>
-      <SosSheet visible={open} onClose={() => setOpen(false)} sessionId={sessionId} variant={variant} />
+      <SosSheet visible={open} onClose={() => setOpen(false)} sessionId={sessionId} variant="immersive" />
     </>
   );
 }

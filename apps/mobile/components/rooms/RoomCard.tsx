@@ -1,4 +1,5 @@
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Avatar,
@@ -14,8 +15,9 @@ import {
   Text,
 } from '@isangha/ui';
 import type { Room } from '../../lib/seed';
-import { CoverArt } from '../ui/CoverArt';
 import { useTheme } from '../../lib/theme';
+import { cinematicAt, PIXEL } from '../../lib/cinematic';
+import { BlurUpImage } from '../motion/BlurUpImage';
 import {
   categoryCoverVariant,
   durationLabel,
@@ -34,6 +36,8 @@ import {
 
 export interface RoomCardProps {
   room: Room;
+  /** List position — drives no-adjacent-repeat imagery. */
+  index?: number;
   variant: 'live' | 'upcoming' | 'row';
   onPress: () => void;
   reminderOn?: boolean;
@@ -47,6 +51,7 @@ export interface RoomCardProps {
 
 export function RoomCard({
   room,
+  index = 0,
   variant,
   onPress,
   reminderOn,
@@ -57,7 +62,7 @@ export function RoomCard({
   matchPercent,
   matchWhy,
 }: RoomCardProps) {
-  const { colors, categoryCover, radius } = useTheme();
+  const { colors, categoryCover, radius, hero } = useTheme();
   const cover = room.coverVariant ?? categoryCoverVariant(room.category, categoryCover);
 
   if (variant === 'row') {
@@ -66,7 +71,7 @@ export function RoomCard({
         title={room.title}
         subtitle={room.isLive ? liveMeta(room) : room.scheduledAt ?? 'Upcoming'}
         leading={
-          <CoverArt variant={cover} height={40} radius={radius.sm} style={{ width: 40 }} />
+          <BlurUpImage source={cinematicAt('rooms', index)} recyclingKey={`room:${room.id}:row`} containerStyle={{ width: 40, height: 40, borderRadius: radius.sm }} />
         }
         trailing={
           room.isLive ? (
@@ -85,13 +90,15 @@ export function RoomCard({
     const upcomingBadge = matchLabel(room, matchPercent);
     return (
       <GlassCard padding={16}>
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={room.title}
           onPress={onPress}
-          style={{ flexDirection: 'row', gap: 12 }}
+          scaleTo={0.985}
+          haptic="light"
+          style={{ flexDirection: 'row', gap: 16 }}
         >
-          <CoverArt variant={cover} height={56} radius={radius.md} style={{ width: 56 }} />
+          <BlurUpImage source={cinematicAt('rooms', index + 1)} recyclingKey={`room:${room.id}:upcoming`} containerStyle={{ width: 88, height: 88, borderRadius: radius.lg }} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="headline" numberOfLines={2}>
               {room.title}
@@ -102,7 +109,7 @@ export function RoomCard({
                 {scheduledWithDuration(room)}
               </Text>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               {recur ? <Badge label={recur} size="sm" icon="repeat" tone="accent" /> : null}
               {(matchPercent != null || room.matchPercent != null) ? (
                 <Badge tone="accent" size="sm" icon="sparkles-outline" label={upcomingBadge} />
@@ -114,7 +121,7 @@ export function RoomCard({
               </Text>
             ) : null}
           </View>
-        </Pressable>
+        </PressableScale>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16, gap: 8 }}>
           <Avatar name={getUser(room.hostId).name} size="xs" decorative />
           <Text variant="footnote">{hostFirstName(room, getUser)}</Text>
@@ -149,9 +156,8 @@ export function RoomCard({
   const tags = room.tags ?? [];
   const shown = tags.slice(0, 3);
   const extra = tags.length - shown.length;
-  const resolvedPercent = matchPercent ?? room.matchPercent ?? 70;
   const badgeLabel = matchLabel(room, matchPercent);
-  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats taken. ${resolvedPercent} percent match.`;
+  const a11y = `${room.title}. Live now, ${formatStartedAgo(room).toLowerCase()}. ${hostDisplay(room, getUser, hostLabel)}. ${taken} of ${cap} seats filled. This circle may fit you.`;
 
   return (
     <GlassCard
@@ -161,6 +167,18 @@ export function RoomCard({
       onPress={onPress}
       accessibilityLabel={a11y}
     >
+      <View style={{ marginHorizontal: -20, marginTop: -20, marginBottom: 16, height: 176, backgroundColor: hero.surface }} accessible={false}>
+        <BlurUpImage source={cinematicAt('rooms', index)} recyclingKey={`room:${room.id}:live`} containerStyle={{ width: '100%', height: '100%' }} />
+        <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+        <View style={{ position: 'absolute', left: 16, bottom: 12, right: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            {Array.from({ length: cap }).map((_, i) => (
+              <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: i < taken ? '#2E9E6B' : hero.chipBorder }} />
+            ))}
+          </View>
+          <Text variant="caption" style={{ color: hero.textSecondary }}>{taken} of {cap} seats</Text>
+        </View>
+      </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
         <LivePill size="sm" />
         <Text variant="footnote" tone="tertiary" style={{ marginLeft: 8 }}>
@@ -178,16 +196,16 @@ export function RoomCard({
         {room.title}
       </Text>
       {room.description ? (
-        <Text variant="callout" tone="secondary" numberOfLines={2} style={{ marginTop: 6 }}>
+        <Text variant="callout" tone="secondary" numberOfLines={2} style={{ marginTop: 8 }}>
           {room.description}
         </Text>
       ) : null}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
         {shown.map((tag) => (
           <Chip key={tag} label={tag} variant="tag" tone="accent" />
         ))}
         {extra > 0 ? <Chip label={`+${extra}`} variant="tag" tone="neutral" /> : null}
-        {room.isLocked ? <Badge label="Host approval" icon="lock-closed-outline" tone="warning" size="sm" /> : null}
+        {room.isLocked ? <Badge label="Host welcomes you" icon="lock-closed-outline" tone="neutral" size="sm" /> : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
@@ -214,13 +232,13 @@ export function RoomCard({
           {taken} of {cap}
         </Text>
         {left <= 2 && left > 0 ? (
-          <Text variant="footnote" tone="warning" style={{ marginLeft: 4 }}>
-            · {left} {left === 1 ? 'seat' : 'seats'} left
+          <Text variant="footnote" tone="secondary" style={{ marginLeft: 4 }}>
+            · room for {left} more
           </Text>
         ) : null}
         {left <= 0 ? (
           <View style={{ marginLeft: 8 }}>
-            <Badge label="Full" tone="warning" size="sm" />
+            <Badge label="Full" tone="neutral" size="sm" />
           </View>
         ) : null}
       </View>

@@ -1,46 +1,41 @@
-import { useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { useState } from 'react';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AppBackground,
-  GlassSurface,
   IconButton,
   ListGroup,
   ListRow,
   PressableScale,
   ProgressRing,
+  SkeletonCard,
   StatTile,
   Text,
 } from '@isangha/ui';
 import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { SosSheet } from '../../components/SosSheet';
 import { ProfileCard } from '../../components/account/ProfileCard';
-import { NAV_BAR_HEIGHT, useTabBarClearance } from '../../components/shell/layout';
+import { Screen } from '../../components/Screen';
+import { LogoMark } from '../../components/brand/LogoMark';
+import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinematic';
+import { cinematic } from '../../lib/cinematic';
+import { StaggeredFadeIn } from '../../components/motion/StaggeredFadeIn';
 import { useApp } from '../../lib/AppContext';
 import { formatScore } from '../../lib/format';
-import { useTheme } from '../../lib/theme';
 
 const BADGE_TOTAL = 5;
-const HEADER_COLLAPSE = 80;
 const ROW_PRESS_SCALE = 0.985;
-
-function useAndroidLegacyGlass(): boolean {
-  return Platform.OS === 'android' && Platform.Version < 31;
-}
 
 function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
   if (props.onPress && props.switchValue == null) {
     const { onPress, ...rest } = props;
     return (
-      <PressableScale scaleTo={ROW_PRESS_SCALE} onPress={onPress} accessibilityRole="button">
+      <PressableScale
+        scaleTo={ROW_PRESS_SCALE}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={[props.title, props.subtitle, props.value].filter(Boolean).join('. ')}
+        accessibilityHint={props.accessibilityHint}
+      >
         <ListRow {...rest} onPress={undefined} trailing={props.trailing ?? 'chevron'} />
       </PressableScale>
     );
@@ -48,114 +43,12 @@ function TactileListRow(props: React.ComponentProps<typeof ListRow>) {
   return <ListRow {...props} />;
 }
 
-function AccountScroll({
-  title,
-  headerRight,
-  children,
-}: {
-  title: string;
-  headerRight?: ReactNode;
-  children: ReactNode;
-}) {
-  const { colors, layout, reduceMotion } = useTheme();
-  const insets = useSafeAreaInsets();
-  const tabClearance = useTabBarClearance();
-  const legacyGlass = useAndroidLegacyGlass();
-  const scrollY = useSharedValue(0);
-  const scrollHandler = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
-  });
-
-  const largeTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 1, transform: [{ translateY: 0 }] };
-    return {
-      opacity: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [1, 0], Extrapolation.CLAMP),
-      transform: [
-        {
-          translateY: interpolate(scrollY.value, [0, HEADER_COLLAPSE], [0, -10], Extrapolation.CLAMP),
-        },
-      ],
-    };
-  });
-
-  const compactTitleStyle = useAnimatedStyle(() => {
-    if (reduceMotion) return { opacity: 0 };
-    return {
-      opacity: interpolate(scrollY.value, [32, HEADER_COLLAPSE], [0, 1], Extrapolation.CLAMP),
-    };
-  });
-
-  const padTop = insets.top + NAV_BAR_HEIGHT;
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg as string }}>
-      <AppBackground variant="default" />
-      <Animated.ScrollView
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        contentContainerStyle={{
-          paddingTop: padTop + 16,
-          paddingHorizontal: layout.gutter,
-          paddingBottom: tabClearance,
-          gap: layout.contentGap,
-        }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Animated.View style={largeTitleStyle}>
-          <Text variant="largeTitle">{title}</Text>
-        </Animated.View>
-        {children}
-      </Animated.ScrollView>
-      <View
-        pointerEvents="box-none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: padTop + 4, zIndex: 5 }}
-      >
-        <GlassSurface
-          level="chrome"
-          blur={legacyGlass ? false : 'chrome'}
-          radius={0}
-          elevation="e0"
-          padding={0}
-          style={{
-            flex: 1,
-            backgroundColor: legacyGlass ? (colors.glassChromeSolid as string) : undefined,
-          }}
-        >
-          <View
-            style={{
-              flex: 1,
-              paddingTop: insets.top,
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 12,
-              gap: 8,
-            }}
-          >
-            <View style={{ width: 40 }} />
-            <View style={{ flex: 1, alignItems: 'center' }}>
-              <Animated.View style={compactTitleStyle}>
-                <Text variant="headline" numberOfLines={1}>
-                  {title}
-                </Text>
-              </Animated.View>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-              {headerRight}
-            </View>
-          </View>
-        </GlassSurface>
-      </View>
-    </View>
-  );
-}
-
 export default function AccountTab() {
   const router = useRouter();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const {
+    hydrated,
     soulSyncPercent,
     karmaBalance,
     achievementScore,
@@ -169,13 +62,24 @@ export default function AccountTab() {
     verificationStatus === 'verified'
       ? 'Verified'
       : verificationStatus === 'pending'
-        ? 'In review'
-        : 'Not verified';
+        ? 'In gentle review'
+        : 'Not verified yet';
 
   return (
     <>
-      <AccountScroll
+      <Screen
         title="Me"
+        hero={
+          <CinematicHero
+            image={cinematic.journalTea}
+            title="Practice, held gently"
+            subtitle="Your practice, your people, and the quiet record of showing up"
+            height={TAB_HERO_HEIGHT}
+          />
+        }
+        headerLeft={<LogoMark variant="glass" size={32} />}
+        showTabs
+        refreshable={false}
         headerRight={
           <IconButton
             icon="settings-outline"
@@ -185,7 +89,17 @@ export default function AccountTab() {
           />
         }
       >
-        <ProfileCard />
+        {!hydrated ? (
+          <View accessible accessibilityLabel="Loading your account" accessibilityState={{ busy: true }} style={{ gap: 12 }}>
+            <SkeletonCard withAvatar />
+            <SkeletonCard />
+          </View>
+        ) : (
+          <>
+        <StaggeredFadeIn index={1}>
+          <ProfileCard />
+        </StaggeredFadeIn>
+        <StaggeredFadeIn index={2}>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <StatTile
             label="Karma"
@@ -195,22 +109,18 @@ export default function AccountTab() {
             onPress={() => router.push('/account/ledger')}
           />
           <StatTile
-            label="Peer score"
-            value={formatScore(achievementScore)}
-            icon="ribbon-outline"
-            onPress={() => router.push('/account/karma')}
-          />
-          <StatTile
-            label="Badges"
+            label="Milestones"
             value={`${earnedBadges.length}/${BADGE_TOTAL}`}
             icon="trophy-outline"
             onPress={() => router.push('/account/achievements')}
           />
         </View>
+        </StaggeredFadeIn>
+        <StaggeredFadeIn index={3}>
         <ListGroup title="Your journey">
           <TactileListRow
             title="Soul Sync"
-            subtitle={`${soulSyncPercent}% · Matching preferences`}
+            subtitle="How you like to take part — change anytime"
             leading={
               <ProgressRing
                 value={soulSyncPercent / 100}
@@ -229,21 +139,27 @@ export default function AccountTab() {
           <TactileListRow title="Karma insights" leading="analytics-outline" onPress={() => router.push('/account/karma')} />
           <TactileListRow title="Karma ledger" leading="receipt-outline" onPress={() => router.push('/account/ledger')} />
           <TactileListRow
-            title="Achievements"
+            title="Gentle milestones"
             leading="trophy-outline"
             value={`${earnedBadges.length} of ${BADGE_TOTAL}`}
             onPress={() => router.push('/account/achievements')}
           />
           {pendingFeedbackSession ? (
             <TactileListRow
-              title="Pending feedback"
+              title="A reflection waiting, when you're ready"
               leading="chatbubbles-outline"
               badge={1}
               onPress={() => router.push('/karma/pending')}
             />
           ) : null}
         </ListGroup>
+        </StaggeredFadeIn>
+        <StaggeredFadeIn index={4}>
         <ListGroup title="Practice and community">
+          <TactileListRow title="Explore" leading="compass-outline" onPress={() => router.push('/explore')} />
+          <TactileListRow title="Progress" leading="analytics-outline" onPress={() => router.push('/progress')} />
+          <TactileListRow title="Breathing" leading="leaf-outline" onPress={() => router.push('/breathing')} />
+          <TactileListRow title="Sleep" leading="moon-outline" onPress={() => router.push('/sleep')} />
           <TactileListRow title="Practices" leading="leaf-outline" onPress={() => router.push('/practices')} />
           <TactileListRow title="Courses" leading="book-outline" onPress={() => router.push('/courses')} />
           <TactileListRow
@@ -251,9 +167,17 @@ export default function AccountTab() {
             leading="flower-outline"
             onPress={() => router.push('/practitioners')}
           />
+          <TactileListRow title="Teachings & videos" leading="play-circle-outline" onPress={() => router.push('/practitioners/watch')} />
+          <TactileListRow title="Host event or session" leading="add-circle-outline" onPress={() => router.push('/practitioners/host')} />
+          <TactileListRow title="Join as practitioner" leading="leaf-outline" onPress={() => router.push('/practitioners/onboard')} />
           <TactileListRow title="My rooms" leading="people-outline" onPress={() => router.push('/rooms/my')} />
           <TactileListRow title="My posts" leading="document-text-outline" onPress={() => router.push('/feeds/my')} />
+          <TactileListRow title="Edit profile" leading="person-outline" onPress={() => router.push('/account/profile')} />
+          <TactileListRow title="Notifications" leading="notifications-outline" onPress={() => router.push('/notifications')} />
+          <TactileListRow title="Create a room" leading="add-circle-outline" onPress={() => router.push('/rooms/create')} />
         </ListGroup>
+        </StaggeredFadeIn>
+        <StaggeredFadeIn index={5}>
         <ListGroup title="Safety and support">
           <TactileListRow
             title="Identity verification"
@@ -263,7 +187,7 @@ export default function AccountTab() {
           />
           <TactileListRow title="Help & support" leading="help-circle-outline" onPress={() => router.push('/help')} />
           <TactileListRow
-            title="Support iSangha"
+            title="Support iSangha (optional)"
             leading="heart-outline"
             onPress={() => router.push('/account/support')}
           />
@@ -274,6 +198,8 @@ export default function AccountTab() {
             onPress={() => setSosOpen(true)}
           />
         </ListGroup>
+        </StaggeredFadeIn>
+        <StaggeredFadeIn index={6}>
         <ListGroup>
           <TactileListRow
             title="Log out"
@@ -282,14 +208,17 @@ export default function AccountTab() {
             onPress={() => setLogoutOpen(true)}
           />
         </ListGroup>
+        </StaggeredFadeIn>
         <Text variant="caption" tone="tertiary" align="center">
           iSangha 1.0.0
         </Text>
-      </AccountScroll>
+          </>
+        )}
+      </Screen>
       <ConfirmSheet
         visible={logoutOpen}
         title="Log out?"
-        message="You'll return to the welcome screen. Progress saved on this device will be cleared."
+        message="You'll return to the welcome screen, and progress saved on this device will be cleared. You are welcome back anytime."
         confirmLabel="Log out"
         cancelLabel="Stay"
         tone="danger"

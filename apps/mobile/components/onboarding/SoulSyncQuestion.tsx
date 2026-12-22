@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, SlideInRight, SlideOutLeft } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import {
   Chip,
@@ -10,7 +10,6 @@ import {
   SegmentedControl,
   SegmentedProgress,
   Text,
-  haptic,
 } from '@isangha/ui';
 import {
   soulSyncQuestionConfig,
@@ -19,13 +18,17 @@ import {
   serializeSoulSyncAnswer,
 } from '../../lib/soulSyncOptions';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { Screen } from '../Screen';
 import { SosButton } from '../SosButton';
 import { SoulSyncOptionCard } from './SoulSyncOptionCard';
+import { SharedAxis, type SharedAxisDirection } from '../motion/SharedAxis';
 
 export interface SoulSyncQuestionProps {
   config: SoulSyncQuestionConfig;
   stepIndex: number;
+  /** Navigation direction for the header transition: 1 forward, -1 back. */
+  direction?: SharedAxisDirection;
   answeredCount: number;
   rawAnswer: string | undefined;
   editMode: boolean;
@@ -40,6 +43,7 @@ export interface SoulSyncQuestionProps {
 export function SoulSyncQuestion({
   config,
   stepIndex,
+  direction = 1,
   answeredCount,
   rawAnswer,
   editMode,
@@ -58,7 +62,7 @@ export function SoulSyncQuestion({
 
   useEffect(() => {
     if (answeredCount >= 3 && prevAnswered.current < 3) {
-      haptic('success');
+      feedback('success');
     }
     prevAnswered.current = answeredCount;
   }, [answeredCount]);
@@ -88,21 +92,21 @@ export function SoulSyncQuestion({
       >
         {needMore > 0 ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-            <Ionicons name="lock-closed-outline" size={14} color={colors.textSecondary as string} />
+            <Ionicons name="heart-outline" size={14} color={colors.textSecondary as string} />
             <Text variant="footnote" tone="secondary">
-              {`Answer ${needMore} more to unlock rooms`}
+              {`${needMore} more ${needMore === 1 ? 'answer' : 'answers'} helps us suggest a circle`}
             </Text>
           </View>
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 }}>
-            <Ionicons name="lock-open-outline" size={14} color={colors.success as string} />
+            <Ionicons name="checkmark-circle-outline" size={14} color={colors.success as string} />
             <Text variant="footnote" tone="success">
-              Rooms unlocked
+              Thank you — that's enough to suggest circles
             </Text>
           </View>
         )}
         {onSkip ? (
-          <GhostButton title="Skip" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
+          <GhostButton title="Skip for now" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
         ) : (
           <View />
         )}
@@ -158,17 +162,15 @@ export function SoulSyncQuestion({
         </View>
       )}
 
-      <Animated.View
-        key={`head-${stepIndex}`}
-        entering={reduceMotion ? FadeIn.duration(90) : SlideInRight.duration(260)}
-        exiting={reduceMotion ? undefined : SlideOutLeft.duration(260)}
-      >
+      {/* distance 8, not 16: the step shell already travels 16px, so the
+          header leads by 8 more instead of compounding to a 32px slide. */}
+      <SharedAxis key={`head-${stepIndex}`} direction={direction} distance={8}>
         <Text variant="overline" tone="accent">{`Question ${stepIndex + 1} of ${soulSyncQuestionConfig.length}`}</Text>
         <Text variant="title1">{config.title}</Text>
         <Text variant="callout" tone="secondary">
           {config.helper}
         </Text>
-      </Animated.View>
+      </SharedAxis>
 
       <View style={{ marginTop: 24, gap: 10 }}>
         {config.display === 'chips' ? (

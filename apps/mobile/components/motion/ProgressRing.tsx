@@ -1,16 +1,20 @@
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, {
   Easing,
-  FadeIn,
-  FadeOut,
+  runOnJS,
   useAnimatedProps,
+  useAnimatedReaction,
+  useDerivedValue,
+  useAnimatedStyle,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { ProgressRing as UiProgressRing, Text, type ProgressRingProps } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { SkiaProgressRing } from './SkiaProgressRing';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -42,7 +46,70 @@ export type CountdownRingProps = {
   size?: number;
   onDark?: boolean;
   label?: string;
+  /** Session-clock mode: ring + numeral derive from these shared values
+   *  on the UI thread, flowing continuously instead of stepping per second. */
+  remainingShared?: SharedValue<number>;
+  totalShared?: SharedValue<number>;
 };
+
+function formatTime(totalSeconds: number) {
+  const s = Math.max(0, Math.ceil(totalSeconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Two-layer numeral crossfade, 120ms, no remount (no key change). */
+function CrossfadeNumeral({
+  label,
+  color,
+  reduceMotion,
+}: {
+  label: string;
+  color: string;
+  reduceMotion: boolean;
+}) {
+  const [layers, setLayers] = useState<{ current: string; previous: string | null }>({
+    current: label,
+    previous: null,
+  });
+  const currentOpacity = useSharedValue(1);
+  const previousOpacity = useSharedValue(0);
+
+  useEffect(() => {
+    if (layers.current === label) return;
+    setLayers((l) => ({ current: label, previous: l.current }));
+    if (reduceMotion) {
+      currentOpacity.value = 1;
+      previousOpacity.value = 0;
+      return;
+    }
+    previousOpacity.value = 1;
+    previousOpacity.value = withTiming(0, { duration: 120, easing: Easing.bezier(0.2, 0, 0, 1) });
+    currentOpacity.value = 0;
+    currentOpacity.value = withTiming(1, { duration: 120, easing: Easing.bezier(0.2, 0, 0, 1) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [label, reduceMotion]);
+
+  const currentStyle = useAnimatedStyle(() => ({ opacity: currentOpacity.value }));
+  const previousStyle = useAnimatedStyle(() => ({ opacity: previousOpacity.value }));
+  const textStyle = {
+    fontFamily: 'Barlow_600SemiBold',
+    fontSize: 36,
+    lineHeight: 42,
+    color,
+    fontVariant: ['tabular-nums'] as const,
+  };
+
+  return (
+    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+      {layers.previous ? (
+        <Animated.Text style={[previousStyle, textStyle, { position: 'absolute' }]}>
+          {layers.previous}
+        </Animated.Text>
+      ) : null}
+      <Animated.Text style={[currentStyle, textStyle]}>{layers.current}</Animated.Text>
+    </View>
+  );
+}
 
 export function CountdownRing({
   remainingSeconds,
@@ -50,6 +117,8 @@ export function CountdownRing({
   size = 168,
   onDark,
   label = 'Session countdown',
+  remainingShared,
+  totalShared,
 }: CountdownRingProps) {
   const { colors, immersive, motion, reduceMotion } = useTheme();
   const stroke = 8;
@@ -61,6 +130,7 @@ export function CountdownRing({
   const progress = useSharedValue(target);
 
   useEffect(() => {
+    if (remainingShared) return; // session clock drives the ring directly
     if (reduceMotion) {
       progress.value = target;
       return;
@@ -69,19 +139,39 @@ export function CountdownRing({
       duration: motion.duration.fast,
       easing: Easing.bezier(0.2, 0, 0, 1),
     });
-  }, [motion.duration.fast, progress, reduceMotion, target]);
+  }, [motion.duration.fast, progress, reduceMotion, remainingShared, target]);
 
-  const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: c * (1 - progress.value),
-  }));
+  const ringProgress = useDerivedValue(() =>
+    remainingShared && totalShared && totalShared.value > 0
+      ? Math.min(1, Math.max(0, remainingShared.value / totalShared.value))
+      : progress.value,
+  );
+
+  const animatedProps = useAnimatedProps(() => {
+    const p =
+      remainingShared && totalShared && totalShared.value > 0
+        ? Math.min(1, Math.max(0, remainingShared.value / totalShared.value))
+        : progress.value;
+    return { strokeDashoffset: c * (1 - p) };
+  });
 
   const track = onDark ? (immersive.control as string) : (colors.controlTrack as string);
-  const fill = onDark ? (colors.accent as string) : (colors.accent as string);
+  const fill = colors.accent as string;
   const textColor = onDark ? (immersive.text as string) : (colors.text as string);
 
-  const minutes = Math.floor(remainingSeconds / 60);
-  const seconds = remainingSeconds % 60;
-  const timeLabel = `${minutes}:${String(seconds).padStart(2, '0')}`;
+  // Numeral text updates once per second via reaction; the ring itself
+  // never waits for JS.
+  const [displaySeconds, setDisplaySeconds] = useState(remainingSeconds);
+  useAnimatedReaction(
+    () => (remainingShared ? Math.ceil(remainingShared.value) : null),
+    (current, previous) => {
+      'worklet';
+      if (current !== null && current !== previous) {
+        runOnJS(setDisplaySeconds)(current);
+      }
+    },
+  );
+  const timeLabel = formatTime(remainingShared ? displaySeconds : remainingSeconds);
 
   return (
     <View
@@ -103,21 +193,9 @@ export function CountdownRing({
           animatedProps={animatedProps}
         />
       </Svg>
+      {Platform.OS !== 'web' ? <SkiaProgressRing size={size} progress={ringProgress} /> : null}
       <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.Text
-          key={remainingSeconds}
-          entering={reduceMotion ? undefined : FadeIn.duration(180)}
-          exiting={reduceMotion ? undefined : FadeOut.duration(90)}
-          style={{
-            fontFamily: 'Barlow_600SemiBold',
-            fontSize: 36,
-            lineHeight: 42,
-            color: textColor,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {timeLabel}
-        </Animated.Text>
+        <CrossfadeNumeral label={timeLabel} color={textColor} reduceMotion={reduceMotion} />
       </View>
     </View>
   );

@@ -22,7 +22,7 @@ export const RIYA_POST_CALL_ROOM_ID = 'r1';
 
 export const RIYA_POST_CALL_SESSION_ID = 'session-riya-demo';
 
-/** Peers for post-call reflection — must include Sam Rivera (u4). */
+/** Peers for post-call reflection — must include Diego Alvarez (u4). */
 export const RIYA_POST_CALL_PARTICIPANTS = ['u2', 'u3', 'u5', 'u4'] as const;
 
 /** Optional light coach seed: a single okay check-in from earlier today. */

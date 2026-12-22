@@ -42,6 +42,13 @@ export type FeedPost = {
   durationLabel?: string;
   pollVotes?: number[];
   pollEndsAt?: string;
+  mood?: string;
+  topic?: string;
+  /** Photo seam: local uri once image picker lands; coverVariant renders meanwhile. */
+  photoUri?: string;
+  /** Voice seam: recorded duration; audio file uri once recorder lands. */
+  voiceUri?: string;
+  voiceDurationSec?: number;
 };
 export type FeedComment = { id: string; postId: string; authorId: string; body: string; createdAt: string };
 
@@ -54,14 +61,14 @@ export const seedRoomHighlights: RoomHighlight[] = [
 ];
 
 export const seedUsers: User[] = [
-  { id: 'u1', name: 'Robert Fox' },
-  { id: 'u2', name: 'Wade Warren', verified: true },
-  { id: 'u3', name: 'Ava Chen', verified: true },
-  { id: 'u4', name: 'Sam Rivera', verified: true },
-  { id: 'u5', name: 'Maya Patel', verified: true },
-  { id: 'u6', name: 'Leo Okafor', verified: true },
+  { id: 'u1', name: 'Arjun Mehta' },
+  { id: 'u2', name: 'Tenzin Lama', verified: true },
+  { id: 'u3', name: 'Mei-Lin Tan', verified: true },
+  { id: 'u4', name: 'Diego Alvarez', verified: true },
+  { id: 'u5', name: 'Kavita Deshmukh', verified: true },
+  { id: 'u6', name: 'Chidi Eze', verified: true },
   { id: 'u7', name: 'Priya Nair', verified: true },
-  { id: 'u8', name: 'Jonah Kim', verified: true },
+  { id: 'u8', name: 'Min-Jun Park', verified: true },
 ];
 
 export const seedRooms: Room[] = [
@@ -74,11 +81,11 @@ export const seedRooms: Room[] = [
 ];
 
 export const seedFeeds: FeedPost[] = [
-  { id: 'f1', type: 'text', author: 'Wade Warren', authorId: 'u2', body: 'iSangha helped me cope with anxiety. Grateful for this sangha.', likes: 24, saves: 3, comments: 2, postedAt: '2026-11-27T05:17:10.819Z' },
-  { id: 'f2', type: 'poll', author: 'Ava Chen', authorId: 'u3', body: 'What grounds you before a room?', pollOptions: ['Breath', 'Journal', 'Walk', 'Silence'], pollVotes: [14, 6, 9, 11], likes: 11, saves: 1, comments: 1, postedAt: '2026-11-27T02:17:10.819Z', pollEndsAt: '2026-11-29T07:17:10.819Z' },
-  { id: 'f3', type: 'room-share', author: 'Robert Fox', authorId: 'u1', body: 'Join our after-work calm circle tonight. A few seats are open.', likes: 8, saves: 4, comments: 0, roomId: 'r6', postedAt: '2026-11-26T23:17:10.819Z' },
-  { id: 'f4', type: 'image', author: 'Maya Patel', authorId: 'u5', body: 'Ten quiet minutes by the window this morning. Small things help.', likes: 31, saves: 7, comments: 1, coverVariant: 'dawn', mediaAlt: 'Soft morning light through a window', postedAt: '2026-11-26T21:17:10.819Z' },
-  { id: 'f5', type: 'text', author: 'Leo Okafor', authorId: 'u6', body: 'First time sharing in a room yesterday. Thank you all for listening without fixing.', likes: 42, saves: 5, comments: 2, postedAt: '2026-11-26T07:17:10.819Z' },
+  { id: 'f1', type: 'text', author: 'Tenzin Lama', authorId: 'u2', body: 'iSangha helped me cope with anxiety. Grateful for this sangha.', likes: 24, saves: 3, comments: 2, postedAt: '2026-11-27T05:17:10.819Z' },
+  { id: 'f2', type: 'poll', author: 'Mei-Lin Tan', authorId: 'u3', body: 'What grounds you before a room?', pollOptions: ['Breath', 'Journal', 'Walk', 'Silence'], pollVotes: [14, 6, 9, 11], likes: 11, saves: 1, comments: 1, postedAt: '2026-11-27T02:17:10.819Z', pollEndsAt: '2026-11-29T07:17:10.819Z' },
+  { id: 'f3', type: 'room-share', author: 'Arjun Mehta', authorId: 'u1', body: 'Join our after-work calm circle tonight. A few seats are open.', likes: 8, saves: 4, comments: 0, roomId: 'r6', postedAt: '2026-11-26T23:17:10.819Z' },
+  { id: 'f4', type: 'image', author: 'Kavita Deshmukh', authorId: 'u5', body: 'Ten quiet minutes by the window this morning. Small things help.', likes: 31, saves: 7, comments: 1, coverVariant: 'dawn', mediaAlt: 'Soft morning light through a window', postedAt: '2026-11-26T21:17:10.819Z' },
+  { id: 'f5', type: 'text', author: 'Chidi Eze', authorId: 'u6', body: 'First time sharing in a room yesterday. Thank you all for listening without fixing.', likes: 42, saves: 5, comments: 2, postedAt: '2026-11-26T07:17:10.819Z' },
   { id: 'f6', type: 'video', author: 'Priya Nair', authorId: 'u7', body: 'A two-minute body scan for when your shoulders are up by your ears.', likes: 19, saves: 12, comments: 0, coverVariant: 'ocean', durationLabel: '2:00', mediaAlt: 'Body scan practice video', postedAt: '2026-11-25T07:17:10.819Z' },
 ];
 

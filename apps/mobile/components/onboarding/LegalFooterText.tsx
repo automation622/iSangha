@@ -1,6 +1,6 @@
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Text } from '@isangha/ui';
+import { PressableScale, Text } from '@isangha/ui';
 
 export function LegalFooterText() {
   const router = useRouter();
@@ -19,7 +19,9 @@ export function LegalFooterText() {
       <Text variant="caption" tone="tertiary">
         By continuing, you agree to our
       </Text>
-      <Pressable
+      <PressableScale
+        scaleTo={0.96}
+        haptic="selection"
         onPress={() => router.push('/legal/terms')}
         accessibilityRole="link"
         hitSlop={8}
@@ -32,11 +34,13 @@ export function LegalFooterText() {
         >
           Terms
         </Text>
-      </Pressable>
+      </PressableScale>
       <Text variant="caption" tone="tertiary">
         and
       </Text>
-      <Pressable
+      <PressableScale
+        scaleTo={0.96}
+        haptic="selection"
         onPress={() => router.push('/legal/privacy')}
         accessibilityRole="link"
         hitSlop={8}
@@ -49,7 +53,7 @@ export function LegalFooterText() {
         >
           Privacy Policy
         </Text>
-      </Pressable>
+      </PressableScale>
       <Text variant="caption" tone="tertiary">
         .
       </Text>

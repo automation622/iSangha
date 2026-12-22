@@ -1,8 +1,8 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, useColorScheme, StyleSheet } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { createTheme } from './createTheme';
-import type { ColorScheme, GlassMode, ThemeContextValue, ThemeMode } from './types';
+import type { ColorScheme, DayPhaseName, GlassMode, ThemeContextValue, ThemeIdentity, ThemeMode } from './types';
 
 export interface ThemeProviderProps {
   mode: ThemeMode;
@@ -60,13 +60,35 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
     return undefined;
   }, []);
 
+  // Dynamic dawn/dusk: auto follows local time, re-checked every minute.
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    if (mode !== 'auto') return undefined;
+    setHour(new Date().getHours());
+    const t = setInterval(() => setHour(new Date().getHours()), 60_000);
+    return () => clearInterval(t);
+  }, [mode]);
+
   const resolved: ColorScheme =
-    mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
+    mode === 'auto'
+      ? hour >= 5 && hour < 17
+        ? 'light'
+        : 'dark'
+      : mode === 'system'
+        ? system === 'dark'
+          ? 'dark'
+          : 'light'
+        : mode;
 
   const glassMode = detectGlassMode(forceGlassMode, reduceTransparency);
 
+  // Identity keeps the four modes visually distinct, not just light/dark.
+  const identity: ThemeIdentity =
+    mode === 'auto' ? 'dawnDusk' : mode === 'system' ? 'system' : mode === 'light' ? 'dawnGlass' : 'cinematic';
+  const phase: DayPhaseName = hour >= 5 && hour < 9 ? 'dawn' : hour >= 9 && hour < 17 ? 'day' : hour >= 17 && hour < 21 ? 'dusk' : 'night';
+
   const value = useMemo<ThemeContextValue>(() => {
-    const theme = createTheme(resolved, { glassMode });
+    const theme = createTheme(resolved, { glassMode, identity, phase });
     return {
       ...theme,
       mode,
@@ -77,29 +99,37 @@ export function ThemeProvider({ mode, onModeChange, forceGlassMode, children }: 
       glassMode,
       fontScale: 1,
     };
-  }, [resolved, glassMode, mode, onModeChange, reduceMotion, reduceTransparency]);
+  }, [resolved, glassMode, identity, phase, mode, onModeChange, reduceMotion, reduceTransparency]);
 
-  const themeFade = useSharedValue(1);
-  const prevResolved = useRef(resolved);
+  // Crossfade the root surface colour over 160ms on scheme change.
+  // (Previously the whole app dimmed to 0.92 opacity — removed: content
+  // should never flash darker because the theme switched.)
+  const bgProgress = useSharedValue(1);
+  const bgFrom = useRef(value.colors.background as string);
+  const bgTo = useRef(value.colors.background as string);
+  const prevResolved = useRef(`${resolved}:${identity}:${phase}`);
 
   useEffect(() => {
-    if (prevResolved.current === resolved) return;
-    prevResolved.current = resolved;
-    if (reduceMotion) return;
-    themeFade.value = 0.92;
-    themeFade.value = withTiming(1, {
-      duration: 250,
-      easing: Easing.bezier(0.2, 0, 0, 1),
-    });
-  }, [reduceMotion, resolved, themeFade]);
+    const key = `${resolved}:${identity}:${phase}`;
+    if (prevResolved.current === key) return;
+    prevResolved.current = key;
+    bgFrom.current = bgTo.current;
+    bgTo.current = value.colors.background as string;
+    if (reduceMotion) {
+      bgProgress.value = 1;
+      return;
+    }
+    bgProgress.value = 0;
+    bgProgress.value = withTiming(1, { duration: 160 });
+  }, [bgProgress, reduceMotion, resolved, identity, phase, value.colors.background]);
 
-  const fadeStyle = useAnimatedStyle(() => ({
-    opacity: themeFade.value,
+  const surfaceStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(bgProgress.value, [0, 1], [bgFrom.current, bgTo.current]),
   }));
 
   return (
     <ThemeContext.Provider value={value}>
-      <Animated.View style={[styles.themeRoot, fadeStyle]}>{children}</Animated.View>
+      <Animated.View style={[styles.themeRoot, surfaceStyle]}>{children}</Animated.View>
     </ThemeContext.Provider>
   );
 }

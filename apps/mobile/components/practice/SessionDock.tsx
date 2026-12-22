@@ -31,7 +31,7 @@ export function SessionDock({ paused, onAddMinute, onTogglePause, onFinish }: Se
           icon="checkmark-done"
           variant="immersive"
           size={56}
-          accessibilityLabel="Finish now"
+          accessibilityLabel="Finish here"
           onPress={onFinish}
         />
       </View>

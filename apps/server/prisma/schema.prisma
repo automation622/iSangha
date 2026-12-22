@@ -270,3 +270,181 @@ model SosEvent {
   createdAt     DateTime @default(now())
   user          User @relation(fields: [userId], references: [id])
 }
+// --- Realness seams: marketplace / consent / SOS / warnings (Atin vision) ---
+model Practitioner {
+  id String @id @default(cuid())
+  userId String?
+  name String
+  modality String
+  bio String
+  languages String @default("[]") // JSON array
+  locationLabel String?
+  focusAreas String @default("[]")
+  yearsLabel String?
+  verified Boolean @default(false)
+  status String @default("pending_review") // pending_review|approved|suspended
+  createdAt DateTime @default(now())
+  events PractitionerEvent[]
+  videos PractitionerVideo[]
+  consents HistoryShareConsent[]
+}
+model PractitionerEvent {
+  id String @id @default(cuid())
+  practitionerId String
+  kind String // event|session|service
+  title String
+  whenLabel String
+  startsAt DateTime?
+  capacity Int @default(20)
+  donation Boolean @default(true) // never fixed price
+  externalUrl String?
+  createdAt DateTime @default(now())
+  practitioner Practitioner @relation(fields:[practitionerId],references:[id])
+  donations Donation[]
+}
+model PractitionerVideo {
+  id String @id @default(cuid())
+  practitionerId String
+  title String
+  topic String
+  minutes Int @default(10)
+  externalUrl String?
+  createdAt DateTime @default(now())
+  practitioner Practitioner @relation(fields:[practitionerId],references:[id])
+}
+model Donation {
+  id String @id @default(cuid())
+  userId String?
+  eventId String?
+  amountCents Int @default(0) // 0 allowed: nobody locked out
+  currency String @default("USD")
+  status String @default("pledged") // pledged|paid|failed (provider seam)
+  createdAt DateTime @default(now())
+  event PractitionerEvent? @relation(fields:[eventId],references:[id])
+}
+model HistoryShareConsent {
+  id String @id @default(cuid())
+  userId String
+  practitionerId String
+  sections String // JSON array of section keys
+  summaryJson String // summary only, never raw history
+  grantedAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  practitioner Practitioner @relation(fields:[practitionerId],references:[id])
+  @@index([userId, practitionerId])
+}
+model ConsentGate {
+  id String @id @default(cuid())
+  userAId String
+  userBId String
+  roomSessionId String?
+  aOpened Boolean @default(false)
+  bOpened Boolean @default(false)
+  openedAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([userAId, userBId])
+}
+model SosPresence {
+  userId String @id
+  coarseArea String?
+  coarseCell String? // ~1km quantized cell only, never exact coordinates
+  capabilitiesJson String @default("[]")
+  languagesJson String @default("[]")
+  stepInConsent Boolean @default(false)
+  bypassQuietHours Boolean @default(false)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+  @@index([expiresAt])
+}
+model SosAlert {
+  id String @id @default(cuid())
+  userId String
+  kind String @default("local_community")
+  coarseArea String? // coarse only, never precise by default
+  coarseCell String?
+  need String @default("talk_now") // talk_now|stay_on_phone|step_in_nearby
+  language String?
+  wave Int @default(1)
+  matchedHelperId String?
+  status String @default("matching") // matching|matched|resolved|cancelled|expired
+  createdAt DateTime @default(now())
+  expiresAt DateTime?
+  resolvedAt DateTime?
+  responses SosResponse[]
+  @@index([status, createdAt])
+}
+model SosResponse {
+  id String @id @default(cuid())
+  alertId String
+  helperId String
+  action String // accept|decline|call|step_in|message
+  createdAt DateTime @default(now())
+  alert SosAlert @relation(fields:[alertId],references:[id])
+  @@unique([alertId, helperId])
+}
+model WarningCard {
+  id String @id @default(cuid())
+  userId String
+  level Int // 1|2|3, kick after 2-3 per vision
+  reason String
+  source String @default("ai_monitor") // ai_monitor|host|report
+  roomSessionId String?
+  acknowledgedAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+model AiUsageLog {
+  id String @id @default(cuid())
+  userId String?
+  feature String
+  provider String @default("mock")
+  tokensIn Int @default(0)
+  tokensOut Int @default(0)
+  safety Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model NotificationToken {
+  id String @id @default(cuid())
+  userId String
+  token String @unique
+  platform String
+  createdAt DateTime @default(now())
+}
+model AnalyticsEvent {
+  id String @id @default(cuid())
+  userId String?
+  name String
+  propsJson String @default("{}") // no PII
+  createdAt DateTime @default(now())
+  @@index([name, createdAt])
+}
+
+model OtpChallenge {
+  id          String    @id @default(cuid())
+  destination String
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+  @@index([destination, createdAt])
+}
+
+model FeedReport {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String?
+  reason    String   @default("concern")
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+}
+
+model MediaAsset {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  contentType String
+  ownerId     String?
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+}

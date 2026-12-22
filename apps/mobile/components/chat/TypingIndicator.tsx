@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
+  FadeOut,
+  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,33 +14,54 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
-const STAGGER_MS = 140;
-const CYCLE_MS = 1200;
+const STAGGER_MS = 120;
+const WAVE_MS = 420;
 
 function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boolean }) {
   const { colors } = useTheme();
+  const animActive = useAnimationActive();
   const o = useSharedValue(reduceMotion ? 1 : 0.35);
+  const y = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animActive) {
+      cancelAnimation(o);
+      cancelAnimation(y);
       o.value = 1;
+      y.value = 0;
       return;
     }
     o.value = withDelay(
       index * STAGGER_MS,
       withRepeat(
         withSequence(
-          withTiming(1, { duration: STAGGER_MS, easing: Easing.out(Easing.quad) }),
-          withTiming(0.35, { duration: STAGGER_MS, easing: Easing.in(Easing.quad) }),
+          withTiming(1, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
+          withTiming(0.35, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
         ),
         -1,
         false,
       ),
     );
-  }, [index, o, reduceMotion]);
+    y.value = withDelay(
+      index * STAGGER_MS,
+      withRepeat(
+        withSequence(
+          withTiming(-3, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
+        ),
+        -1,
+        false,
+      ),
+    );
+    return () => {
+      cancelAnimation(o);
+      cancelAnimation(y);
+    };
+  }, [animActive, index, o, reduceMotion, y]);
 
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
+  const style = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: y.value }] }));
 
   return (
     <Animated.View
@@ -60,6 +84,8 @@ export function TypingIndicator() {
   return (
     <Animated.View
       entering={reduceMotion ? undefined : FadeIn.duration(160)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(90)}
+      layout={reduceMotion ? undefined : LinearTransition.springify().damping(24).stiffness(220)}
       style={{
         alignSelf: 'flex-start',
         flexDirection: 'row',

@@ -41,12 +41,12 @@ export function CourseCard({
           </Text>
         </View>
         {complete ? (
-          <Badge tone="success" icon="checkmark" label="Completed" />
+          <Badge tone="success" icon="checkmark" label="Sat with every lesson" />
         ) : progress > 0 ? (
           <View style={{ gap: 6 }}>
             <ProgressBar value={progress} height={6} label={`${doneLessons} of ${totalLessons} lessons`} />
             <Text variant="footnote" tone="secondary">
-              {doneLessons} of {totalLessons} done
+              {doneLessons} of {totalLessons} lessons sat with
             </Text>
           </View>
         ) : null}

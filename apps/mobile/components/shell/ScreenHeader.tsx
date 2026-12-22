@@ -1,8 +1,10 @@
 import { Platform, View } from 'react-native';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSurface, IconButton, Text } from '@isangha/ui';
+import { IconButton, LiquidRim, Text } from '@isangha/ui';
 import { SosButton } from '../SosButton';
 import { NAV_BAR_HEIGHT } from './layout';
+import { LIQUID } from '../../lib/liquidChrome';
 
 export function ScreenHeader({
   title,
@@ -14,6 +16,8 @@ export function ScreenHeader({
   sessionId,
   compactTitleOpacity,
   chromeOpacity,
+  scrollY,
+  immersive,
 }: {
   title?: string;
   showBack?: boolean;
@@ -24,11 +28,29 @@ export function ScreenHeader({
   sessionId?: string;
   compactTitleOpacity?: number;
   chromeOpacity?: number;
+  /** Scroll choreography: compact title + chrome materialise as large title scrolls away. */
+  scrollY?: SharedValue<number>;
+  immersive?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   // Keep SOS fully inside the safe area (and phone-frame radius), not clipped at the corner.
   const padTop = insets.top;
   const padX = 12 + Math.max(insets.left, insets.right, Platform.OS === 'web' ? 8 : 0);
+  const titleStyle = useAnimatedStyle(() => scrollY
+    ? { opacity: interpolate(scrollY.value, [40, 110], [compactTitleOpacity ?? 1, 1], 'clamp'),
+        transform: [{ translateY: interpolate(scrollY.value, [40, 110], [6, 0], 'clamp') }] }
+    : { opacity: compactTitleOpacity ?? 1 });
+  const chromeStyle = useAnimatedStyle(() => scrollY
+    ? { opacity: interpolate(scrollY.value, [0, 90], [0.82, 1], 'clamp') }
+    : { opacity: chromeOpacity ?? 1 });
+  // Liquid morph: a glass capsule materialises behind the row and the
+  // title pill deepens (dimming over bright content) as you scroll.
+  const capsuleStyle = useAnimatedStyle(() => scrollY
+    ? {
+        opacity: interpolate(scrollY.value, [LIQUID.shrinkStart, 120], [0, 1], 'clamp'),
+        transform: [{ scale: interpolate(scrollY.value, [LIQUID.shrinkStart, 120], [0.96, 1], 'clamp') }],
+      }
+    : { opacity: 0 });
   return (
     <View
       testID="nav-bar"
@@ -42,14 +64,10 @@ export function ScreenHeader({
       }}
       pointerEvents="box-none"
     >
-      <GlassSurface
-        level="chrome"
-        blur="chrome"
-        radius={0}
-        elevation="e0"
-        padding={0}
-        style={{ flex: 1, opacity: chromeOpacity ?? 1 }}
-      >
+      <Animated.View style={[{ flex: 1 }, chromeStyle]}>
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: padTop + 2, left: padX - LIQUID.headerInset, right: padX - LIQUID.headerInset, height: NAV_BAR_HEIGHT - 4, borderRadius: LIQUID.headerOuterRadius, backgroundColor: immersive ? 'rgba(10,15,30,0.62)' : 'rgba(255,253,248,0.62)', borderWidth: 0.5, borderColor: immersive ? 'rgba(242,212,146,0.35)' : 'rgba(48,93,199,0.12)', shadowColor: '#0F1E4B', shadowOpacity: 0.10, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }, capsuleStyle]}>
+          <LiquidRim radius={LIQUID.headerOuterRadius} strength={0.5} />
+        </Animated.View>
         <View
           style={{
             flex: 1,
@@ -58,27 +76,30 @@ export function ScreenHeader({
             alignItems: 'center',
             paddingLeft: padX,
             paddingRight: padX,
-            gap: 8,
+            gap: 6,
           }}
         >
           {showBack ? (
-            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={40} variant="glass" />
+            <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={onBack} size={32} variant="glass" />
           ) : (
             headerLeft
           )}
-          <View style={{ flex: 1, alignItems: 'center', opacity: compactTitleOpacity ?? 1 }}>
+          <Animated.View style={[{ flex: 1, alignItems: 'center' }, titleStyle]}>
+            {/* Plain title type: the scroll capsule behind the row is the
+                material; a pill + border + shadow inside it was three
+                more layers doing the same job. */}
             {title ? (
-              <Text variant="headline" numberOfLines={1}>
+              <Text variant="headline" tone={immersive ? 'immersive' : 'primary'} numberOfLines={1} style={{ fontSize: 15, lineHeight: 19 }}>
                 {title}
               </Text>
             ) : null}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+          </Animated.View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
             {headerRight}
-            {showSos ? <SosButton sessionId={sessionId} testID="sos-button" /> : null}
+            {showSos ? <SosButton sessionId={sessionId} testID="sos-button" variant={immersive ? 'immersive' : 'glass'} /> : null}
           </View>
         </View>
-      </GlassSurface>
+      </Animated.View>
     </View>
   );
 }

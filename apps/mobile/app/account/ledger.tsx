@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Chip, GlassCard, ListGroup, SectionHeader, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
+import { CountUp } from '../../components/motion/CountUp';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { LedgerRow } from '../../components/progress/LedgerRow';
@@ -36,19 +37,18 @@ export default function KarmaLedgerScreen() {
   }, [karmaLedger]);
 
   return (
-    <Screen title="Karma" header="compact">
+    <Screen entrance title="Karma" header="compact">
       <GlassCard tint="karma" style={{ alignItems: 'center', gap: 8 }}>
-        <Text variant="numeralXL" tone="karma">
-          {karmaBalance}
-        </Text>
+        <CountUp value={karmaBalance} variant="numeralXL" tone="karma" accessibilityLabel={`${karmaBalance} karma gathered`} />
         <Text variant="footnote" tone="secondary">
-          karma earned
+          karma gathered
         </Text>
         <Text variant="caption" tone="tertiary" align="center">
-          Karma grows each time you show up for yourself or others.
+          A quiet record of showing up — for yourself, and for others. It is never spent,
+          ranked or compared, and resting never takes it away.
         </Text>
       </GlassCard>
-      <SectionHeader title="Ways to earn" />
+      <SectionHeader title="How karma gathers" />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {EARN_CHIPS.map((c) => (
           <Chip key={c.reason} variant="tag" label={c.label} disabled accessibilityLabel={c.label} />
@@ -57,9 +57,9 @@ export default function KarmaLedgerScreen() {
       {groups.length === 0 ? (
         <EmptyState
           illustration="ledger"
-          title="No karma yet"
-          body="Join a room, finish a practice day or complete a lesson to start earning."
-          actionLabel="Find a room"
+          title="Nothing here yet — that's okay"
+          body="When you sit in a circle, practise, or reflect, a note of it will rest here. No hurry, and nothing to catch up on."
+          actionLabel="Find my circle"
           onAction={() => router.push('/rooms')}
         />
       ) : (

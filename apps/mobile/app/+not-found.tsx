@@ -8,9 +8,9 @@ export default function NotFound() {
     <Screen title="Not found" header="compact" back showSos>
       <EmptyState
         illustration="notFound"
-        title="We couldn't find that page"
-        body="The link may be old, or the page has moved."
-        actionLabel="Go to Home"
+        title="We couldn't find that page — sorry"
+        body="The link may be old, or the page has moved. You are still welcome here."
+        actionLabel="Back to your circles"
         onAction={() => router.replace('/(tabs)/rooms')}
       />
     </Screen>

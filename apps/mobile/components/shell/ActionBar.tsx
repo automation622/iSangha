@@ -2,6 +2,7 @@ import { LayoutChangeEvent, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from '@isangha/ui';
 import { useTabBarClearance } from './layout';
+import { LIQUID } from '../../lib/liquidChrome';
 
 export interface ActionBarProps {
   children: React.ReactNode;
@@ -21,20 +22,20 @@ export function ActionBar({ children, onLayoutHeight, aboveTabs }: ActionBarProp
       onLayout={onLayout}
       style={{
         position: 'absolute',
-        left: 0,
-        right: 0,
-        bottom: aboveTabs ? tabClearance : 0,
+        left: 16,
+        right: 16,
+        bottom: aboveTabs ? tabClearance - 16 : 0, // 8pt above tab bar top
         zIndex: 6,
       }}
     >
-      <GlassSurface level="chrome" blur="chrome" radius={0} elevation="e3" padding={0}>
+      <GlassSurface level="chrome" blur="chrome" radius={LIQUID.composerOuterRadius} elevation="e3" padding={0}>
         <View
           style={{
             flexDirection: 'row',
             gap: 12,
-            paddingTop: 16,
-            paddingHorizontal: 20,
-            paddingBottom: aboveTabs ? 12 : Math.max(insets.bottom, 16) + 12,
+            paddingTop: aboveTabs ? 8 : 16,
+            paddingHorizontal: aboveTabs ? 8 : 16,
+            paddingBottom: aboveTabs ? 8 : Math.max(insets.bottom, 16) + 12,
           }}
         >
           {children}

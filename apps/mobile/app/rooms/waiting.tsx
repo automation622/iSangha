@@ -57,17 +57,17 @@ export default function WaitingRoom() {
   const statusTitle = ready
     ? "You're in. Join when you're ready."
     : isRequest
-      ? `Asking ${host} to let you in…`
-      : 'Getting your seat ready…';
+      ? `Asking ${host} to welcome you in…`
+      : 'Finding you a seat…';
 
   const previewW = frame.width - 40;
   const previewMaxH = frame.height * 0.46;
 
   const footer = (
     <View style={{ flexDirection: 'row', gap: 12, flex: 1 }}>
-      <GhostButton title="Leave" size="lg" onPress={() => router.back()} />
+      <GhostButton title="Leave for now" size="lg" onPress={() => router.back()} />
       <PrimaryButton
-        title={ready ? 'Join now' : 'Waiting for host'}
+        title={ready ? 'Join when ready' : 'Waiting together'}
         size="lg"
         fullWidth
         disabled={!ready}
@@ -141,7 +141,7 @@ export default function WaitingRoom() {
           WHILE YOU WAIT
         </Text>
         <Text variant="callout" style={{ color: immersive.textSecondary as string }}>
-          Take three slow breaths. Let your shoulders drop.
+          Take three slow breaths. Let your shoulders drop. There is nothing to perform here.
         </Text>
       </View>
     </Screen>

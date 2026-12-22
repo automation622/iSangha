@@ -1,7 +1,34 @@
 import type { Ionicons } from '@expo/vector-icons';
 
 export type ColorScheme = 'light' | 'dark';
-export type ThemeMode = 'system' | 'light' | 'dark';
+/** auto = dynamic dawn/dusk by local time (dawn/day light, dusk/night dark). */
+export type ThemeMode = 'auto' | 'system' | 'light' | 'dark';
+/**
+ * Visual identity per mode — modes must never collapse into plain
+ * light/dark: dawnGlass = warm ivory, cinematic = deep navy + gold,
+ * dawnDusk = phase-tinted gradients, system = neutral platform greys.
+ */
+export type ThemeIdentity = 'dawnGlass' | 'cinematic' | 'dawnDusk' | 'system';
+export type DayPhaseName = 'dawn' | 'day' | 'dusk' | 'night';
+
+/** Hero surface tokens: scrims/wash/type over imagery, per identity. */
+export interface HeroTokens {
+  /** Full-bleed wash over the photo (ivory in light identities). */
+  wash: string;
+  scrim: readonly [string, string, string];
+  scrimSoft: readonly [string, string];
+  text: string;
+  textSecondary: string;
+  eyebrow: string;
+  border: string;
+  /** Placeholder/backdrop behind imagery while it loads. */
+  surface: string;
+  chipBg: string;
+  chipBorder: string;
+  shadow: string;
+  /** True when hero type is dark ink on a light scrim. */
+  light: boolean;
+}
 export type GlassMode = 'blur' | 'solid';
 export type TypeVariant =
   | 'display'
@@ -105,6 +132,7 @@ export interface MotionTokens {
   duration: Record<string, number>;
   easing: Record<string, unknown>;
   spring: Record<string, { damping: number; stiffness: number; mass: number }>;
+  decay: { deceleration: number; velocityFactor: number };
   press: Record<string, number>;
   stagger: { delay: number; max: number; translateY: number };
   loop: Record<string, number>;
@@ -113,6 +141,9 @@ export interface MotionTokens {
 
 export interface Theme {
   scheme: ColorScheme;
+  identity: ThemeIdentity;
+  phase: DayPhaseName;
+  hero: HeroTokens;
   colors: SemanticColors & LegacyColors;
   immersive: ImmersiveColors;
   aurora: Record<'default' | 'onboarding' | 'immersive', AuroraSpec>;

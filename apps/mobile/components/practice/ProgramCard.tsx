@@ -35,12 +35,12 @@ export function ProgramCard({ program, progress, doneDays, totalDays, onPress }:
           </Text>
         </View>
         {complete ? (
-          <Badge tone="success" icon="checkmark" label="Completed" />
+          <Badge tone="success" icon="checkmark" label="Sat with every day" />
         ) : progress > 0 ? (
           <View style={{ gap: 6 }}>
             <ProgressBar value={progress} height={6} label={`${doneDays} of ${totalDays} days`} />
             <Text variant="footnote" tone="secondary">
-              {doneDays} of {totalDays} days
+              {doneDays} of {totalDays} days sat with
             </Text>
           </View>
         ) : null}

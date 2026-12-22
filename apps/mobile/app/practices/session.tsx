@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import * as Haptics from 'expo-haptics';
 import { BottomSheet, GhostButton, IconButton, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../components/Screen';
@@ -10,12 +9,13 @@ import { SosButton } from '../../components/SosButton';
 import { ErrorState } from '../../components/ui/EmptyState';
 import { useApp } from '../../lib/AppContext';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 import { BreathingOrb } from '../../components/motion/BreathingOrb';
 import { CountdownRing } from '../../components/motion/ProgressRing';
-import { useBreathCycle } from '@isangha/ui';
+import type { BreathPhase } from '@isangha/ui';
+import { useSessionClock } from '../../components/motion/useSessionClock';
 import { SessionDock } from '../../components/practice/SessionDock';
 import { breathingLabel, practiceMetaFor } from '../../components/practice/practiceMeta';
-import { KARMA_POINT_VALUES } from '@isangha/shared';
 
 type SessionPhase = 'ready' | 'running' | 'paused' | 'complete';
 
@@ -23,8 +23,8 @@ export default function PracticeSession() {
   const { dayId, programId } = useLocalSearchParams<{ dayId: string; programId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { practices, completePracticeDay, practiceStreak } = useApp();
-  const { immersive, layout } = useTheme();
+  const { practices, completePracticeDay } = useApp();
+  const { immersive, layout, reduceMotion } = useTheme();
   const program = practices.find((p) => p.id === programId);
   const day = program?.days.find((d) => d.id === dayId);
   const breathingPattern = program
@@ -33,56 +33,40 @@ export default function PracticeSession() {
   const completedRef = useRef(false);
 
   const [phase, setPhase] = useState<SessionPhase>('ready');
-  const [remaining, setRemaining] = useState(day?.durationMinutes ? day.durationMinutes * 60 : 600);
-  const [total, setTotal] = useState(remaining);
   const [endEarlyOpen, setEndEarlyOpen] = useState(false);
-  const breathRunning = phase === 'running';
-  const { phase: breathPhase } = useBreathCycle(breathingPattern, breathRunning);
-  const prevBreathPhase = useRef(breathPhase);
-  const breathHapticReady = useRef(false);
+  const [breathPhase, setBreathPhase] = useState<BreathPhase>('inhale');
+  const [breathSecondsLeft, setBreathSecondsLeft] = useState(breathingPattern.inhale);
+  const initialSeconds = day?.durationMinutes ? day.durationMinutes * 60 : 600;
+
+  // One UI-thread frame clock drives ring, breath, and numeral together.
+  const clock = useSessionClock({
+    totalSeconds: initialSeconds,
+    pattern: breathingPattern,
+    running: phase === 'running',
+    reduceMotion,
+    onBreathPhase: (nextPhase, secondsLeftInPhase) => {
+      setBreathPhase(nextPhase);
+      setBreathSecondsLeft(secondsLeftInPhase);
+      if (nextPhase === 'inhale') feedback('breathIn');
+      else if (nextPhase === 'exhale') feedback('breathOut');
+    },
+    onBreathSecond: (secs) => setBreathSecondsLeft(secs),
+    onComplete: () => setPhase('complete'),
+  });
+  const clockReset = clock.reset;
+  const dayIdKey = day?.id;
+  const daySeconds = day?.durationMinutes ? day.durationMinutes * 60 : null;
 
   useEffect(() => {
-    if (!breathRunning) {
-      breathHapticReady.current = false;
-      return;
-    }
-    if (!breathHapticReady.current) {
-      breathHapticReady.current = true;
-      prevBreathPhase.current = breathPhase;
-      return;
-    }
-    if (prevBreathPhase.current !== breathPhase) {
-      void Haptics.selectionAsync();
-    }
-    prevBreathPhase.current = breathPhase;
-  }, [breathPhase, breathRunning]);
-
-  useEffect(() => {
-    if (!day) return;
-    const secs = day.durationMinutes * 60;
-    setRemaining(secs);
-    setTotal(secs);
-  }, [day]);
-
-  useEffect(() => {
-    if (phase !== 'running') return;
-    const id = setInterval(() => {
-      setRemaining((r) => {
-        if (r <= 1) {
-          setPhase('complete');
-          return 0;
-        }
-        return r - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [phase]);
+    if (daySeconds != null) clockReset(daySeconds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayIdKey, daySeconds]);
 
   useEffect(() => {
     if (phase !== 'complete' || completedRef.current || !dayId || !programId) return;
     completedRef.current = true;
     completePracticeDay(String(dayId), String(programId));
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    feedback('celebrate');
   }, [completePracticeDay, dayId, phase, programId]);
 
   const finishNow = useCallback(() => setPhase('complete'), []);
@@ -139,7 +123,7 @@ export default function PracticeSession() {
 
         {phase === 'ready' ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, maxWidth: 320 }}>
-            <BreathingOrb size={240} pattern={pattern} running={false} paused={false} />
+            <BreathingOrb size={240} pattern={pattern} running={false} paused={false} externalProgress={clock.breathProgress} externalPhase={breathPhase} externalSecondsLeft={breathSecondsLeft} />
             <Text variant="title2" tone="immersive" align="center">
               Find a comfortable seat
             </Text>
@@ -155,6 +139,9 @@ export default function PracticeSession() {
               running={phase === 'running' || phase === 'paused'}
               paused={phase === 'paused'}
               complete={phase === 'complete'}
+              externalProgress={clock.breathProgress}
+              externalPhase={breathPhase}
+              externalSecondsLeft={breathSecondsLeft}
             />
             <Text variant="callout" tone="immersiveSecondary" align="center" style={{ maxWidth: 300 }}>
               {phase === 'running' || phase === 'paused'
@@ -163,8 +150,10 @@ export default function PracticeSession() {
             </Text>
             {phase !== 'complete' ? (
               <CountdownRing
-                remainingSeconds={remaining}
-                totalSeconds={total}
+                remainingSeconds={initialSeconds}
+                totalSeconds={initialSeconds}
+                remainingShared={clock.remaining}
+                totalShared={clock.total}
                 onDark
                 size={168}
                 label="Session time remaining"
@@ -173,10 +162,10 @@ export default function PracticeSession() {
             {phase === 'complete' ? (
               <View style={{ alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <Text variant="title1" tone="immersive">
-                  Day {day.dayIndex} complete
+                  Thank you for sitting today
                 </Text>
                 <Text variant="callout" tone="immersiveSecondary">
-                  +{KARMA_POINT_VALUES.practice_day} karma · {practiceStreak}-day streak
+                  Day {day.dayIndex}, held gently. Rest is practice too — come back whenever it calls.
                 </Text>
               </View>
             ) : null}
@@ -189,15 +178,12 @@ export default function PracticeSession() {
           ) : phase === 'complete' ? (
             <View style={{ width: '100%', gap: 12 }}>
               <PrimaryButton title="Done" onPress={() => router.back()} />
-              <GhostButton title="Share a reflection" onPress={() => router.push('/feeds/create')} />
+              <GhostButton title="Share a reflection, if you like" onPress={() => router.push('/feeds/create')} />
             </View>
           ) : (
             <SessionDock
               paused={phase === 'paused'}
-              onAddMinute={() => {
-                setRemaining((r) => r + 60);
-                setTotal((t) => t + 60);
-              }}
+              onAddMinute={() => clock.addSeconds(60)}
               onTogglePause={() => setPhase((p) => (p === 'paused' ? 'running' : 'paused'))}
               onFinish={finishNow}
             />
@@ -212,19 +198,19 @@ export default function PracticeSession() {
         title="End early?"
       >
         <Text variant="body" tone="immersiveSecondary" style={{ marginBottom: 16 }}>
-          You can still mark today as done.
+          Stopping early is fine. This sit still counts as care for yourself, and nothing is lost.
         </Text>
         <View style={{ gap: 12 }}>
           <PrimaryButton
-            title="Mark day complete"
+            title="This sit is enough"
             onPress={() => {
               setEndEarlyOpen(false);
               setPhase('complete');
             }}
           />
-          <SecondaryButton title="Keep going" onPress={() => setEndEarlyOpen(false)} />
+          <SecondaryButton title="Stay a little longer" onPress={() => setEndEarlyOpen(false)} />
           <GhostButton
-            title="Leave without saving"
+            title="Leave for now"
             onPress={() => {
               setEndEarlyOpen(false);
               router.back();

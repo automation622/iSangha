@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
+import { router } from 'expo-router';
 import {
   advanceSosListenerFlow,
   initialSosFlow,
@@ -23,6 +24,7 @@ import {
 import { HELPLINES } from '../lib/content';
 import { useApp } from '../lib/AppContext';
 import { useToast } from './shell/Toast';
+import { NEARBY_HELPERS_DEMO } from '../lib/vision';
 
 type Props = {
   visible: boolean;
@@ -141,14 +143,27 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           <Text variant="body" tone="secondary" style={{ marginBottom: 12 }}>
             If you are in immediate danger, call your local emergency number now.
           </Text>
+          <SectionHeader title="Nearby community (preview examples)" />
+          <Text variant="footnote" tone="secondary" style={{ marginBottom: 8 }}>These are example helpers only — live nearby matching is not connected yet. For real help right now, please use the crisis lines below or your local emergency number.</Text>
+          <ListGroup>
+            {NEARBY_HELPERS_DEMO.map((h) => (
+              <ListRow key={h.id} title={`${h.name} · ~${h.minutesAway} min away`} subtitle={h.can} leading="people-outline" trailing="none" />
+            ))}
+          </ListGroup>
           <SectionHeader title="Crisis lines" />
           <HelplineList />
           {flow.phase === 'resources' ? (
             <View style={{ gap: 10, marginTop: 16 }}>
               <PrimaryButton
                 fullWidth
+                icon="heart-outline"
+                title="Find nearest opted-in helper"
+                onPress={() => { onClose(); router.push('/sos'); }}
+              />
+              <SecondaryButton
+                fullWidth
                 icon="people-outline"
-                title="Talk to a listener now"
+                title="Preview: talk to a listener"
                 onPress={startListener}
               />
               <SecondaryButton fullWidth title="I'm safe" onPress={onClose} />
@@ -156,7 +171,7 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           ) : (
             <View style={{ gap: 10, marginTop: 16 }}>
               <Text variant="callout" tone="secondary">
-                A listener wasn’t available just now. Please use the crisis lines above.
+                We're sorry — a listener isn't available just now. You still deserve support: please use the crisis lines above.
               </Text>
               <SecondaryButton fullWidth title="I'm safe" onPress={onClose} />
             </View>
@@ -165,12 +180,12 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
             <SecondaryButton
               fullWidth
               icon="notifications-outline"
-              title={hostNotified ? 'Host notified' : 'Quietly alert the host'}
+              title={hostNotified ? 'Alert recorded on this device' : 'Record a host alert'}
               disabled={hostNotified}
               onPress={() => {
                 recordSos('alert_host', sessionId);
                 setHostNotified(true);
-                showToast({ title: 'The host has been notified', tone: 'success' });
+                showToast({ title: 'Recorded here only — host notification is not live yet' });
               }}
               style={{ marginTop: 12 }}
             />
@@ -183,25 +198,18 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
           <Text variant="headline">Connecting you to a listener</Text>
           <Text variant="title1">{formatCountdown(flow.countdownSecondsLeft)}</Text>
           <Text variant="body" tone="secondary" align="center">
-            Please stay with us. This is peer support — not emergency care.
+            Please stay with us if you can. This is peer support, not emergency care — if you are in immediate danger, call your local emergency number now.
           </Text>
-          <GhostButton
-            title="Demo: listener answers now"
-            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceAnswer: true }))}
-          />
-          <GhostButton
-            title="Demo: no listener"
-            onPress={() => setFlow((prev) => advanceSosListenerFlow(prev, { forceTimeout: true }))}
-          />
+          <Text variant="footnote" tone="tertiary" align="center">Honestly: listener matching is a preview and is not connected to a live listener yet. The crisis lines are real — please use them.</Text>
           <GhostButton title="Cancel" onPress={onClose} />
         </View>
       ) : null}
 
       {flow.phase === 'listener_joining' ? (
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 12 }}>
-          <Text variant="headline">{listenerName} (listener) is joining…</Text>
+          <Text variant="headline">{listenerName} (listener) is joining… (preview)</Text>
           <Text variant="body" tone="secondary" align="center">
-            You’ll be connected when they’re ready. Take a breath in the meantime.
+            This preview is not connected to a live listener yet. Please use a crisis line for real support, and breathe with us in the meantime if it helps.
           </Text>
           <SecondaryButton fullWidth title="Close" onPress={onClose} />
         </View>
@@ -234,7 +242,7 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
                 ) : null}
                 {running && seconds >= 60 ? (
                   <Text variant="footnote" tone="secondary">
-                    Well done. Take your time.
+                    You did that. Take all the time you need — there's nowhere else you have to be.
                   </Text>
                 ) : null}
                 {!running ? (
@@ -247,7 +255,7 @@ export function SosSheet({ visible, onClose, sessionId, variant = 'glass' }: Pro
                     }}
                   />
                 ) : (
-                  <GhostButton title="Stop" onPress={() => setRunning(false)} />
+                  <GhostButton title="Stop breathing exercise" onPress={() => setRunning(false)} />
                 )}
               </View>
             </GlassSurface>

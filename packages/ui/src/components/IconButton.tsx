@@ -65,6 +65,7 @@ export function IconButton({
         borderColor:
           variant === 'immersive' ? (immersive.border as string) : (colors.glassBorder as string),
         overflow: 'hidden',
+        opacity: disabled ? 0.55 : 1,
         boxShadow: variant === 'glass' ? (elevation.e1 as unknown as string) : undefined,
       }}
     >

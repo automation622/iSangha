@@ -3,11 +3,14 @@ export { ThemeProvider, useTheme, type ThemeProviderProps } from './theme/ThemeC
 export { FrameProvider, useFrame, type FrameInfo } from './theme/FrameContext';
 export { createTheme } from './theme/createTheme';
 export { tokens } from './theme/tokens';
-export { spring, duration, stagger, staggerDelay } from './theme/motion';
+export { spring, decay, duration, easing, stagger, staggerDelay } from './theme/motion';
 export { toneColors } from './theme/tone';
 export type {
   ColorScheme,
   ThemeMode,
+  ThemeIdentity,
+  DayPhaseName,
+  HeroTokens,
   GlassMode,
   TypeVariant,
   TextTone,
@@ -29,7 +32,7 @@ export type {
   LayoutTokens,
   MotionTokens,
 } from './theme/types';
-export { haptic, type HapticKind } from './haptics';
+export { haptic, setHapticsEnabled, hapticsEnabled, subscribeHaptics, type HapticKind } from './haptics';
 
 // Primitives
 export { Text, type TextProps } from './components/Text';
@@ -42,6 +45,7 @@ export {
   type GlassCardProps,
 } from './components/Glass';
 export { PressableScale, type PressableScaleProps } from './components/PressableScale';
+export { LiquidRim, withAlpha, type LiquidRimProps } from './components/LiquidGlass';
 export { PrimaryButton } from './components/PrimaryButton';
 export { SecondaryButton } from './components/SecondaryButton';
 export { GhostButton } from './components/GhostButton';

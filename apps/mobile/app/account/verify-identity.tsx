@@ -12,7 +12,6 @@ import {
   ListRow,
   PrimaryButton,
   Text,
-  haptic,
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { Illustration } from '../../components/ui/Illustration';
@@ -20,6 +19,7 @@ import { VerificationSteps } from '../../components/account/VerificationSteps';
 import { useApp } from '../../lib/AppContext';
 import { useToast } from '../../components/shell/Toast';
 import { useTheme } from '../../lib/theme';
+import { feedback } from '../../lib/feedback';
 
 export default function VerifyIdentityScreen() {
   const router = useRouter();
@@ -32,20 +32,20 @@ export default function VerifyIdentityScreen() {
   useEffect(() => {
     if (verificationStatus === 'verified' && !hailedVerified.current) {
       hailedVerified.current = true;
-      haptic('success');
+      feedback('success');
     }
   }, [verificationStatus]);
 
   const chooseSource = () => {
     startVerification();
     setSheetOpen(false);
-    showToast({ title: 'ID received' });
+    showToast({ title: 'Preview only — no ID was taken, uploaded or checked' });
   };
 
   if (verificationStatus === 'pending') {
     return (
       <Screen title="Identity verification" back>
-        <Banner tone="info" title="We're reviewing your ID" message="This usually takes a few minutes. We'll let you know." />
+        <Banner tone="info" title="Preview review" message="No ID was uploaded or checked. Real verification is not connected yet — nothing about your access changes." />
         <VerificationSteps status="pending" />
       </Screen>
     );
@@ -67,12 +67,12 @@ export default function VerifyIdentityScreen() {
         <View style={{ alignItems: 'center', gap: 16, marginTop: 8 }}>
           <Illustration name="verify" size={120} />
           <Text variant="title2" align="center">
-            You&apos;re verified
+            Preview complete
           </Text>
           <Text variant="callout" tone="secondary" align="center">
-            Thanks for helping keep iSangha safe. You can now host rooms.
+            Honestly: this preview does not verify your identity, and real ID checking is not connected yet.
           </Text>
-          <Badge label="Verified" tone="success" />
+          <Badge label="Preview only" tone="neutral" />
         </View>
       </Screen>
     );
@@ -84,17 +84,17 @@ export default function VerifyIdentityScreen() {
         title="Identity verification"
         back
         footer={
-          <PrimaryButton title="Start verification" fullWidth onPress={() => setSheetOpen(true)} />
+          <PrimaryButton title="Preview verification" fullWidth onPress={() => setSheetOpen(true)} />
         }
       >
         <GlassCard>
           <View style={{ alignItems: 'center', gap: 16 }}>
             <Illustration name="verify" size={120} />
             <Text variant="title2" align="center">
-              Keep the community safe
+              Help everyone feel safe here
             </Text>
             <Text variant="callout" tone="secondary" align="center">
-              Verified members can host rooms. Your ID is checked once and never shown to other members.
+              This is a preview flow only. No photo is taken, uploaded or checked in this build, and you are welcome here either way.
             </Text>
           </View>
         </GlassCard>
@@ -102,14 +102,14 @@ export default function VerifyIdentityScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Ionicons name="lock-closed-outline" size={18} color={colors.textTertiary as string} />
           <Text variant="footnote" tone="tertiary">
-            Your ID is encrypted and only used for verification.
+            Nothing leaves this device in this preview.
           </Text>
         </View>
       </Screen>
-      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Add your ID">
+      <BottomSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title="Add your ID (preview)">
         <ListGroup>
-          <ListRow title="Take a photo" leading="camera-outline" onPress={chooseSource} />
-          <ListRow title="Choose from library" leading="image-outline" onPress={chooseSource} />
+          <ListRow title="Preview: take a photo" leading="camera-outline" onPress={chooseSource} />
+          <ListRow title="Preview: choose from library" leading="image-outline" onPress={chooseSource} />
         </ListGroup>
       </BottomSheet>
     </>

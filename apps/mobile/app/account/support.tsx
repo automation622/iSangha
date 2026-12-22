@@ -28,23 +28,23 @@ export default function SupportISanghaScreen() {
 
   return (
     <>
-      <Screen
+      <Screen entrance
         title="Support iSangha"
         header="large"
         back
         footer={
           <View style={{ gap: 8 }}>
             {isSupporter ? (
-              <PrimaryButton title="You're supporting monthly" size="lg" fullWidth disabled />
+              <PrimaryButton title="Monthly pledge recorded — thank you" size="lg" fullWidth disabled />
             ) : (
               <PrimaryButton
-                title="Support monthly"
+                title="Pledge $0.99/month (preview)"
                 size="lg"
                 fullWidth
                 onPress={() => setConfirmOpen(true)}
               />
             )}
-            <GhostButton title="Maybe later" onPress={() => router.back()} />
+            <GhostButton title="Not now — free is complete" onPress={() => router.back()} />
           </View>
         }
       >
@@ -61,11 +61,11 @@ export default function SupportISanghaScreen() {
             Sangha is free
           </Text>
           <Text variant="callout" tone="secondary" style={{ marginTop: 8 }}>
-            If it helps you, $0.99/month keeps it running.
+            Free is complete, always. If iSangha has helped you and you'd like to help keep the doors open for others, a small monthly gift is one way — never an obligation.
           </Text>
         </GlassCard>
 
-        <ListGroup title="Where support goes (mock)">
+        <ListGroup title="Where support would go (preview example)">
           {RUNNING_COSTS.map((row) => (
             <ListRow
               key={row.id}
@@ -84,21 +84,22 @@ export default function SupportISanghaScreen() {
         </ListGroup>
 
         <Text variant="footnote" tone="tertiary">
-          Support unlocks nothing and shows no badge. Thank you for helping keep peer circles
-          available.
+          Giving unlocks nothing, shows no badge and changes nothing about your access — free
+          stays complete. Payments are not live yet, so this is a preview: confirming records a
+          pledge only, and no payment is taken.
         </Text>
       </Screen>
 
       <ConfirmSheet
         visible={confirmOpen}
-        title="Support monthly?"
-        message="Mock purchase of $0.99/month. Nothing else unlocks — this just helps keep iSangha running."
-        confirmLabel="Confirm $0.99"
-        cancelLabel="Cancel"
+        title="Record a monthly pledge?"
+        message="Preview only: this records a $0.99/month pledge and takes no payment. Nothing unlocks and nothing is owed — when payments open, we will ask you to confirm again first."
+        confirmLabel="Record pledge — no payment yet"
+        cancelLabel="Not now"
         onConfirm={() => {
           setConfirmOpen(false);
           setSupporterMock(true);
-          toast.show({ title: 'Thank you for supporting iSangha', tone: 'success' });
+          toast.show({ title: 'Thank you, truly — pledge recorded, no payment taken', tone: 'success' });
         }}
         onCancel={() => setConfirmOpen(false)}
       />

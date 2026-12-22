@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   StyleSheet,
   View,
   type PressableProps,
@@ -20,6 +21,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
+import { LiquidRim } from './LiquidGlass';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 import { bezierEasing } from '../theme/tokens';
@@ -28,7 +30,7 @@ import type { IconName } from '../theme/types';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 export interface ButtonProps extends Omit<PressableProps, 'style' | 'children' | 'onPress' | 'disabled'> {
   title: string;
-  onPress?: () => void;
+  onPress?: () => void | Promise<void>;
   size?: ButtonSize;
   icon?: IconName;
   iconRight?: IconName;
@@ -56,7 +58,7 @@ const CHECK_LENGTH = 24;
 /** Checkmark that draws itself, with a soft halo, on success. */
 function DrawCheck({ color, size, play }: { color: string; size: number; play: boolean }) {
   const { reduceMotion } = useTheme();
-  const draw = useSharedValue(play ? 1 : 0);
+  const draw = useSharedValue(0);
   const halo = useSharedValue(0);
 
   React.useEffect(() => {
@@ -70,6 +72,8 @@ function DrawCheck({ color, size, play }: { color: string; size: number; play: b
       halo.value = 0;
       return;
     }
+    draw.value = 0;
+    halo.value = 0.001; // first frame: halo present at start, not after a tick
     draw.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.quad) });
     halo.value = withSequence(
       withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }),
@@ -130,6 +134,7 @@ export function ButtonBase({
   haptic: hp = 'light',
   accessibilityLabel,
   accessibilityHint,
+  testID,
   style,
   variant,
 }: ButtonProps & { variant: 'primary' | 'secondary' | 'ghost' }) {
@@ -137,6 +142,9 @@ export function ButtonBase({
   const s = sizes[size];
   const colors = theme.colors;
   const { motion, reduceMotion } = theme;
+  const [busy, setBusy] = React.useState(false);
+  const [pressed, setPressed] = React.useState(false);
+  const effectiveLoading = !!loading || busy;
   const labelOpacity = useSharedValue(loading || success ? 0 : 1);
   const spinnerOpacity = useSharedValue(loading ? 1 : 0);
   const successOpacity = useSharedValue(success ? 1 : 0);
@@ -144,17 +152,17 @@ export function ButtonBase({
   React.useEffect(() => {
     const timing = { duration: motion.duration.fast, easing: bezierEasing('standard') };
     if (reduceMotion) {
-      labelOpacity.value = loading || success ? 0 : 1;
-      spinnerOpacity.value = loading ? 1 : 0;
+      labelOpacity.value = effectiveLoading || success ? 0 : 1;
+      spinnerOpacity.value = effectiveLoading ? 1 : 0;
       successOpacity.value = success ? 1 : 0;
       return;
     }
-    labelOpacity.value = withTiming(loading || success ? 0 : 1, timing);
-    spinnerOpacity.value = withTiming(loading ? 1 : 0, timing);
+    labelOpacity.value = withTiming(effectiveLoading || success ? 0 : 1, timing);
+    spinnerOpacity.value = withTiming(effectiveLoading ? 1 : 0, timing);
     successOpacity.value = withTiming(success ? 1 : 0, timing);
   }, [
     labelOpacity,
-    loading,
+    effectiveLoading,
     motion.duration.fast,
     reduceMotion,
     spinnerOpacity,
@@ -163,7 +171,7 @@ export function ButtonBase({
     theme.motion.easing.standard,
   ]);
 
-  const labelColor =
+  const labelColor = disabled && !success ? (colors.textTertiary as string) :
     variant === 'primary'
       ? (colors.textOnAccent as string)
       : variant === 'ghost'
@@ -203,55 +211,83 @@ export function ButtonBase({
         flexDirection: 'row',
         gap: 8,
         borderRadius: theme.radius.pill,
-        opacity: disabled ? 0.85 : 1,
+        opacity: 1,
         backgroundColor:
-          variant === 'secondary'
-            ? (colors.glassFillStrong as string)
-            : variant === 'ghost'
-              ? 'transparent'
-              : disabled && !success
-                ? (colors.accentDisabled as string)
+          disabled && !success
+            ? (colors.controlTrack as string)
+            : variant === 'secondary'
+              ? (colors.glassFillStrong as string)
+              : variant === 'ghost'
+                ? 'transparent'
                 : tone === 'danger'
                   ? (colors.dangerSolid as string)
                   : undefined,
-        borderWidth: variant === 'secondary' ? 1 : 0,
-        borderColor: tone === 'danger' ? (colors.sosBorder as string) : (colors.accentBorder as string),
-        boxShadow: variant === 'primary' && !disabled ? (theme.elevation.glow as unknown as string) : undefined,
-        overflow: 'hidden',
+        borderWidth: variant === 'secondary' || variant === 'primary' || (disabled && !success) ? 1 : 0,
+        borderColor: disabled && !success ? (colors.separator as string) : tone === 'danger' ? (colors.sosBorder as string) : colors.sosBorder as string,
+        boxShadow:
+          Platform.OS === 'web' && variant === 'primary' && !disabled
+            ? (theme.elevation.glow as unknown as string)
+            : undefined,
+        ...(Platform.OS !== 'web' && variant === 'primary' && !disabled
+          ? {
+              shadowColor: colors.donationSolid as string,
+              shadowOpacity: 0.35,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 6 },
+              elevation: 6,
+            }
+          : null),
       }}
     >
       {variant === 'primary' && (!disabled || success) ? (
         <LinearGradient
           colors={[colors.accentGradientTop as string, colors.accentGradientBottom as string]}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, { borderRadius: theme.radius.pill }]}
         />
+      ) : null}
+      {variant === 'primary' && (!disabled || success) ? (
+        <LiquidRim radius={theme.radius.pill} strength={0.75} pressed={pressed} />
+      ) : variant === 'secondary' && !disabled ? (
+        <LiquidRim radius={theme.radius.pill} strength={0.35} pressed={pressed} />
       ) : null}
       <Animated.View style={spinnerStyle} pointerEvents="none">
         <ActivityIndicator color={labelColor} />
       </Animated.View>
       <Animated.View style={successStyle} pointerEvents="none">
-        {success ? <DrawCheck color={labelColor} size={s.icon + 8} play={success} /> : null}
+        <DrawCheck color={labelColor} size={s.icon + 8} play={!!success} />
       </Animated.View>
       <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, labelStyle]}>
-        {!loading && !success && icon ? <Ionicons name={icon} size={s.icon} color={labelColor} /> : null}
+        {!effectiveLoading && !success && icon ? <Ionicons name={icon} size={s.icon} color={labelColor} /> : null}
         <Text variant={size === 'sm' ? 'label' : 'bodyStrong'} tone="primary" style={{ color: labelColor }}>
           {title}
         </Text>
-        {!loading && !success && iconRight ? <Ionicons name={iconRight} size={s.icon} color={labelColor} /> : null}
+        {!effectiveLoading && !success && iconRight ? <Ionicons name={iconRight} size={s.icon} color={labelColor} /> : null}
       </Animated.View>
     </View>
   );
 
   return (
     <PressableScale
-      disabled={disabled || loading || success}
-      onPress={onPress}
+      elastic={variant === 'primary'}
+      scaleTo={variant === 'primary' ? 0.965 : 0.97}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      disabled={disabled || effectiveLoading || success}
+      pressGuardMs={600}
+      onPress={() => {
+        if (!onPress || busy) return;
+        const r = onPress();
+        if (r && typeof (r as Promise<void>).then === 'function') {
+          setBusy(true);
+          void (r as Promise<void>).finally(() => setBusy(false));
+        }
+      }}
       haptic={hp === 'none' ? 'none' : hp}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
-      testID={undefined}
+      accessibilityState={{ disabled: !!disabled || effectiveLoading, busy: effectiveLoading }}
+      testID={testID}
       style={style}
     >
       {inner}

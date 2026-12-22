@@ -1,24 +1,25 @@
 import { useEffect, useRef } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Image, Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
-  Easing,
   FadeInUp,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GlowOrb, Text, useTheme } from '@isangha/ui';
+import { Text, useTheme } from '@isangha/ui';
 import { easeEnter } from '../../lib/motion';
 import { LogoMark } from '../../components/brand/LogoMark';
+import { SkiaLotusBloom } from '../../components/motion/SkiaLotusBloom';
+import { SkiaAurora } from '../../components/motion/SkiaAurora';
 import { Screen } from '../../components/Screen';
 
-const AUTO_ADVANCE_MS = 1400;
+const AUTO_ADVANCE_MS = 1320;
 const AUTO_ADVANCE_REDUCED_MS = 600;
 
 export default function SplashScreen() {
@@ -32,11 +33,23 @@ export default function SplashScreen() {
   const ring1 = useSharedValue(reduceMotion ? 1 : 0);
   const ring2 = useSharedValue(reduceMotion ? 1 : 0);
   const sweep = useSharedValue(reduceMotion ? 1 : 0);
+  const load = useSharedValue(reduceMotion ? 1 : 0);
 
+  const exitOpacity = useSharedValue(1);
+  const exitScale = useSharedValue(1);
   const goNext = () => {
     if (gone.current) return;
     gone.current = true;
-    router.replace('/onboarding/intro');
+    if (reduceMotion) {
+      router.replace('/onboarding/intro');
+      return;
+    }
+    // Opacity owns the crossfade; a barely-there spring sink keeps the
+    // hero from feeling like a hard cut while staying calm.
+    exitScale.value = withSpring(0.985, motion.spring.gentle);
+    exitOpacity.value = withTiming(0, { duration: 240, easing: easeEnter }, (finished) => {
+      if (finished) runOnJS(router.replace)('/onboarding/intro');
+    });
   };
 
   useEffect(() => {
@@ -51,17 +64,17 @@ export default function SplashScreen() {
       logoScale.value = withSpring(1, motion.spring.gentle);
       logoOpacity.value = withTiming(1, { duration: motion.duration.fast, easing: easeEnter });
       markScale.value = withDelay(80, withSpring(1, motion.spring.bouncy));
-      ring1.value = withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) });
-      ring2.value = withDelay(300, withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) }));
-      sweep.value = withDelay(
-        120,
-        withSequence(withTiming(1, { duration: 600, easing: easeEnter })),
-      );
+      // Signature geometry is spring-driven so it settles with the lotus
+      // instead of running on a separate clock.
+      ring1.value = withSpring(1, motion.spring.float);
+      ring2.value = withDelay(240, withSpring(1, motion.spring.float));
+      sweep.value = withDelay(120, withSpring(1, motion.spring.gentle));
+      load.value = withSpring(1, motion.spring.float);
     }
     const t = setTimeout(goNext, reduceMotion ? AUTO_ADVANCE_REDUCED_MS : AUTO_ADVANCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logoOpacity, logoScale, markScale, motion.spring.bouncy, motion.spring.gentle, reduceMotion, ring1, ring2, sweep]);
+  }, [load, logoOpacity, logoScale, markScale, motion.spring.bouncy, motion.spring.float, motion.spring.gentle, reduceMotion, ring1, ring2, sweep]);
 
   const logoAnim = useAnimatedStyle(() => ({
     transform: [{ scale: logoScale.value }],
@@ -97,17 +110,32 @@ export default function SplashScreen() {
           .damping(motion.spring.snappy.damping)
           .stiffness(motion.spring.snappy.stiffness);
 
+  const exitStyle = useAnimatedStyle(() => ({
+    opacity: exitOpacity.value,
+    transform: [{ scale: exitScale.value }],
+  }));
+  const loadStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: load.value }] }));
+
   return (
     <Screen header="none" background="immersive" scroll={false} showSos={false} contentInsets={false}>
+      <Animated.View style={[{ flex: 1 }, exitStyle]}>
       <Pressable
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         onPress={goNext}
         accessibilityRole="button"
-        accessibilityLabel="iSangha. Unity in diversity, harmony in connection."
+        accessibilityLabel="iSangha. Together in Wisdom" accessibilityHint="Tap to continue"
       >
+        <Image source={require('../../assets/cinematic/splash-hero.webp')} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} />
+        <SkiaAurora variant="splash" />
+        <LinearGradient colors={['rgba(6,12,38,0.25)','rgba(6,12,38,0.55)','rgba(6,12,38,0.88)']} locations={[0,0.55,1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+        {Platform.OS !== 'web' ? (
+          <View pointerEvents="none" style={{ position: 'absolute', alignSelf: 'center', top: '18%', width: 300, height: 300 }}>
+            <SkiaLotusBloom size={300} />
+          </View>
+        ) : null}
         <Animated.View style={[{ alignItems: 'center' }, logoAnim]}>
-          <View style={{ alignItems: 'center', justifyContent: 'center', width: 220, height: 220 }}>
-            <GlowOrb size={220} mode="idle" tone="immersive" />
+          <View style={{ alignItems: 'center', justifyContent: 'center', width: 200, height: 200 }}>
+            <Animated.View style={markAnim}><LogoMark size={132} /></Animated.View>
 
             <Animated.View
               pointerEvents="none"
@@ -160,28 +188,31 @@ export default function SplashScreen() {
               </Animated.View>
             </View>
 
-            <Animated.View style={[{ position: 'absolute' }, markAnim]}>
-              <LogoMark variant="splash" size={80} />
-            </Animated.View>
+            {/* Single lotus: the hero bloom is the mark. No disc logo over it. */}
           </View>
-          <Animated.View entering={enter(3)}>
-            <Text
-              variant="display"
-              style={{ marginTop: 28, textAlign: 'center', color: immersive.text as string }}
-            >
-              iSangha
-            </Text>
-          </Animated.View>
+          <Text
+            variant="display"
+            style={{ marginTop: 28, textAlign: 'center', color: immersive.text as string }}
+          >
+            iSangha
+          </Text>
         </Animated.View>
         <Animated.View entering={enter(4)} style={{ marginTop: 8 }}>
           <Text
             variant="callout"
             style={{ textAlign: 'center', maxWidth: 280, color: immersive.textSecondary as string }}
           >
-            Unity in diversity, harmony in connection
+            Together in Wisdom
           </Text>
         </Animated.View>
+        <View style={{ position: 'absolute', bottom: 56, alignSelf: 'center', alignItems: 'center', gap: 10 }}>
+          <View style={{ width: 140, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' }}>
+            <Animated.View style={[{ height: 3, borderRadius: 2, backgroundColor: '#C9A227', transformOrigin: 'left' }, loadStyle]} />
+          </View>
+          <Text variant="footnote" style={{ color: 'rgba(255,255,255,0.75)' }}>One quiet moment…</Text>
+        </View>
       </Pressable>
+      </Animated.View>
     </Screen>
   );
 }

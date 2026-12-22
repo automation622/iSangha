@@ -52,7 +52,8 @@ export function Text({
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     letterSpacing: t.letterSpacing,
-    textTransform: uppercase ?? variant === 'overline' ? 'uppercase' : t.textTransform,
+    // Sentence case by default (pixel pass); uppercase only when asked.
+    textTransform: uppercase ? 'uppercase' : t.textTransform,
     color: toneColor(theme.colors, tone, theme.immersive),
     textAlign: align,
     fontVariant: (tabular ?? isNumeral) ? ['tabular-nums'] : undefined,

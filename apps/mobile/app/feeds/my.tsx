@@ -26,16 +26,16 @@ export default function MyFeeds() {
   }, [savedPosts, sorted, tab]);
 
   return (
-    <Screen title="Your posts" back>
+    <Screen entrance title="Your posts" back>
       <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Your posts filter" />
       {visible.length === 0 ? (
         <EmptyState
           illustration={tab === 'saved' ? 'saved' : 'feed'}
-          title={tab === 'saved' ? 'Nothing saved yet' : "You haven't posted yet"}
+          title={tab === 'saved' ? 'Nothing saved here yet' : "Nothing from you here yet — and that's okay"}
           body={
             tab === 'saved'
-              ? 'Tap the bookmark on a post to keep it here.'
-              : 'Share a reflection. Someone may need to hear it.'
+              ? 'When a reflection stays with you, tap its bookmark and we will keep it here.'
+              : 'Share only when something wants to be said. Listening quietly is welcome too.'
           }
           actionLabel={tab === 'saved' ? undefined : 'Write a post'}
           onAction={tab === 'saved' ? undefined : () => router.push('/feeds/create')}

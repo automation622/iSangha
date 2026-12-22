@@ -3,8 +3,8 @@
  * Dropped surfaces stay in the repo but gated off — do not delete.
  */
 export const defaultFeatureFlags = {
-  /** Legacy Feeds tab content (posts / community feed) */
-  feeds: false,
+  /** Topic feeds (Atin vision: topic-based feeds, no clout) */
+  feeds: true,
   practices: false,
   courses: false,
   achievements: false,

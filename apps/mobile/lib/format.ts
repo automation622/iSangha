@@ -13,7 +13,12 @@ export function formatGreeting(name: string, now = new Date()): string {
 }
 
 export function formatTodayLabel(now = new Date()): string {
-  return `${WEEKDAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+  // Title case with a real word gap — all-caps + letter-spacing collapsed
+  // the space in "21 DECEMBER" at eyebrow size.
+  const weekday = WEEKDAYS[now.getDay()]!;
+  const month = MONTHS[now.getMonth()]!;
+  const title = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+  return `${title(weekday)}, ${now.getDate()} ${title(month)}`;
 }
 
 export function formatClock(date: Date): string {

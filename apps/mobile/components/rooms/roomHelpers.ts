@@ -60,7 +60,7 @@ export function hostFirstName(room: Room, getUser: (id: string) => { name: strin
 
 export function participantNames(room: Room, getUser: (id: string) => { name: string }): string {
   const names = (room.participantIds ?? []).map((id) => firstName(getUser(id).name));
-  if (names.length === 0) return 'No one yet';
+  if (names.length === 0) return 'No one yet — you could be first';
   return joinNames(names, names.length);
 }
 
@@ -75,8 +75,10 @@ export function scheduledWithDuration(room: Room): string {
 
 export function matchLabel(room: Room, percentOverride?: number, matchWhy?: string): string {
   if (matchWhy) return matchWhy;
-  const percent = percentOverride ?? room.matchPercent ?? 70;
-  return `${percent}% match`;
+  // A gentle suggestion, never a score: fit is not a ranking.
+  void room;
+  void percentOverride;
+  return 'May fit you';
 }
 
 export function recurrenceLabel(room: Room): string | null {

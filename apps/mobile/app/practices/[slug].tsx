@@ -90,10 +90,10 @@ export default function PracticeDetail() {
           </ProgressRing>
           <View style={{ flex: 1, gap: 4 }}>
             <Text variant="bodyStrong">
-              {doneCount} of {program.days.length} days complete
+              {doneCount} of {program.days.length} days sat with
             </Text>
             <Text variant="footnote" tone="secondary">
-              {nextDay ? `Next: Day ${nextDay.dayIndex}` : 'Complete'}
+              {nextDay ? `Next, whenever you are ready: Day ${nextDay.dayIndex}` : 'You have sat with every day — begin again anytime'}
             </Text>
           </View>
         </View>
@@ -116,7 +116,7 @@ export default function PracticeDetail() {
               status={status}
               onPress={() => {
                 if (status === 'later' && nextDay) {
-                  toast({ title: `Finish Day ${nextDay.dayIndex} first`, tone: 'neutral' });
+                  toast({ title: `Day ${nextDay.dayIndex} is waiting gently — begin there when you are ready`, tone: 'neutral' });
                   return;
                 }
                 openSession(day.id);

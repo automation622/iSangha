@@ -1,6 +1,7 @@
 import { View, type ViewProps } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Ellipse, Path } from 'react-native-svg';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 
@@ -64,7 +65,7 @@ export function Avatar({
       accessibilityLabel={accessibilityLabel ?? name}
     >
       <LinearGradient
-        colors={[g[0], g[1]]}
+        colors={[g[0], g[1], '#0F1E4B']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={{
@@ -79,7 +80,14 @@ export function Avatar({
           boxShadow: ring !== 'none' ? `0 0 0 2px ${ringColor}` : undefined,
         }}
       >
-        <Text variant="label" style={{ color: '#FFFFFF', fontSize: px * 0.4, lineHeight: px * 0.45 }}>
+        <Svg width={px} height={px} viewBox="0 0 100 100" style={{ position: 'absolute', opacity: 0.32 }} pointerEvents="none">
+          <Path d="M50 18 C60 34 60 48 50 62 C40 48 40 34 50 18Z" fill="#FFFFFF" />
+          <Path d="M24 38 C40 40 50 50 52 64 C38 62 28 52 24 38Z" fill="#FFFFFF" opacity={0.75} />
+          <Path d="M76 38 C60 40 50 50 48 64 C62 62 72 52 76 38Z" fill="#FFFFFF" opacity={0.75} />
+          <Ellipse cx={50} cy={72} rx={24} ry={7} fill="#FFC56B" opacity={0.9} />
+        </Svg>
+        <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: px * 0.5, borderTopLeftRadius: px/2, borderTopRightRadius: px/2, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+        <Text variant="label" style={{ color: '#FFFFFF', fontSize: px * 0.38, lineHeight: px * 0.44, fontWeight: '700', letterSpacing: 0.5, textShadowColor: 'rgba(10,15,30,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 }}>
           {initials(name)}
         </Text>
       </LinearGradient>
@@ -139,10 +147,10 @@ export function AvatarStack({ names, max = 3, size = 'sm', accessibilityLabel, s
             borderRadius: sizes[size] / 2,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.08)',
+            backgroundColor: '#0F1E4B', borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)',
           }}
         >
-          <Text variant="caption" tone="secondary">
+          <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: '700' }}>
             +{extra}
           </Text>
         </View>

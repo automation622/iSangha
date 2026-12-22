@@ -13,6 +13,8 @@ export interface EmptyStateProps {
   compact?: boolean;
   inCard?: boolean;
   tone?: 'default' | 'immersive';
+  /** Announce when the state swaps in (Android live region; harmless on iOS/web). */
+  liveRegion?: 'polite' | 'assertive' | 'none';
 }
 
 export interface ErrorStateProps {
@@ -37,6 +39,7 @@ export function EmptyState({
   compact,
   inCard = true,
   tone = 'default',
+  liveRegion = 'polite',
 }: EmptyStateProps) {
   const immersive = tone === 'immersive';
   const titleTone = immersive ? 'immersive' : undefined;
@@ -44,7 +47,7 @@ export function EmptyState({
   const surface = immersive ? 'immersive' : 'subtle';
 
   const inner = (
-    <View style={{ alignItems: 'center', gap: compact ? 12 : 16, maxWidth: 300, alignSelf: 'center' }}>
+    <View accessibilityLiveRegion={liveRegion} style={{ alignItems: 'center', gap: compact ? 12 : 16, maxWidth: 300, alignSelf: 'center' }}>
       <Illustration name={illustration} size={compact ? 72 : 120} />
       <Text variant="title3" align="center" tone={titleTone}>
         {title}
@@ -67,10 +70,10 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  body = 'Please try again in a moment.',
+  title = 'Sorry — that didn\'t go through',
+  body = 'Nothing is lost. Take a breath, and try once more when you\'re ready.',
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel = 'Try once more',
   actionLabel,
   onAction,
   illustration = 'error',
@@ -85,6 +88,7 @@ export function ErrorState({
       onAction={onRetry ?? onAction}
       inCard
       tone={tone}
+      liveRegion="assertive"
     />
   );
 }

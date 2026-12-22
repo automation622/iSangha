@@ -12,16 +12,15 @@ import {
 } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { ErrorState } from '../../components/ui/EmptyState';
-import { CoverArt, coverFor } from '../../components/ui/CoverArt';
+import { CinematicHero } from '../../components/product/Cinematic';
+import { cinematicForId } from '../../lib/cinematic';
 import { useApp } from '../../lib/AppContext';
-import { useTheme } from '../../lib/theme';
 import { LessonRow } from '../../components/courses/LessonRow';
 
 export default function CourseDetail() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const router = useRouter();
   const { courses, completedLessons } = useApp();
-  const { radius } = useTheme();
   const course = courses.find((c) => c.slug === slug);
 
   if (!course) {
@@ -55,12 +54,12 @@ export default function CourseDetail() {
       title={course.title}
       footer={
         complete ? (
-          <SecondaryButton title="Review course" onPress={() => openLesson(course.lessons[0]!.id)} />
+          <SecondaryButton title="Sit with it again" onPress={() => openLesson(course.lessons[0]!.id)} />
         ) : (
           <PrimaryButton
             title={
               done === 0
-                ? 'Start course'
+                ? 'Begin the first lesson'
                 : `Continue: ${nextLesson?.title ?? 'Next lesson'}`
             }
             onPress={() => nextLesson && openLesson(nextLesson.id)}
@@ -68,11 +67,13 @@ export default function CourseDetail() {
         )
       }
     >
-      <CoverArt variant={coverFor('course', course.slug).variant} motif={coverFor('course', course.slug).motif} height={168} radius={radius.xl} />
-      <Text variant="title1">{course.title}</Text>
-      <Text variant="callout" tone="secondary">
-        {course.summary}
-      </Text>
+      <CinematicHero
+        image={cinematicForId(course.id, 'courses')}
+        eyebrow="Course"
+        title={course.title}
+        subtitle={course.summary}
+        height={288}
+      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Badge icon="document-text-outline" label={`${course.lessons.length} lessons`} />
         <Badge icon="time-outline" label={`${totalMinutes} min`} />
@@ -81,7 +82,9 @@ export default function CourseDetail() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <ProgressRing value={progress} size={48} label="Course progress" />
           <Text variant="bodyStrong">
-            {done} of {course.lessons.length} lessons complete
+            {done === 0
+              ? 'Begin with the first lesson, whenever you are ready'
+              : `${done} of ${course.lessons.length} lessons sat with — pick up where you left off, no catching up needed`}
           </Text>
         </View>
       </GlassCard>

@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View, type ViewProps, type StyleProp, type ViewSt
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from './PressableScale';
+import { LiquidRim } from './LiquidGlass';
 import { useTheme } from '../theme';
 import type { ElevationLevel, RadiusToken, SpaceToken, Tone, CoverVariant } from '../theme/types';
 import { toneColors } from '../theme/tone';
@@ -80,7 +81,7 @@ export function GlassSurface({
     (level === 'chrome' ? 'chrome' : level === 'sheet' ? 'sheet' : false);
 
   return (
-    <View style={[{ borderRadius, boxShadow: shadow as unknown as string }, style]} {...rest}>
+    <View style={[{ borderRadius, boxShadow: shadow as unknown as string, shadowColor: colors.navy as string, shadowOpacity: scheme === 'dark' ? 0.45 : 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: level === 'subtle' || level === 'immersive' ? 0 : 6 }, style]} {...rest}>
       <View
         style={[
           {
@@ -122,6 +123,16 @@ export function GlassSurface({
               } as ViewStyle,
             ]}
           />
+        ) : null}
+        {level === 'card' || level === 'strong' ? (
+          <LinearGradient
+            colors={scheme === 'dark' ? ['rgba(242,212,146,0.10)','rgba(255,255,255,0.08)','rgba(15,30,75,0.22)'] : ['rgba(255,255,255,0.85)','rgba(201,162,39,0.07)','rgba(15,30,75,0.10)']}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill} pointerEvents="none"
+          />
+        ) : null}
+        {level === 'chrome' || level === 'sheet' ? (
+          <LiquidRim radius={borderRadius} strength={level === 'chrome' ? 0.55 : 0.4} />
         ) : null}
         {tint !== 'none' ? (
           <LinearGradient

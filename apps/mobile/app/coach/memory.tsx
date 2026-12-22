@@ -13,6 +13,7 @@ import { ConfirmSheet } from '../../components/shell/ConfirmSheet';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useToast } from '../../components/shell/Toast';
 import { useApp } from '../../lib/AppContext';
+import { JourneyConsentCard } from '../../components/product/ProductHeadCards';
 
 export default function CoachMemoryScreen() {
   const toast = useToast();
@@ -25,7 +26,7 @@ export default function CoachMemoryScreen() {
 
   return (
     <>
-      <Screen
+      <Screen entrance
         title="Coach memory"
         subtitle="Gentle notes Coach keeps — you can delete any time"
         back
@@ -40,6 +41,8 @@ export default function CoachMemoryScreen() {
           ) : undefined
         }
       >
+        <View style={{ gap: 16 }}>
+          <JourneyConsentCard />
         {sorted.length === 0 ? (
           <EmptyState
             illustration="coach"
@@ -79,12 +82,13 @@ export default function CoachMemoryScreen() {
             <GhostButton title="Forget everything" onPress={() => setForgetOpen(true)} />
           </View>
         )}
+        </View>
       </Screen>
 
       <ConfirmSheet
         visible={forgetOpen}
         title="Forget everything?"
-        message="Coach will clear all remembered notes on this device. Chat history stays until you reset your journey."
+        message="Coach will clear all remembered notes on this device. Chat history stays until you choose to reset it."
         confirmLabel="Forget everything"
         cancelLabel="Keep notes"
         tone="danger"

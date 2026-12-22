@@ -19,7 +19,7 @@ export default function PendingKarmaScreen() {
 
   return (
     <Screen
-      title="Pending feedback"
+      title="A reflection, waiting gently"
       header="compact"
       back
       footer={
@@ -31,7 +31,7 @@ export default function PendingKarmaScreen() {
       {pending ? (
         <>
           <Text variant="callout" tone="secondary">
-            Your reflections help keep rooms caring. Finish them to join your next room.
+            When you are ready, a short reflection helps keep circles caring — and opens your next room.
           </Text>
           <GlassCard padding={16} onPress={() => router.push('/karma/feedback')}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -47,7 +47,7 @@ export default function PendingKarmaScreen() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text variant="headline">{pendingFeedbackRoom.title}</Text>
                 <Text variant="footnote" tone="secondary">
-                  Today · {peopleCount} people to reflect on
+                  Today · {peopleCount} people you sat with
                 </Text>
                 <AvatarStack
                   size="sm"
@@ -60,18 +60,18 @@ export default function PendingKarmaScreen() {
             </View>
           </GlassCard>
           <Banner
-            tone="warning"
-            title="Your feedback matters, members are waiting for it."
-            message="Complete feedback to unlock yourself."
-            actionLabel="Start"
+            tone="info"
+            title="No hurry — this is here when you are ready"
+            message="A few honest moments help everyone feel held. Reflecting opens your next room."
+            actionLabel="Reflect now"
             onAction={() => router.push('/karma/feedback')}
           />
         </>
       ) : (
         <EmptyState
           illustration="caughtUp"
-          title="You're all caught up"
-          body="After each room, you'll reflect on it here."
+          title="Nothing waiting — rest easy"
+          body="After a circle, there will be a quiet moment to reflect here. Until then, nothing is owed."
           actionLabel="Browse rooms"
           onAction={() => router.replace('/(tabs)/rooms')}
         />

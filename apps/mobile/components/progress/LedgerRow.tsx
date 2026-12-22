@@ -10,10 +10,10 @@ const REASON_META: Record<
   { label: string; icon: keyof typeof Ionicons.glyphMap; tone: 'accent' | 'success' | 'karma' }
 > = {
   feedback_complete: { label: 'Reflection shared', icon: 'chatbubbles-outline', tone: 'accent' },
-  room_attended: { label: 'Room attended', icon: 'people-outline', tone: 'accent' },
-  practice_day: { label: 'Practice day completed', icon: 'leaf-outline', tone: 'success' },
-  lesson_complete: { label: 'Lesson completed', icon: 'book-outline', tone: 'accent' },
-  high_peer_rating: { label: 'Appreciated by peers', icon: 'ribbon-outline', tone: 'karma' },
+  room_attended: { label: 'Sat with a circle', icon: 'people-outline', tone: 'accent' },
+  practice_day: { label: 'A day of practice', icon: 'leaf-outline', tone: 'success' },
+  lesson_complete: { label: 'A lesson sat with', icon: 'book-outline', tone: 'accent' },
+  high_peer_rating: { label: 'Warmth noticed by your circle', icon: 'ribbon-outline', tone: 'karma' },
 };
 
 export interface LedgerRowProps {

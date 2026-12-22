@@ -23,7 +23,7 @@ export default function Index() {
         <LogoMark size={64} variant="onDark" />
         {slow ? (
           <Text variant="footnote" tone="immersiveSecondary" style={{ marginTop: 16 }}>
-            Getting things ready…
+            One quiet moment while we get ready…
           </Text>
         ) : null}
       </View>
