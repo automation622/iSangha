@@ -111,7 +111,6 @@ export function PostCard({
           {post.mood ? <Badge label={`Feeling ${post.mood.toLowerCase()}`} size="sm" tone="neutral" /> : null}
         </View>
       </View>
-      <View style={{ width: 44 }} />
     </View>
   );
 
@@ -239,7 +238,7 @@ export function PostCard({
         accessibilityRole="button"
         accessibilityState={{ selected: saved }}
         accessibilityLabel={saved ? 'Saved' : 'Save post'}
-        style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}
+        style={{ minWidth: 44, minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' }}
       >
         <Animated.View style={bookmarkStyle}>
           <Ionicons name={saved ? 'bookmark' : 'bookmark-outline'} size={20} color={saveColor} />
@@ -248,19 +247,29 @@ export function PostCard({
     </View>
   );
 
+  const optionsButton = (
+    <IconButton icon="ellipsis-horizontal" variant="ghost" size={32} accessibilityLabel="More options" onPress={() => setOptionsOpen(true)} />
+  );
   const inner = (
     <View style={{ gap: 0 }}>
-      <View style={{ position: 'absolute', right: 0, top: 0, zIndex: 2 }}>
-        <IconButton icon="ellipsis-horizontal" variant="ghost" size={32} accessibilityLabel="More options" onPress={() => setOptionsOpen(true)} />
-      </View>
       {variant === 'list' && onPress ? (
-        <PressableScale onPress={onPress} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel={`Open post by ${post.author}`}>
-          {header}
-          <View style={{ marginTop: 12 }}>{body}</View>
-        </PressableScale>
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+            <PressableScale onPress={onPress} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel={`Open post by ${post.author}`} style={{ flex: 1 }}>
+              {header}
+            </PressableScale>
+            {optionsButton}
+          </View>
+          <PressableScale onPress={onPress} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel={`Open post by ${post.author}`}>
+            <View style={{ marginTop: 12 }}>{body}</View>
+          </PressableScale>
+        </>
       ) : (
         <>
-          {header}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 4 }}>
+            <View style={{ flex: 1 }}>{header}</View>
+            {optionsButton}
+          </View>
           <View style={{ marginTop: 12 }}>{body}</View>
         </>
       )}

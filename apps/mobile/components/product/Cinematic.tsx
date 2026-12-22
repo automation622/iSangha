@@ -39,6 +39,7 @@ export function CinematicHero({
   subtitle,
   height = PIXEL.heroHeight,
   align = 'end',
+  padding = 24,
   aurora,
   children,
 }: {
@@ -48,6 +49,8 @@ export function CinematicHero({
   subtitle?: string;
   height?: number;
   align?: 'end' | 'center';
+  /** Inner copy padding; compact heroes on short screens use 12. */
+  padding?: number;
   /** Signature aurora ribbons drifting over the imagery, under the scrim/copy. */
   aurora?: AuroraVariant;
   children?: ReactNode;
@@ -91,7 +94,7 @@ export function CinematicHero({
               flex: 1,
               justifyContent: centered ? 'center' : 'flex-end',
               alignItems: centered ? 'center' : 'stretch',
-              padding: 24,
+              padding,
               gap: 6,
             }}
           >
@@ -155,8 +158,8 @@ export function CinematicRow({
             <View style={{ width: PIXEL.rowThumb, height: PIXEL.rowThumb, borderRadius: radius.md, overflow: 'hidden', backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border }}>
               <BlurUpImage source={image} recyclingKey={`row:${title}`} containerStyle={{ width: '100%', height: '100%' }} />
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text variant="headline" numberOfLines={1}>{title}</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text variant="headline" numberOfLines={2}>{title}</Text>
               <Text variant="footnote" tone="secondary" numberOfLines={2}>{subtitle}</Text>
               {meta ? <Text variant="caption" tone="accent">{meta}</Text> : null}
             </View>

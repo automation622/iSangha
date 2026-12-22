@@ -140,7 +140,7 @@ export function Screen({
   // bar; a footer ActionBar sits 8pt above the tab bar, so content needs
   // its measured height + 8 more — no clipped last card, no dead band.
   const padBottom = footerDocked
-    ? 16
+    ? 32
     : showTabs
       ? tabClearance + (footer ? (actionH || 88) + 8 : 0)
       : footer

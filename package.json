@@ -16,7 +16,8 @@
     "contrast": "node scripts/check-contrast.mjs",
     "export:web": "node scripts/export-hosted-web.mjs",
     "motion": "node scripts/check-motion.mjs",
-    "motion:strict": "node scripts/check-motion.mjs --strict"
+    "motion:strict": "node scripts/check-motion.mjs --strict",
+    "ui:audit": "node scripts/ui-audit/run.mjs"
   },
   "devDependencies": {
     "playwright": "1.52.0",

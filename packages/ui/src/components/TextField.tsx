@@ -224,7 +224,17 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
               flex: 1,
               minWidth: 0,
               width: '100%',
+              // Input element itself is the touch target: keep it >=44pt
+              // even though the shell already is (web renders it ~19-39pt
+              // otherwise). Floating label needs room for the floated label.
+              minHeight: multiline
+                ? Math.max(44, 24 * minRows)
+                : floatingLabel
+                  ? 56
+                  : 44,
+              alignSelf: multiline ? 'stretch' : 'center',
               paddingTop: floatingLabel && !multiline ? 20 : 0,
+              paddingBottom: 0,
               ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
               fontFamily: 'Barlow_400Regular',
               fontSize: 16,

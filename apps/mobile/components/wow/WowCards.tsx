@@ -146,8 +146,8 @@ export function LocalCirclesMap({ index = 0, onSos }: { index?: number; onSos?: 
 }
 
 export function RitualCoachCard({
-  index = 0, onUsePrompt,
-}: { index?: number; onUsePrompt?: (prompt: string) => void }) {
+  index = 0, onUsePrompt, compact = false,
+}: { index?: number; onUsePrompt?: (prompt: string) => void; compact?: boolean }) {
   const entering = useEntering(index);
   const ritual = ritualForHour(new Date().getHours());
   const [choice, setChoice] = useState<string | null>(null);
@@ -155,15 +155,15 @@ export function RitualCoachCard({
   return (
     <Animated.View entering={entering}>
       <GlassCard padding={0} radius="xl">
-        <View style={{ height: 118, backgroundColor: hero.surface }} accessible={false}>
+        <View style={{ height: compact ? 56 : 88, backgroundColor: hero.surface }} accessible={false}>
           <Image source={ritual.kind === 'morning' ? cinematic.yogaSunrise : cinematic.journalTea} resizeMode="cover" style={{ width: '100%', height: '100%' }} />
           <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
+          <View style={{ position: 'absolute', left: 16, right: 16, bottom: compact ? 8 : 14, gap: 4 }}>
             <Text variant="overline" style={{ color: hero.eyebrow }}>{ritual.eyebrow} · AI coach</Text>
             <Text variant="title2" style={{ color: hero.text }}>{ritual.title}</Text>
           </View>
         </View>
-        <View style={{ padding: 16, gap: 10 }}>
+        <View style={{ padding: compact ? 12 : 16, gap: compact ? 8 : 10 }}>
           <Text variant="callout" tone="secondary">{ritual.prompt}</Text>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {ritual.suggestions.map((s) => (

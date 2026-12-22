@@ -96,10 +96,6 @@ export default function FeedPostDetail() {
         votedIndex={pollVotes[post.id]}
         onVote={(index) => votePoll(post.id, index)}
       />
-      <SecondaryButton
-        title="Make a share card"
-        onPress={() => router.push({ pathname: '/reflection/share-card', params: { text: post.body, mood: post.mood ?? '' } })}
-      />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {['Thank you for sharing', 'I hear you', 'Sending warmth'].map((q) => (
           <Chip key={q} label={q} variant="choice" onPress={() => setText(q)} />
@@ -121,6 +117,12 @@ export default function FeedPostDetail() {
           ))}
         </GlassCard>
       )}
+      {/* Secondary action below replies: above the fold it sat in the
+          reply footer's band on short screens (360x740 audit overlap). */}
+      <SecondaryButton
+        title="Make a share card"
+        onPress={() => router.push({ pathname: '/reflection/share-card', params: { text: post.body, mood: post.mood ?? '' } })}
+      />
     </Screen>
   );
 }

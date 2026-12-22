@@ -122,7 +122,9 @@ export function SegmentedControl<T extends string>({
     onChange(v);
   };
 
-  const h = size === 'sm' ? 44 : 48;
+  // Track height includes TRACK_PADDING on both sides; options themselves
+  // must stay >=44pt touch targets (sm: 44, md: 48).
+  const h = size === 'sm' ? 52 : 56;
   return (
     <View
       accessibilityRole="tablist"

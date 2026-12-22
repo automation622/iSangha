@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -44,6 +44,10 @@ export default function CoachTab() {
   const router = useRouter();
   const toast = useToast();
   const { colors, radius, hero } = useTheme();
+  // Short screens (e.g. 360x740): compact hero + ritual card so the
+  // Set intention CTA clears the docked composer at initial scroll.
+  const { height: windowHeight } = useWindowDimensions();
+  const compact = windowHeight < 800;
   const { hydrated, moodCheckIns, coachMessages, logMood, sendCoachMessage, displayName, practiceStreak, completedPracticeDays, completedLessons, karmaBalance } = useApp();
 
   const [draft, setDraft] = useState('');
@@ -183,12 +187,13 @@ export default function CoachTab() {
           <CinematicHero
             image={cinematic.soundHealing}
             title="Together in wisdom"
-            height={TAB_HERO_HEIGHT}
+            height={compact ? 140 : TAB_HERO_HEIGHT - 64}
+            padding={compact ? 12 : 24}
             align="center"
             aurora="coach"
           >
             <View accessible accessibilityLabel={`Coach voice, ${voiceState}`}>
-              <RiveCoachOrb size={112} state={voiceState} />
+              <RiveCoachOrb size={compact ? 64 : 88} state={voiceState} />
             </View>
           </CinematicHero>
         }
@@ -202,7 +207,7 @@ export default function CoachTab() {
           <AnimatedChatComposer value={draft} onChangeText={setDraft} onSend={send} />
         }
       >
-        <RitualCoachCard index={0} onUsePrompt={(prompt) => setDraft(prompt)} />
+        <RitualCoachCard index={0} compact={compact} onUsePrompt={(prompt) => setDraft(prompt)} />
 
         <GlassCard>
           <Text variant="headline">How are you today?</Text>

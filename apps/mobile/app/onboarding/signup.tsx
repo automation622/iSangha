@@ -21,8 +21,8 @@ import { cinematic } from '../../lib/cinematic';
 import { LogoMark } from '../../components/brand/LogoMark';
 
 /**
- * Continue CTA enable motion: the disabled and enabled buttons crossfade
- * (160ms, token duration.fast) while the whole pill scales 0.98 -> 1 on
+ * Continue CTA enable motion: one button fades in (160ms, token
+ * duration.fast) while the whole pill scales 0.98 -> 1 on
  * the canonical bouncy spring, instead of the background snapping.
  */
 function SignupCta({ valid, onPress }: { valid: boolean; onPress: () => void }) {
@@ -46,21 +46,11 @@ function SignupCta({ valid, onPress }: { valid: boolean; onPress: () => void }) 
   const wrapStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
-  const disabledStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  const enabledStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: 0.55 + progress.value * 0.45 }));
 
   return (
-    <Animated.View style={wrapStyle}>
-      <Animated.View style={disabledStyle} pointerEvents="none" accessibilityElementsHidden>
-        <PrimaryButton title="Continue" size="lg" fullWidth disabled onPress={onPress} />
-      </Animated.View>
-      <Animated.View
-        style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, enabledStyle]}
-        pointerEvents={valid ? 'auto' : 'none'}
-        accessibilityElementsHidden={!valid}
-      >
-        <PrimaryButton title="Continue" size="lg" fullWidth disabled={!valid} onPress={onPress} />
-      </Animated.View>
+    <Animated.View style={[wrapStyle, fadeStyle]}>
+      <PrimaryButton title="Continue" size="lg" fullWidth disabled={!valid} onPress={onPress} />
     </Animated.View>
   );
 }

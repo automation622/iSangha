@@ -4,7 +4,16 @@ import { PressableScale, Text } from '@isangha/ui';
 
 export function LegalFooterText() {
   const router = useRouter();
-  const linkStyle = Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : undefined;
+  // Visual text stays caption-size; the pressable box is a full 44x44
+  // touch target (hitSlop alone does not enlarge the rendered target).
+  const linkStyle = {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    paddingHorizontal: 4,
+    ...(Platform.OS === 'web' ? ({ cursor: 'pointer' } as const) : null),
+  };
 
   return (
     <View
@@ -12,7 +21,7 @@ export function LegalFooterText() {
         flexDirection: 'row',
         flexWrap: 'wrap',
         justifyContent: 'center',
-        alignItems: 'baseline',
+        alignItems: 'center',
         gap: 4,
       }}
     >
@@ -24,7 +33,7 @@ export function LegalFooterText() {
         haptic="selection"
         onPress={() => router.push('/legal/terms')}
         accessibilityRole="link"
-        hitSlop={8}
+        hitSlop={4}
         style={linkStyle}
       >
         <Text
@@ -43,7 +52,7 @@ export function LegalFooterText() {
         haptic="selection"
         onPress={() => router.push('/legal/privacy')}
         accessibilityRole="link"
-        hitSlop={8}
+        hitSlop={4}
         style={linkStyle}
       >
         <Text

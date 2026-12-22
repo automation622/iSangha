@@ -31,8 +31,8 @@ export function RoomShareEmbed({ roomId }: { roomId: string }) {
   return (
     <GlassSurface level="strong" radius="md" padding={3}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <CoverArt variant={room.coverVariant ?? cover.variant} height={48} radius={radius.md} />
-        <View style={{ flex: 1, gap: 4 }}>
+        <CoverArt variant={room.coverVariant ?? cover.variant} height={48} radius={radius.md} style={{ width: 48, flexShrink: 0 }} />
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text variant="bodyStrong">{room.title}</Text>
           <Text variant="footnote" tone="tertiary">
             {schedule} · {seatsOpen > 0 ? `${seatsOpen} seat${seatsOpen === 1 ? '' : 's'} still open` : 'this circle is full for now'}
