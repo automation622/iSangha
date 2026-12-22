@@ -12,7 +12,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GlassSurface, PressableScale, Text, haptic, type IconName } from '@isangha/ui';
+import { GlassSurface, LiquidRim, PressableScale, Text, haptic, withAlpha, type IconName } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { useApp } from '../../lib/AppContext';
 import { TAB_BAR_HEIGHT } from './layout';
@@ -208,13 +208,15 @@ export function GlassTabBar(props: BottomTabBarProps) {
                   left: 0,
                   width: tabWidth - LIQUID.tabInset * 2,
                   borderRadius: LIQUID.tabPillRadius,
-                  backgroundColor: 'rgba(201,162,39,0.16)',
+                  backgroundColor: colors.goldSoft as string,
                   borderWidth: 1,
-                  borderColor: 'rgba(242,212,146,0.45)',
+                  borderColor: withAlpha(colors.goldText as string, 0.45),
                 },
                 pillStyle,
               ]}
-            />
+            >
+              <LiquidRim radius={LIQUID.tabPillRadius} strength={0.85} />
+            </Animated.View>
           ) : null}
           {visibleRoutes.map((route) => {
             const item = TAB_ITEMS.find((t) => t.name === route.name)!;

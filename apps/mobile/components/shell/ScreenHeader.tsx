@@ -1,7 +1,7 @@
 import { Platform, View } from 'react-native';
-import Animated, { interpolate, interpolateColor, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton, Text } from '@isangha/ui';
+import { IconButton, LiquidRim, Text } from '@isangha/ui';
 import { SosButton } from '../SosButton';
 import { NAV_BAR_HEIGHT } from './layout';
 import { LIQUID } from '../../lib/liquidChrome';
@@ -51,13 +51,6 @@ export function ScreenHeader({
         transform: [{ scale: interpolate(scrollY.value, [LIQUID.shrinkStart, 120], [0.96, 1], 'clamp') }],
       }
     : { opacity: 0 });
-  const pillStyle = useAnimatedStyle(() => scrollY
-    ? {
-        backgroundColor: interpolateColor(scrollY.value, [0, 120],
-          immersive ? ['rgba(10,15,30,0.55)', 'rgba(10,15,30,0.88)'] : ['rgba(255,253,248,0.55)', 'rgba(255,253,248,0.92)']),
-        transform: [{ scale: interpolate(scrollY.value, [0, 120], [1, 0.94], 'clamp') }],
-      }
-    : {});
   return (
     <View
       testID="nav-bar"
@@ -72,7 +65,9 @@ export function ScreenHeader({
       pointerEvents="box-none"
     >
       <Animated.View style={[{ flex: 1 }, chromeStyle]}>
-        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: padTop + 2, left: padX - LIQUID.headerInset, right: padX - LIQUID.headerInset, height: NAV_BAR_HEIGHT - 4, borderRadius: LIQUID.headerOuterRadius, backgroundColor: immersive ? 'rgba(10,15,30,0.62)' : 'rgba(255,253,248,0.62)', borderWidth: 0.5, borderColor: immersive ? 'rgba(242,212,146,0.35)' : 'rgba(48,93,199,0.12)', shadowColor: '#0F1E4B', shadowOpacity: 0.10, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }, capsuleStyle]} />
+        <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: padTop + 2, left: padX - LIQUID.headerInset, right: padX - LIQUID.headerInset, height: NAV_BAR_HEIGHT - 4, borderRadius: LIQUID.headerOuterRadius, backgroundColor: immersive ? 'rgba(10,15,30,0.62)' : 'rgba(255,253,248,0.62)', borderWidth: 0.5, borderColor: immersive ? 'rgba(242,212,146,0.35)' : 'rgba(48,93,199,0.12)', shadowColor: '#0F1E4B', shadowOpacity: 0.10, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } }, capsuleStyle]}>
+          <LiquidRim radius={LIQUID.headerOuterRadius} strength={0.5} />
+        </Animated.View>
         <View
           style={{
             flex: 1,
@@ -90,12 +85,13 @@ export function ScreenHeader({
             headerLeft
           )}
           <Animated.View style={[{ flex: 1, alignItems: 'center' }, titleStyle]}>
+            {/* Plain title type: the scroll capsule behind the row is the
+                material; a pill + border + shadow inside it was three
+                more layers doing the same job. */}
             {title ? (
-              <Animated.View style={[{ paddingHorizontal: 12, paddingVertical: 5, borderRadius: LIQUID.headerPillRadius, borderWidth: 0.5, borderColor: immersive ? 'rgba(242,212,146,0.40)' : 'rgba(48,93,199,0.10)', shadowColor: '#0F1E4B', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } }, pillStyle]}>
-                <Text variant="headline" tone={immersive ? 'immersive' : 'primary'} numberOfLines={1} style={{ fontSize: 15, lineHeight: 19 }}>
-                  {title}
-                </Text>
-              </Animated.View>
+              <Text variant="headline" tone={immersive ? 'immersive' : 'primary'} numberOfLines={1} style={{ fontSize: 15, lineHeight: 19 }}>
+                {title}
+              </Text>
             ) : null}
           </Animated.View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>

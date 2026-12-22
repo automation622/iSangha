@@ -128,11 +128,6 @@ export function OnboardingLayout({
                 locations={[0, 0.55, 1]}
                 style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
               />
-              <LinearGradient
-                colors={['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)']}
-                style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 72 }}
-                pointerEvents="none"
-              />
               <View style={{ flex: 1, paddingHorizontal: gutter, paddingTop: insets.top + 4, paddingBottom: 44 }}>
                 {topBar}
                 <View style={{ flex: 1 }} />
@@ -156,7 +151,6 @@ export function OnboardingLayout({
                     </Text>
                   </StaggeredFadeIn>
                 ) : null}
-                <View style={{ width: 40, height: 3, borderRadius: 2, backgroundColor: hero.eyebrow, marginTop: 14 }} />
                 {heroChips?.length ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                     {heroChips.map((chip) => (
@@ -177,13 +171,7 @@ export function OnboardingLayout({
             </GlassCard>
           </View>
 
-          {footer ? (
-            <View style={{ marginTop: 16, ...PIXEL.navyShadowSoft }}>
-              <GlassCard level="strong" radius={24} padding={16} highlight>
-                {footer}
-              </GlassCard>
-            </View>
-          ) : null}
+          {footer ? <View style={{ marginTop: 20, paddingHorizontal: 8 }}>{footer}</View> : null}
         </OnboardingScreenInset>
       </Screen>
     );

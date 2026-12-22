@@ -11,6 +11,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import { springSoft } from '../../lib/motion';
 
 export interface SkiaCoachOrbProps {
@@ -24,12 +25,13 @@ const BARS = 9;
  *  and tempo; phase runs on UI thread. Reduce Motion: static rings. */
 export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
   const { reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const phase = useSharedValue(0);
   const amplitudeValue = useSharedValue(5);
   const groupOpacity = useSharedValue(0.95);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !animActive) { cancelAnimation(phase); return; }
     phase.value = 0;
     phase.value = withRepeat(
       withTiming(Math.PI * 2, {
@@ -40,7 +42,7 @@ export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
       false,
     );
     return () => cancelAnimation(phase);
-  }, [phase, reduceMotion, state]);
+  }, [animActive, phase, reduceMotion, state]);
 
   useEffect(() => {
     const target = state === 'speaking' ? 16 : state === 'listening' ? 8 : state === 'thinking' ? 3 : 5;

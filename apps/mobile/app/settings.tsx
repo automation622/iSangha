@@ -256,7 +256,7 @@ export default function Settings() {
           <IconButton icon="chevron-back" accessibilityLabel="Back" onPress={() => router.back()} size={40} variant="glass" />
         }
       >
-          <CinematicHero image={cinematic.community} eyebrow="Free forever · not-for-profit" title="Make it yours" subtitle="Appearance, language, safety and support — calm controls, in your hands" height={224} />
+          <CinematicHero image={cinematic.community} title="Make it yours" subtitle="Appearance, language, safety and support — calm controls, in your hands" height={224} />
           {activeWarning ? <WarningCard variant="banner" /> : null}
           <SharedAxisEntrance index={0}>
           <ListGroup title="Appearance">

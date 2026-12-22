@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { useTheme } from '../theme';
+import { useAppActive } from './useAppActive';
 
 const CORE_CENTER_LIGHT = '#FFFFFF';
 const CORE_EDGE_LIGHT = '#BFD0FF';
@@ -26,13 +27,15 @@ export interface GlowOrbProps {
 
 export function GlowOrb({ size = 160, mode = 'static', progress, tone = 'accent', children }: GlowOrbProps) {
   const { colors, reduceMotion } = useTheme();
+  const appActive = useAppActive();
   const accent = tone === 'immersive' ? (colors.accent as string) : (colors.accent as string);
   const edge = tone === 'immersive' ? CORE_EDGE_IMMERSIVE : CORE_EDGE_LIGHT;
 
   const idleScale = useSharedValue(1);
 
   useEffect(() => {
-    if (mode !== 'idle' || reduceMotion) {
+    if (mode !== 'idle' || reduceMotion || !appActive) {
+      cancelAnimation(idleScale);
       idleScale.value = 1;
       return;
     }
@@ -42,7 +45,7 @@ export function GlowOrb({ size = 160, mode = 'static', progress, tone = 'accent'
       true,
     );
     return () => cancelAnimation(idleScale);
-  }, [idleScale, mode, reduceMotion]);
+  }, [appActive, idleScale, mode, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => {
     if (mode !== 'breathe' || !progress) {

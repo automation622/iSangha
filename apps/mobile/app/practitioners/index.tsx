@@ -32,7 +32,6 @@ export default function PractitionersList() {
     <Screen entrance refreshable title="Practitioners" subtitle="Community care, donation-based" header="large" back>
       <CinematicHero
         image={cinematic.ayurveda}
-        eyebrow="A not-for-profit sangha"
         title="Care without a price tag"
         subtitle={DONATION_PRINCIPLE}
         height={288}

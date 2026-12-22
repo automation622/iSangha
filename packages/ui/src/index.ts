@@ -45,6 +45,7 @@ export {
   type GlassCardProps,
 } from './components/Glass';
 export { PressableScale, type PressableScaleProps } from './components/PressableScale';
+export { LiquidRim, withAlpha, type LiquidRimProps } from './components/LiquidGlass';
 export { PrimaryButton } from './components/PrimaryButton';
 export { SecondaryButton } from './components/SecondaryButton';
 export { GhostButton } from './components/GhostButton';

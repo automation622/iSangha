@@ -9,7 +9,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { Text, TextField } from '@isangha/ui';
+import { LiquidRim, Text, TextField } from '@isangha/ui';
 import { PIXEL } from '../../lib/cinematic';
 import { chromeScrollY, LIQUID } from '../../lib/liquidChrome';
 import { useTheme } from '../../lib/theme';
@@ -107,8 +107,9 @@ export function AnimatedChatComposer({
       }, shellStyle]}
     >
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: LIQUID.composerOuterRadius, backgroundColor: colors.navy as string }, dimStyle]} />
+      <LiquidRim radius={LIQUID.composerOuterRadius} strength={focused ? 0.8 : 0.5} pressed={focused} />
       <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input — preview, not available yet'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
-        <Ionicons name="mic-outline" size={20} color="#C9A227" />
+        <Ionicons name="mic-outline" size={20} color={colors.goldText as string} />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>
         <TextField
@@ -143,10 +144,11 @@ export function AnimatedChatComposer({
               justifyContent: 'center',
               ...PIXEL.navyShadowSoft,
               backgroundColor: enabled
-                ? '#C9A227'
+                ? (colors.donationSolid as string)
                 : (colors.accentDisabled as string) ?? (colors.separator as string),
             }}
           >
+            {enabled ? <LiquidRim radius={LIQUID.composerButtonRadius} strength={0.8} /> : null}
             <Animated.View style={[{ position: 'absolute' }, disabledIconStyle]}>
               <Ionicons name="paper-plane-outline" size={20} color={colors.textSecondary as string} />
             </Animated.View>

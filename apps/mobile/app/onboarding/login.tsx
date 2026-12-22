@@ -70,7 +70,6 @@ export default function LoginScreen() {
       heroImage={cinematic.heroDawn}
       heroHeight={300}
       heroChips={['Small, kind rooms', 'Come as you are']}
-      eyebrow="iSangha · Together in Wisdom"
       title="Welcome back"
       subtitle="We're glad you're back. Sign in when you're ready."
       art={

@@ -13,6 +13,8 @@ export interface PressableScaleProps extends Omit<PressableProps, 'style'> {
   focusRadius?: number;
   /** Ignore repeat presses for this many ms (async submit guard). 0 = off. */
   pressGuardMs?: number;
+  /** Liquid-glass release: elastic overshoot settle instead of press spring. */
+  elastic?: boolean;
 }
 
 export function PressableScale({
@@ -21,6 +23,7 @@ export function PressableScale({
   style,
   focusRadius = 12,
   pressGuardMs = 0,
+  elastic = false,
   disabled,
   onPressIn,
   onPressOut,
@@ -55,7 +58,7 @@ export function PressableScale({
       }}
       onPressOut={(e) => {
         setPressed(false);
-        if (!reduceMotion) scale.value = withSpring(1, spring);
+        if (!reduceMotion) scale.value = withSpring(1, elastic ? motion.spring.bouncy : spring);
         onPressOut?.(e);
       }}
       onPress={(e) => {

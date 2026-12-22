@@ -92,9 +92,6 @@ export default function DonateScreen() {
       <FreeForeverCard index={0} />
       <GlassCard>
         <View style={{ gap: 12 }}>
-          <Text variant="overline" tone="tertiary">
-            Gratitude, never a gate
-          </Text>
           <Text variant="headline">Give only if it feels right</Text>
           <Text variant="body" tone="secondary">
             We're glad you're here, and free is complete — with equal dignity, always. If iSangha

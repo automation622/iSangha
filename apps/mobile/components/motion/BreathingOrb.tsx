@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GlowOrb, Text, useBreathCycle, type BreathPattern } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import { springFloat, springSoft } from '../../lib/motion';
 import { LogoMark } from '../brand/LogoMark';
 import { SkiaCoachOrb } from './SkiaCoachOrb';
@@ -202,7 +203,8 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
   const ring2Opacity = useSharedValue(0.3);
 
   const lowEnd = isLowEndAndroid();
-  const calm = reduceMotion || lowEnd;
+  const animActive = useAnimationActive();
+  const calm = reduceMotion || lowEnd || !animActive;
 
   useEffect(() => {
     scale.value = withSpring(
@@ -238,8 +240,11 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
       );
       pulseOpacity.value = 0.5;
       return () => {
+        cancelAnimation(ringScale);
+        cancelAnimation(ringOpacity);
         cancelAnimation(ring2Scale);
         cancelAnimation(ring2Opacity);
+        cancelAnimation(pulseOpacity);
       };
     }
     ringScale.value = withSpring(state === 'speaking' ? 1.08 : 1.02, motion.spring.gentle);

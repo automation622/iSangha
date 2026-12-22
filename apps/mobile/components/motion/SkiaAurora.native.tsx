@@ -20,6 +20,7 @@ import {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
 export type AuroraVariant = 'splash' | 'coach' | 'home';
 
@@ -133,12 +134,13 @@ function Ribbon({
  */
 export function SkiaAurora({ variant = 'home', intensity = 1, style }: SkiaAuroraProps) {
   const { reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const recipe = RECIPES[variant];
   const [size, setSize] = useState({ w: 390, h: 256 });
   const phase = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !animActive) { cancelAnimation(phase); return; }
     phase.value = 0;
     phase.value = withRepeat(
       withTiming(1, { duration: recipe.periodMs, easing: Easing.linear }),
@@ -146,7 +148,7 @@ export function SkiaAurora({ variant = 'home', intensity = 1, style }: SkiaAuror
       false,
     );
     return () => cancelAnimation(phase);
-  }, [phase, recipe.periodMs, reduceMotion]);
+  }, [animActive, phase, recipe.periodMs, reduceMotion]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;

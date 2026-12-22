@@ -88,7 +88,6 @@ export default function SignupScreen() {
       heroImage={cinematic.community}
       heroHeight={272}
       heroChips={['Free to join', 'Not-for-profit', 'Many languages']}
-      eyebrow="iSangha · Together in Wisdom"
       title="Create your free account"
       subtitle="Take your time — a name and a way to reach you is all we need. It's free."
       art={<LogoMark variant="onDark" size={48} />}

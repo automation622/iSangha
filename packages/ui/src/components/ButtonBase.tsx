@@ -21,6 +21,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
+import { LiquidRim } from './LiquidGlass';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 import { bezierEasing } from '../theme/tokens';
@@ -142,6 +143,7 @@ export function ButtonBase({
   const colors = theme.colors;
   const { motion, reduceMotion } = theme;
   const [busy, setBusy] = React.useState(false);
+  const [pressed, setPressed] = React.useState(false);
   const effectiveLoading = !!loading || busy;
   const labelOpacity = useSharedValue(loading || success ? 0 : 1);
   const spinnerOpacity = useSharedValue(loading ? 1 : 0);
@@ -243,6 +245,11 @@ export function ButtonBase({
           style={[StyleSheet.absoluteFill, { borderRadius: theme.radius.pill }]}
         />
       ) : null}
+      {variant === 'primary' && (!disabled || success) ? (
+        <LiquidRim radius={theme.radius.pill} strength={0.75} pressed={pressed} />
+      ) : variant === 'secondary' && !disabled ? (
+        <LiquidRim radius={theme.radius.pill} strength={0.35} pressed={pressed} />
+      ) : null}
       <Animated.View style={spinnerStyle} pointerEvents="none">
         <ActivityIndicator color={labelColor} />
       </Animated.View>
@@ -261,6 +268,10 @@ export function ButtonBase({
 
   return (
     <PressableScale
+      elastic={variant === 'primary'}
+      scaleTo={variant === 'primary' ? 0.965 : 0.97}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={disabled || effectiveLoading || success}
       pressGuardMs={600}
       onPress={() => {

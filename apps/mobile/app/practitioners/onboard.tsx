@@ -54,7 +54,6 @@ export default function PractitionerOnboard() {
     <Screen entrance title="Join as practitioner" subtitle="Share care, not clout" header="large" back keyboardAware>
       <CinematicHero
         image={cinematic.ayurveda}
-        eyebrow="Practitioner onboarding"
         title="Teach, host, guide — freely"
         subtitle="Share teachings, host donation-based circles, and receive a member's summary only when they choose to share it."
         height={288}

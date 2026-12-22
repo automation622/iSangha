@@ -29,6 +29,7 @@ import {
   type LiveRoomSession,
 } from '../../lib/liveRoom';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import Animated from 'react-native-reanimated';
 import { layoutTransition } from '../../lib/motion';
 
@@ -95,13 +96,17 @@ export default function LiveCallScreen() {
   const baseSeconds = (room?.startedMinutesAgo ?? 0) * 60;
   const tileCap = room ? Math.min(MAX_ROOM_CAP, clampRoomCapacity(room.capacity)) : MAX_ROOM_CAP;
 
+  const animActive = useAnimationActive();
+  const callStartRef = useRef<number | null>(null);
   useEffect(() => {
-    const t0 = Date.now();
+    if (!animActive) return undefined;
+    if (callStartRef.current == null) callStartRef.current = Date.now();
+    const t0 = callStartRef.current;
     const tick = () => setElapsed(baseSeconds + Math.floor((Date.now() - t0) / 1000));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [baseSeconds]);
+  }, [animActive, baseSeconds]);
 
   useEffect(() => {
     if (muteForced) setMicOn(false);
@@ -195,12 +200,12 @@ export default function LiveCallScreen() {
   }, [room, liveCallParticipantIds, getUser, displayName, tileCap]);
 
   useEffect(() => {
-    if (reduceMotion || tiles.length < 2) return undefined;
+    if (reduceMotion || !animActive || tiles.length < 2) return undefined;
     const others = tiles.filter((t) => !t.isYou && !t.isHost);
     if (others.length === 0) return undefined;
     const id = setInterval(() => setSpeakerIx((i) => (i + 1) % others.length), 4000);
     return () => clearInterval(id);
-  }, [reduceMotion, tiles]);
+  }, [animActive, reduceMotion, tiles]);
 
   const speakingId = useMemo(() => {
     const others = tiles.filter((t) => !t.isYou);

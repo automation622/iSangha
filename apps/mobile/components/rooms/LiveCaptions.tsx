@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { entrance, exit, layoutTransition, popEntrance } from '../../lib/motion';
 import { PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import { CAPTION_LANGUAGES, DEMO_CAPTIONS } from '../../lib/wow';
 
 /**
@@ -13,14 +14,15 @@ import { CAPTION_LANGUAGES, DEMO_CAPTIONS } from '../../lib/wow';
  */
 export function LiveCaptions({ visible }: { visible: boolean }) {
   const { reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const [lang, setLang] = useState<string>('en');
   const [ix, setIx] = useState(0);
 
   useEffect(() => {
-    if (!visible || reduceMotion) return undefined;
+    if (!visible || reduceMotion || !animActive) return undefined;
     const id = setInterval(() => setIx((i) => (i + 1) % DEMO_CAPTIONS.length), 4200);
     return () => clearInterval(id);
-  }, [visible, reduceMotion]);
+  }, [animActive, visible, reduceMotion]);
 
   if (!visible) return null;
   const line = DEMO_CAPTIONS[ix]!;

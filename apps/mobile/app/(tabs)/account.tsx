@@ -72,7 +72,6 @@ export default function AccountTab() {
         hero={
           <CinematicHero
             image={cinematic.journalTea}
-            eyebrow="Your space"
             title="Practice, held gently"
             subtitle="Your practice, your people, and the quiet record of showing up"
             height={TAB_HERO_HEIGHT}

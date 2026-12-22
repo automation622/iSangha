@@ -20,6 +20,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
 export interface SkiaLotusBloomProps {
   size?: number;
@@ -49,11 +50,13 @@ function petalPath(cx: number, cy: number, length: number, width: number, angleD
  *  Bloom on canonical gentle spring; idle drift on UI thread. */
 export function SkiaLotusBloom({ size = 280 }: SkiaLotusBloomProps) {
   const { motion, reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const bloom = useSharedValue(reduceMotion ? 1 : 0);
   const drift = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animActive) {
+      cancelAnimation(drift);
       bloom.value = 1;
       return;
     }
@@ -63,7 +66,7 @@ export function SkiaLotusBloom({ size = 280 }: SkiaLotusBloomProps) {
       cancelAnimation(bloom);
       cancelAnimation(drift);
     };
-  }, [bloom, drift, motion.spring.gentle, reduceMotion]);
+  }, [animActive, bloom, drift, motion.spring.gentle, reduceMotion]);
 
   const c = size / 2;
   const petals = useMemo(

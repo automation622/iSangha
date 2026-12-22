@@ -31,7 +31,6 @@ export default function PractitionerWatch() {
     <Screen entrance title="Teachings" subtitle="Free videos from practitioners" header="large" back>
       <CinematicHero
         image={cinematic.ayurveda}
-        eyebrow="Education, open to everyone"
         title="Learn from the community"
         subtitle="Practitioners share their teachings freely. No paywall, no clout — just care, offered."
         height={224}

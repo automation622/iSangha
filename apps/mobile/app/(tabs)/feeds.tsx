@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -106,7 +106,6 @@ export default function FeedsTab() {
   const hero = (
     <CinematicHero
       image={cinematic.community}
-      eyebrow="Topic conversations"
       title="Share what is true, kindly"
       subtitle="A quiet corner to share, listen, and be heard — free for everyone"
       height={TAB_HERO_HEIGHT}
@@ -144,12 +143,14 @@ export default function FeedsTab() {
           onChange={setFilter}
           accessibilityLabel="Feed filter"
         />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {/* One scrolling row: nine wrapping chips pushed the first
+            reflection below the fold; filters serve content, not vice versa. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 8 }}>
           <Chip label="All topics" variant="choice" selected={!topic} onPress={() => setTopic(undefined)} />
           {REFLECTION_TOPICS.map((t) => (
             <Chip key={t} label={t} variant="choice" selected={topic === t} onPress={() => setTopic(topic === t ? undefined : t)} />
           ))}
-        </View>
+        </ScrollView>
         {filter === 'for_you' && !showLoading ? <ComposerPrompt /> : null}
       </View>
     </ScreenScrollProvider>

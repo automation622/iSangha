@@ -18,6 +18,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
 import { useTheme } from '../theme';
+import { useAppActive } from './useAppActive';
 
 const CHECK_LENGTH = 22;
 /** Cinematic gold token (design-tokens cinematic.gold) — OTP focus ring. */
@@ -62,6 +63,7 @@ function OtpCell({
   cascade: boolean;
 }) {
   const { colors, radius, motion, reduceMotion } = useTheme();
+  const appActive = useAppActive();
   const digitScale = useSharedValue(1);
   const digitY = useSharedValue(0);
   const digitOpacity = useSharedValue(1);
@@ -137,9 +139,9 @@ function OtpCell({
   useEffect(() => {
     cancelAnimation(caretOpacity);
     if (!showCaret) { caretOpacity.value = 0; return; }
-    caretOpacity.value = reduceMotion ? 1 : withRepeat(withTiming(0.15, { duration: 520 }), -1, true);
+    caretOpacity.value = reduceMotion || !appActive ? 1 : withRepeat(withTiming(0.15, { duration: 520 }), -1, true);
     return () => cancelAnimation(caretOpacity);
-  }, [caretOpacity, reduceMotion, showCaret]);
+  }, [appActive, caretOpacity, reduceMotion, showCaret]);
 
   const digitStyle = useAnimatedStyle(() => ({
     opacity: digitOpacity.value,
@@ -228,6 +230,7 @@ export function OTPInput({
   testID,
 }: OTPInputProps) {
   const { colors, layout, motion, radius, reduceMotion } = useTheme();
+  const appActive = useAppActive();
   const { width: frameWidth } = useFrame();
   const inputRef = useRef<TextInput | null>(null);
   const [focused, setFocused] = useState(autoFocus);
@@ -294,10 +297,10 @@ export function OTPInput({
 
   useEffect(() => {
     cancelAnimation(breathe);
-    if (!verifying || reduceMotion) { breathe.value = withTiming(1, { duration: 160 }); return; }
+    if (!verifying || reduceMotion || !appActive) { breathe.value = withTiming(1, { duration: 160 }); return; }
     breathe.value = withRepeat(withSpring(1.018, motion.spring.float), -1, true);
     return () => cancelAnimation(breathe);
-  }, [breathe, motion.spring.float, reduceMotion, verifying]);
+  }, [appActive, breathe, motion.spring.float, reduceMotion, verifying]);
 
   useEffect(() => {
     if (value.length === length) onComplete?.(value);

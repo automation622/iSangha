@@ -22,6 +22,7 @@ import {
 import { useToast } from './shell/Toast';
 import { entrance, exit, layoutTransition, springFloat, springSnappy, } from '../lib/motion';
 import { useTheme } from '../lib/theme';
+import { useAnimationActive } from '../lib/useAnimationActive';
 
 const NEEDS: { id: SosNeed; label: string }[] = [
   { id: 'talk_now', label: 'Talk now' },
@@ -72,9 +73,10 @@ function SosRing({
  */
 function SosWaveRings({ wave, active }: { wave: SosWave; active: boolean }) {
   const { colors, reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const pulse = useSharedValue(1);
   useEffect(() => {
-    if (!active || reduceMotion) {
+    if (!active || reduceMotion || !animActive) {
       cancelAnimation(pulse);
       pulse.value = withSpring(1, springSnappy);
       return;
@@ -88,7 +90,7 @@ function SosWaveRings({ wave, active }: { wave: SosWave; active: boolean }) {
       true,
     );
     return () => cancelAnimation(pulse);
-  }, [active, pulse, reduceMotion]);
+  }, [active, animActive, pulse, reduceMotion]);
   const heartStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
   return (
     <View

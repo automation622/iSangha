@@ -14,18 +14,23 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
 const STAGGER_MS = 120;
 const WAVE_MS = 420;
 
 function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boolean }) {
   const { colors } = useTheme();
+  const animActive = useAnimationActive();
   const o = useSharedValue(reduceMotion ? 1 : 0.35);
   const y = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animActive) {
+      cancelAnimation(o);
+      cancelAnimation(y);
       o.value = 1;
+      y.value = 0;
       return;
     }
     o.value = withDelay(
@@ -54,7 +59,7 @@ function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boole
       cancelAnimation(o);
       cancelAnimation(y);
     };
-  }, [index, o, reduceMotion, y]);
+  }, [animActive, index, o, reduceMotion, y]);
 
   const style = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ translateY: y.value }] }));
 

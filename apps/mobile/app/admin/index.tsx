@@ -8,7 +8,7 @@ export default function AdminHome() {
   const router = useRouter();
   return (
     <Screen entrance title="Admin" back>
-      <CinematicHero image={cinematic.community} eyebrow="Safety first · zero bullying" title="Community admin" subtitle="Moderation, practitioner review and SOS oversight" height={224} />
+      <CinematicHero image={cinematic.community} title="Community admin" subtitle="Moderation, practitioner review and SOS oversight" height={224} />
       <ListGroup title="Queues">
         <ListRow title="Moderation queue" subtitle="Reports, warnings and removals" leading="shield-outline" badge={3} onPress={() => router.push('/admin/moderation')} />
         <ListRow title="Practitioner approvals" subtitle="Review applications before listing" leading="flower-outline" badge={2} onPress={() => router.push('/admin/practitioners')} />

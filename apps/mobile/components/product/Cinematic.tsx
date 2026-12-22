@@ -43,7 +43,7 @@ export function CinematicHero({
   children,
 }: {
   image: ImageSourcePropType;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   height?: number;
@@ -86,12 +86,6 @@ export function CinematicHero({
             locations={[0, 0.55, 1]}
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
-          {/* Glass sheen along the top edge. */}
-          <LinearGradient
-            colors={[hero.light ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0)']}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 56 }}
-            pointerEvents="none"
-          />
           <View
             style={{
               flex: 1,
@@ -101,18 +95,22 @@ export function CinematicHero({
               gap: 6,
             }}
           >
-            {/* Eyebrow on its own glass pill: small gold type over a pale
-                photo was low-contrast in Dawn Glass even with the scrim. */}
-            <View style={{ alignSelf: centered ? 'center' : 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder }}>
-              <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: hero.eyebrow }}>
-                {eyebrow}
-              </Text>
-            </View>
-            <Text variant="title1" align={centered ? 'center' : 'left'} style={{ color: hero.text, textShadowColor: hero.light ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.60)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } }}>
+            {/* Eyebrow is plain type; the pill container only earns its
+                place in light identities, where small gold type over a
+                pale photo needs the chip for contrast. In dark themes the
+                scrim already does that job. */}
+            {eyebrow ? (
+              <View style={hero.light ? { alignSelf: centered ? 'center' : 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: hero.chipBg, borderWidth: 1, borderColor: hero.chipBorder } : undefined}>
+                <Text variant="overline" align={centered ? 'center' : 'left'} style={{ color: hero.eyebrow }}>
+                  {eyebrow}
+                </Text>
+              </View>
+            ) : null}
+            <Text variant="title1" align={centered ? 'center' : 'left'} style={{ color: hero.text, ...(hero.light ? { textShadowColor: 'rgba(255,255,255,0.65)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } } : null) }}>
               {title}
             </Text>
             {subtitle ? (
-              <Text variant="callout" align={centered ? 'center' : 'left'} style={{ color: hero.textSecondary, textShadowColor: hero.light ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.55)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } }}>
+              <Text variant="callout" align={centered ? 'center' : 'left'} style={{ color: hero.textSecondary, ...(hero.light ? { textShadowColor: 'rgba(255,255,255,0.6)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } } : null) }}>
                 {subtitle}
               </Text>
             ) : null}
@@ -156,7 +154,6 @@ export function CinematicRow({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>
             <View style={{ width: PIXEL.rowThumb, height: PIXEL.rowThumb, borderRadius: radius.md, overflow: 'hidden', backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border }}>
               <BlurUpImage source={image} recyclingKey={`row:${title}`} containerStyle={{ width: '100%', height: '100%' }} />
-              <LinearGradient colors={['transparent', hero.scrimSoft[1]]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Text variant="headline" numberOfLines={1}>{title}</Text>

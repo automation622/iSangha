@@ -16,6 +16,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from '@isangha/ui';
 import { easeStandard } from '../../lib/motion';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import type { IconName } from '@isangha/ui';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -61,12 +62,14 @@ function AnimatedCheckmark({ color, play }: { color: string; play: boolean }) {
 
 function ActivePulse({ color }: { color: string }) {
   const { reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(0.45);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animActive) {
       cancelAnimation(scale);
+      cancelAnimation(opacity);
       scale.value = 1;
       opacity.value = 0.35;
       return;
@@ -81,7 +84,11 @@ function ActivePulse({ color }: { color: string }) {
       -1,
       false,
     );
-  }, [opacity, reduceMotion, scale]);
+    return () => {
+      cancelAnimation(scale);
+      cancelAnimation(opacity);
+    };
+  }, [animActive, opacity, reduceMotion, scale]);
 
   const haloStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],

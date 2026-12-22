@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Ellipse } from 'react-native-svg';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
 /**
  * Lotus pull-to-refresh: petals bloom live with pull distance (UI-thread
@@ -29,6 +30,7 @@ export function LotusRefreshIndicator({
   scrollY?: SharedValue<number>;
 }) {
   const { motion, reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const bloom = useSharedValue(0);
   const fallback = useSharedValue(pullDistance);
   useEffect(() => { fallback.value = pullDistance; }, [fallback, pullDistance]);
@@ -38,7 +40,7 @@ export function LotusRefreshIndicator({
   }, [scrollY]);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !animActive) {
       cancelAnimation(bloom);
       bloom.value = refreshing ? 1 : 0;
       return;
@@ -50,7 +52,7 @@ export function LotusRefreshIndicator({
       bloom.value = withSpring(0, motion.spring.gentle);
     }
     return () => cancelAnimation(bloom);
-  }, [refreshing, reduceMotion, motion, bloom]);
+  }, [animActive, refreshing, reduceMotion, motion, bloom]);
 
   const style = useAnimatedStyle(() => {
     const v = refreshing || reduceMotion ? bloom.value : pull.value;

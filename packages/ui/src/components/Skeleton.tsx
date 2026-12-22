@@ -3,6 +3,7 @@ import { type DimensionValue, View, type ViewProps } from 'react-native';
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../theme';
+import { useAppActive } from './useAppActive';
 import type { RadiusToken, TypeVariant } from '../theme/types';
 
 export interface SkeletonProps {
@@ -28,25 +29,27 @@ const AnimatedView = Animated.createAnimatedComponent(View);
 
 export function Skeleton({ width = '100%', height = 16, radius = 'sm', style }: SkeletonProps) {
   const { colors, radius: r, reduceMotion } = useTheme();
+  const appActive = useAppActive();
   const o = useSharedValue(0.55);
   useEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !appActive) {
+      cancelAnimation(o);
       o.value = 0.7;
       return;
     }
     o.value = withRepeat(withTiming(1, { duration: 1200, easing: Easing.inOut(Easing.ease) }), -1, true);
     return () => cancelAnimation(o);
-  }, [reduceMotion, o]);
+  }, [appActive, reduceMotion, o]);
   const anim = useAnimatedStyle(() => ({ opacity: o.value }));
   const sweep = useSharedValue(0);
   useEffect(() => {
-    if (reduceMotion) { sweep.value = 0; return; }
+    if (reduceMotion || !appActive) { cancelAnimation(sweep); sweep.value = 0; return; }
     sweep.value = withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.ease) }), -1, false);
     return () => cancelAnimation(sweep);
-  }, [reduceMotion, sweep]);
+  }, [appActive, reduceMotion, sweep]);
   const sweepStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: interpolate(sweep.value, [0, 1], [-160, 320]) }],
-    opacity: reduceMotion ? 0 : 0.55,
+    opacity: reduceMotion || !appActive ? 0 : 0.55,
   }));
   const br = typeof radius === 'number' ? radius : r[radius];
   return (

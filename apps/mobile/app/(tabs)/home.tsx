@@ -28,7 +28,6 @@ import { CinematicHero, TAB_HERO_HEIGHT } from '../../components/product/Cinemat
 import { personalArtwork, useDayPhase } from '../../lib/dayPhase';
 import { MoodGarden } from '../../components/wow/MoodGarden';
 import { SharedElementSource } from '../../components/motion/SharedElement';
-import { TiltCard } from '../../components/motion/TiltCard';
 import { cinematicForId } from '../../lib/cinematic';
 export default function HomeTab() {
   const router = useRouter();
@@ -104,17 +103,15 @@ export default function HomeTab() {
 
       <SectionHeader title="Sit with people" actionLabel="All rooms" onAction={() => router.push('/(tabs)/rooms')} />
       <Animated.View entering={entering(1)}>
-        <TiltCard>
         <PressableScale onPress={() => router.push('/soul-sync')} scaleTo={0.985} haptic="light" accessibilityRole="button" accessibilityLabel="Soul Sync — circles that may fit you">
           <CinematicHero
             image={cinematic.roomCircle}
             eyebrow="Soul Sync · small circles"
             title="People who may understand your journey"
             subtitle="No followers and nothing to perform. A 1-on-1 chat opens only after a room, and only if you both choose it."
-            height={224}
+            height={184}
           />
         </PressableScale>
-        </TiltCard>
       </Animated.View>
 
       <TodayHero

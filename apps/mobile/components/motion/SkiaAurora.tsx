@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 
 export type AuroraVariant = 'splash' | 'coach' | 'home';
 
@@ -55,11 +56,12 @@ const RIBBONS: { colors: [string, string, string]; top: string; height: string; 
  */
 export function SkiaAurora({ variant = 'home', intensity = 1, style }: SkiaAuroraProps) {
   const { reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const recipe = RECIPES[variant];
   const phase = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !animActive) { cancelAnimation(phase); return; }
     phase.value = 0;
     phase.value = withRepeat(
       withTiming(1, { duration: recipe.periodMs, easing: Easing.linear }),
@@ -67,7 +69,7 @@ export function SkiaAurora({ variant = 'home', intensity = 1, style }: SkiaAuror
       false,
     );
     return () => cancelAnimation(phase);
-  }, [phase, recipe.periodMs, reduceMotion]);
+  }, [animActive, phase, recipe.periodMs, reduceMotion]);
 
   return (
     <View

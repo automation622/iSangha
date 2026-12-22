@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View, type ViewProps, type StyleProp, type ViewSt
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableScale } from './PressableScale';
+import { LiquidRim } from './LiquidGlass';
 import { useTheme } from '../theme';
 import type { ElevationLevel, RadiusToken, SpaceToken, Tone, CoverVariant } from '../theme/types';
 import { toneColors } from '../theme/tone';
@@ -129,6 +130,9 @@ export function GlassSurface({
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={StyleSheet.absoluteFill} pointerEvents="none"
           />
+        ) : null}
+        {level === 'chrome' || level === 'sheet' ? (
+          <LiquidRim radius={borderRadius} strength={level === 'chrome' ? 0.55 : 0.4} />
         ) : null}
         {tint !== 'none' ? (
           <LinearGradient

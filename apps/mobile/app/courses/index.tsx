@@ -33,7 +33,7 @@ export default function CoursesList() {
 
   return (
     <Screen entrance title="Courses" subtitle="Short lessons for steadier days" header="large">
-      <CinematicHero image={cinematic.heroDawn} eyebrow="Learn" title="Wisdom, in small lessons" subtitle="Three minutes at a time, free with your sangha" height={224} />
+      <CinematicHero image={cinematic.heroDawn} title="Wisdom, in small lessons" subtitle="Three minutes at a time, free with your sangha" height={224} />
       {loading ? (
         <>
           <SkeletonCard />

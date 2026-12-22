@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Avatar, Badge, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import { entrance, exit, layoutTransition, springFloat, springSnappy, staggerDelay } from '../../lib/motion';
 
 type Props = {
@@ -37,9 +38,10 @@ type Props = {
 };
 
 function SpeakingBar({ index, active, reduceMotion }: { index: number; active: boolean; reduceMotion: boolean }) {
+  const animActive = useAnimationActive();
   const scaleY = useSharedValue(1);
   useEffect(() => {
-    if (!active || reduceMotion) {
+    if (!active || reduceMotion || !animActive) {
       cancelAnimation(scaleY);
       scaleY.value = withSpring(1, springSnappy);
       return;
@@ -56,7 +58,7 @@ function SpeakingBar({ index, active, reduceMotion }: { index: number; active: b
       ),
     );
     return () => cancelAnimation(scaleY);
-  }, [active, index, reduceMotion, scaleY]);
+  }, [active, animActive, index, reduceMotion, scaleY]);
   const style = useAnimatedStyle(() => ({ transform: [{ scaleY: scaleY.value }] }));
   return (
     <Animated.View
@@ -72,20 +74,21 @@ export function ParticipantTile({
   showHostMenu, onPress, onLongPress, onMenuPress,
 }: Props) {
   const { immersive, radius, reduceMotion } = useTheme();
+  const animActive = useAnimationActive();
   const label = isYou ? 'You' : name;
   const a11y = `${name}${isHost ? ', host' : ''}${isYou ? ', you' : ''}${speaking ? ', speaking' : ''}${muted ? ', muted' : ''}${pinned ? ', pinned' : ''}. Tap to ${pinned ? 'unpin' : 'pin'}.`;
 
   // Speaking ring pulse (static ring under Reduce Motion).
   const pulse = useSharedValue(0);
   useEffect(() => {
-    if (speaking && !reduceMotion) {
+    if (speaking && !reduceMotion && animActive) {
       pulse.value = withRepeat(withSpring(1, springFloat), -1, true);
     } else {
       cancelAnimation(pulse);
       pulse.value = withSpring(speaking ? 0.6 : 0, springSnappy);
     }
     return () => cancelAnimation(pulse);
-  }, [speaking, reduceMotion, pulse]);
+  }, [animActive, speaking, reduceMotion, pulse]);
   const ringStyle = useAnimatedStyle(() => ({
     opacity: pulse.value * 0.55,
     transform: [{ scale: 1 + pulse.value * 0.012 }],

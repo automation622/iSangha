@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
@@ -9,6 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
+import { LiquidRim } from './LiquidGlass';
 import { Text } from './Text';
 import { useTheme } from '../theme';
 import type { IconName } from '../theme/types';
@@ -44,6 +45,7 @@ export function Chip({
   style,
 }: ChipProps) {
   const { colors, motion, radius, reduceMotion } = useTheme();
+  const [pressed, setPressed] = useState(false);
   const text = count != null ? `${label} ${count}` : label;
 
   // 160ms colour crossfade between unselected/selected surfaces.
@@ -116,6 +118,9 @@ export function Chip({
         bodyStyle,
       ]}
     >
+      {selected ? (
+        <LiquidRim radius={radius.pill} strength={0.8} pressed={pressed} />
+      ) : null}
       {showCheckSlot ? (
         <View
           style={{
@@ -155,6 +160,9 @@ export function Chip({
   if (!onPress) return <View style={style}>{body}</View>;
   return (
     <PressableScale
+      elastic={!!selected}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={role}

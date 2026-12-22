@@ -31,7 +31,6 @@ export default function Sleep() {
     <Screen title="Sleep" subtitle="Wind down, screen dim" header="large" background="immersive">
       <CinematicHero
         image={cinematic.sleepMoon}
-        eyebrow="Tonight"
         title="Release the day"
         subtitle="12 min · sleep story preview · guided audio not included yet"
         height={320}

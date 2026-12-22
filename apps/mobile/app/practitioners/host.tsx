@@ -57,7 +57,6 @@ export default function HostOffering() {
     <Screen entrance title="Host" subtitle="Event, session or service" header="large" back keyboardAware>
       <CinematicHero
         image={cinematic.roomCircle}
-        eyebrow="Community hosting"
         title="Hold a small, kind space"
         subtitle={DONATION_PRINCIPLE}
         height={224}

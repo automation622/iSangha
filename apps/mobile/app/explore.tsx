@@ -21,7 +21,6 @@ export default function Explore() {
     <Screen entrance refreshable title="Explore" subtitle="Begin where you are — everything here is free" header="large">
       <CinematicHero
         image={cinematic.heroDawn}
-        eyebrow="A gentle suggestion"
         title="Morning sitting at sunrise"
         subtitle="10 min · session timer preview · begin where you are"
       >

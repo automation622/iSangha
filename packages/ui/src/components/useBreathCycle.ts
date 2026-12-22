@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Easing, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../theme';
+import { useAppActive } from './useAppActive';
 
 export type BreathPhase = 'inhale' | 'hold' | 'exhale';
 export interface BreathPattern {
@@ -11,12 +12,13 @@ export interface BreathPattern {
 
 export function useBreathCycle(pattern: BreathPattern, running: boolean) {
   const { reduceMotion, motion } = useTheme();
+  const appActive = useAppActive();
   const progress = useSharedValue(0);
   const [phase, setPhase] = useState<BreathPhase>('inhale');
   const [secondsLeft, setSecondsLeft] = useState(pattern.inhale);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || !appActive) return;
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     let phaseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -61,7 +63,7 @@ export function useBreathCycle(pattern: BreathPattern, running: boolean) {
       if (timer) clearInterval(timer);
       if (phaseTimer) clearTimeout(phaseTimer);
     };
-  }, [pattern.exhale, pattern.hold, pattern.inhale, progress, reduceMotion, running]);
+  }, [appActive, pattern.exhale, pattern.hold, pattern.inhale, progress, reduceMotion, running]);
 
   return { progress, phase, secondsLeft };
 }

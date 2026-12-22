@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { GhostButton, PressableScale, Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
+import { useAnimationActive } from '../../lib/useAnimationActive';
 import { useApp } from '../../lib/AppContext';
 import { cinematic, PIXEL } from '../../lib/cinematic';
 
@@ -25,12 +26,14 @@ const COMPACT_HEIGHT = 60;
 const EXPANDED_HEIGHT = 124;
 
 function LivePulseDot({ reduceMotion }: { reduceMotion: boolean }) {
+  // Layout-mounted shell chrome: visible across tabs, gate on AppState only.
+  const animActive = useAnimationActive({ focus: false });
   const { colors } = useTheme();
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !animActive) { cancelAnimation(scale); cancelAnimation(opacity); return; }
     scale.value = withRepeat(
       withTiming(1.35, { duration: LIVE_PULSE_MS / 2, easing: Easing.inOut(Easing.quad) }),
       -1,
@@ -45,7 +48,7 @@ function LivePulseDot({ reduceMotion }: { reduceMotion: boolean }) {
       cancelAnimation(scale);
       cancelAnimation(opacity);
     };
-  }, [opacity, reduceMotion, scale]);
+  }, [animActive, opacity, reduceMotion, scale]);
 
   const ringStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
