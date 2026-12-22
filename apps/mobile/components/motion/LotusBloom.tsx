@@ -20,7 +20,9 @@ const PETALS = [
  * heart, with matching haptic + chime choreography. Replays whenever
  * `playKey` changes. Reduce Motion = calm static lotus, no sound burst.
  */
-export function LotusBloom({ size = 120, playKey = 0, celebrate = false }: { size?: number; playKey?: number; celebrate?: boolean }) {
+/** `feedback=false` for ambient use (splash fallback): bloom silently,
+ *  no haptic/chime the user did not ask for. */
+export function LotusBloom({ size = 120, playKey = 0, celebrate = false, feedback = true }: { size?: number; playKey?: number; celebrate?: boolean; feedback?: boolean }) {
   const { motion, reduceMotion } = useTheme();
   const bloom = useSharedValue(reduceMotion ? 1 : 0);
 
@@ -28,8 +30,10 @@ export function LotusBloom({ size = 120, playKey = 0, celebrate = false }: { siz
     if (reduceMotion) { bloom.value = 1; return; }
     bloom.value = 0;
     bloom.value = withSpring(1, motion.spring.celebrate);
-    playHaptic(celebrate ? 'celebrate' : 'bloom');
-    playSound(celebrate ? 'celebrate' : 'bloom');
+    if (feedback) {
+      playHaptic(celebrate ? 'celebrate' : 'bloom');
+      playSound(celebrate ? 'celebrate' : 'bloom');
+    }
     return () => cancelAnimation(bloom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playKey, reduceMotion]);

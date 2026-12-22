@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   BlurMask,
   Canvas,
@@ -21,6 +21,8 @@ import {
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 import { useAnimationActive } from '../../lib/useAnimationActive';
+import { LotusBloom } from './LotusBloom';
+import { isSkiaSupported } from './skiaSupport';
 
 export interface SkiaLotusBloomProps {
   size?: number;
@@ -49,6 +51,23 @@ function petalPath(cx: number, cy: number, length: number, width: number, angleD
 /** GPU lotus bloom: orbital rings, particles, gradient petals.
  *  Bloom on canonical gentle spring; idle drift on UI thread. */
 export function SkiaLotusBloom({ size = 280 }: SkiaLotusBloomProps) {
+  // Probe before any Path building: Expo Go's older native Skia
+  // crashed here (p.moveTo undefined). Fallback is the SVG lotus,
+  // silent — splash already has hero, mark and rings.
+  if (!isSkiaSupported()) {
+    return (
+      <View
+        pointerEvents="none"
+        style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <LotusBloom size={size * 0.72} feedback={false} />
+      </View>
+    );
+  }
+  return <SkiaLotusBloomCanvas size={size} />;
+}
+
+function SkiaLotusBloomCanvas({ size = 280 }: SkiaLotusBloomProps) {
   const { motion, reduceMotion } = useTheme();
   const animActive = useAnimationActive();
   const bloom = useSharedValue(reduceMotion ? 1 : 0);

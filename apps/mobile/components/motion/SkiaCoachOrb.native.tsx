@@ -13,6 +13,7 @@ import {
 import { useTheme } from '../../lib/theme';
 import { useAnimationActive } from '../../lib/useAnimationActive';
 import { springSoft } from '../../lib/motion';
+import { isSkiaSupported } from './skiaSupport';
 
 export interface SkiaCoachOrbProps {
   size?: number;
@@ -23,7 +24,15 @@ const BARS = 9;
 
 /** Skia glow rings + waveform over the lotus core. State sets amplitude
  *  and tempo; phase runs on UI thread. Reduce Motion: static rings. */
-export function SkiaCoachOrb({ size = 132, state }: SkiaCoachOrbProps) {
+export function SkiaCoachOrb(props: SkiaCoachOrbProps) {
+  // Probe first: on Skia mismatch (Expo Go) render nothing here —
+  // BreathingOrb shows its Reanimated waveform instead (it checks
+  // the same probe), so the orb never loses its voice bars.
+  if (!isSkiaSupported()) return null;
+  return <SkiaCoachOrbCanvas {...props} />;
+}
+
+function SkiaCoachOrbCanvas({ size = 132, state }: SkiaCoachOrbProps) {
   const { reduceMotion } = useTheme();
   const animActive = useAnimationActive();
   const phase = useSharedValue(0);

@@ -20,6 +20,7 @@ import { useAnimationActive } from '../../lib/useAnimationActive';
 import { springFloat, springSoft } from '../../lib/motion';
 import { LogoMark } from '../brand/LogoMark';
 import { SkiaCoachOrb } from './SkiaCoachOrb';
+import { isSkiaSupported } from './skiaSupport';
 
 export type CoachVoiceOrbState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -409,7 +410,7 @@ export function CoachVoiceOrb({ size = 132, state }: CoachVoiceOrbProps) {
         </Svg>
         <View style={{ width: size * 0.76, height: size * 0.76, borderRadius: size * 0.38, borderWidth: 1, borderColor: 'rgba(191,208,255,0.65)', backgroundColor: 'rgba(15,30,75,0.72)', alignItems: 'center', justifyContent: 'center' }} accessible={false}><LogoMark size={size * 0.52} variant="onDark" /></View>
       </Animated.View>
-      {Platform.OS !== 'web' ? (
+      {Platform.OS !== 'web' && isSkiaSupported() ? (
         <SkiaCoachOrb size={size} state={state} />
       ) : (
         <CoachWaveform state={state} calm={calm} color="#FFFFFF" />

@@ -21,6 +21,8 @@ import {
 } from 'react-native-reanimated';
 import { useTheme } from '../../lib/theme';
 import { useAnimationActive } from '../../lib/useAnimationActive';
+import { AuroraFallback } from './AuroraFallback';
+import { isSkiaSupported } from './skiaSupport';
 
 export type AuroraVariant = 'splash' | 'coach' | 'home';
 
@@ -132,7 +134,15 @@ function Ribbon({
  * overlay — drop it over any hero imagery, under the copy. Reduce Motion
  * renders one calm static frame. Native Skia; web uses SkiaAurora.tsx.
  */
-export function SkiaAurora({ variant = 'home', intensity = 1, style }: SkiaAuroraProps) {
+export function SkiaAurora(props: SkiaAuroraProps) {
+  // Expo Go's bundled native Skia can mismatch the JS package and
+  // crash on Path building; probe once and fall back to gradient
+  // bands instead. Dev builds with matching Skia keep the GPU path.
+  if (!isSkiaSupported()) return <AuroraFallback {...props} />;
+  return <SkiaAuroraCanvas {...props} />;
+}
+
+function SkiaAuroraCanvas({ variant = 'home', intensity = 1, style }: SkiaAuroraProps) {
   const { reduceMotion } = useTheme();
   const animActive = useAnimationActive();
   const recipe = RECIPES[variant];

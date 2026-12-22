@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { BlurMask, Canvas, Path, Skia, SweepGradient, vec } from '@shopify/react-native-skia';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
+import { isSkiaSupported } from './skiaSupport';
 
 export interface SkiaProgressRingProps {
   size?: number;
@@ -9,7 +10,15 @@ export interface SkiaProgressRingProps {
 }
 
 /** Gradient arc with glow, progress 0..1 from session clock shared value. */
-export function SkiaProgressRing({ size = 168, progress }: SkiaProgressRingProps) {
+export function SkiaProgressRing(props: SkiaProgressRingProps) {
+  // Probe before addCircle: on Skia mismatch (Expo Go) render
+  // nothing — ProgressRing's SVG ring underneath already carries
+  // the progress; this is only the glow overlay.
+  if (!isSkiaSupported()) return null;
+  return <SkiaProgressRingCanvas {...props} />;
+}
+
+function SkiaProgressRingCanvas({ size = 168, progress }: SkiaProgressRingProps) {
   const stroke = 8;
   const r = (size - stroke) / 2;
   const c = size / 2;
