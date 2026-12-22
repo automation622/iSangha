@@ -461,7 +461,7 @@ export default function LiveCallScreen() {
             }}
           >
             <Text variant="headline" style={{ color: '#F2D492' }}>{r.glyph}</Text>
-            <Text variant="caption" style={{ color: 'rgba(255,255,255,0.92)', fontSize: 10 }}>{r.label.replace('Send ', '').replace('I am with you', 'With you')}</Text>
+            <Text variant="caption" style={{ color: 'rgba(255,255,255,0.92)', fontSize: 12 }}>{r.label.replace('Send ', '').replace('I am with you', 'With you')}</Text>
           </Pressable>
         ))}
       </View>

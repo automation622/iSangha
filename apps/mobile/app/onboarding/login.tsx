@@ -82,6 +82,7 @@ export default function LoginScreen() {
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
             <Text variant="body">New here?</Text>
             <GhostButton
+              testID="login-create-account"
               title="Create your free account"
               size="sm"
               onPress={() => router.push('/onboarding/signup')}
@@ -94,6 +95,7 @@ export default function LoginScreen() {
       <View style={{ gap: 12 }}>
         <StaggeredFadeIn index={3} delayMs={120}>
           <TextField
+            testID="login-contact-input"
             floatingLabel
             valid={isValidContact(contact)}
             label="Email or phone"
@@ -115,6 +117,7 @@ export default function LoginScreen() {
         </StaggeredFadeIn>
         <StaggeredFadeIn index={4} delayMs={160}>
           <PrimaryButton
+            testID="login-continue"
             title="Continue"
             size="lg"
             fullWidth

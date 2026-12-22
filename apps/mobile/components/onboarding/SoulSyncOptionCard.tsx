@@ -7,6 +7,7 @@ export interface SoulSyncOptionCardProps {
   selected: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
+  testID?: string;
 }
 
 export function SoulSyncOptionCard({
@@ -15,11 +16,13 @@ export function SoulSyncOptionCard({
   selected,
   onPress,
   accessibilityLabel,
+  testID,
 }: SoulSyncOptionCardProps) {
   const { colors, radius } = useTheme();
 
   return (
     <PressableScale
+      testID={testID}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}

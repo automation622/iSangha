@@ -194,16 +194,17 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
         <SectionHeader title="What would help right now?" />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {NEEDS.map((n) => (
-            <Chip key={n.id} label={n.label} selected={need === n.id} onPress={() => setNeed(n.id)} />
+            <Chip key={n.id} testID={`sos-need-${n.id}`} label={n.label} selected={need === n.id} onPress={() => setNeed(n.id)} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {LANGUAGES.map((l) => (
-            <Chip key={l} label={l} selected={language === l} onPress={() => setLanguage(l)} />
+            <Chip key={l} testID={`sos-language-${l.toLowerCase()}`} label={l} selected={language === l} onPress={() => setLanguage(l)} />
           ))}
         </View>
 
         <TextField
+          testID="sos-coarse-area-input"
           label="Coarse area (optional)"
           value={coarseArea}
           onChangeText={setCoarseArea}
@@ -211,6 +212,7 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
           helperText="Coarse only. Helpers first see need, language and distance band — not your name or exact place."
         />
         <Checkbox
+          testID="sos-share-area-checkbox"
           checked={prefs.shareCoarseArea}
           onChange={(v) => updatePrefs({ ...prefs, shareCoarseArea: v })}
           label="Share my coarse area for this SOS only"
@@ -219,6 +221,7 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
 
         {!alert ? (
           <PrimaryButton
+            testID="sos-ask-helpers"
             fullWidth icon="heart" title={busy ? 'Asking nearest helpers…' : 'Ask nearest helpers'}
             disabled={!prefs.shareCoarseArea || busy} onPress={() => void start()}
           />
@@ -254,15 +257,15 @@ export function SosMatchingCard({ onOpenCrisisLines }: { onOpenCrisisLines?: () 
               details unlock only after they accept and you confirm.
             </Text>
             {alert.wave < 3 ? (
-              <SecondaryButton fullWidth title="Widen the circle now" onPress={() => void escalate()} />
+              <SecondaryButton testID="sos-widen" fullWidth title="Widen the circle now" onPress={() => void escalate()} />
             ) : null}
-            <SecondaryButton fullWidth title="I'm safe now" onPress={() => void finish(true)} />
-            <SecondaryButton fullWidth title="Cancel and share nothing more" onPress={() => void finish(false)} />
+            <SecondaryButton testID="sos-safe" fullWidth title="I'm safe now" onPress={() => void finish(true)} />
+            <SecondaryButton testID="sos-cancel" fullWidth title="Cancel and share nothing more" onPress={() => void finish(false)} />
           </Animated.View>
         )}
 
         {onOpenCrisisLines ? (
-          <SecondaryButton fullWidth icon="call-outline" title="Crisis lines — real help now" onPress={onOpenCrisisLines} />
+          <SecondaryButton testID="sos-crisis-lines" fullWidth icon="call-outline" title="Crisis lines — real help now" onPress={onOpenCrisisLines} />
         ) : null}
 
         <SectionHeader title="Be a nearby helper (only if you choose)" />

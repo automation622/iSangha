@@ -3,7 +3,6 @@ import { Platform, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, {
   Easing,
-  runOnJS,
   useAnimatedProps,
   useAnimatedReaction,
   useDerivedValue,
@@ -12,6 +11,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { ProgressRing as UiProgressRing, Text, type ProgressRingProps } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { SkiaProgressRing } from './SkiaProgressRing';
@@ -167,7 +167,7 @@ export function CountdownRing({
     (current, previous) => {
       'worklet';
       if (current !== null && current !== previous) {
-        runOnJS(setDisplaySeconds)(current);
+        scheduleOnRN(setDisplaySeconds, current);
       }
     },
   );

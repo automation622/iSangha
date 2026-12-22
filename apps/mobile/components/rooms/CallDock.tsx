@@ -113,12 +113,12 @@ export function CallDock({
                   <Ionicons name={c.icon} size={22} color={c.danger ? '#FFFFFF' : c.active ? '#0F1E4B' : '#FFFFFF'} />
                   {c.badge ? (
                     <View style={{ position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C6283F', transform: c.danger ? [{ rotate: '-135deg' }] : undefined }}>
-                      <Text variant="caption" style={{ color: '#FFFFFF', fontSize: 11 }}>{c.badge}</Text>
+                      <Text variant="caption" style={{ color: '#FFFFFF', fontSize: 12 }}>{c.badge}</Text>
                     </View>
                   ) : null}
                 </View>
                 </DockIcon>
-                <Text variant="caption" numberOfLines={1} style={{ color: c.danger ? '#FFB3BE' : 'rgba(255,255,255,0.92)', fontSize: 11 }}>
+                <Text variant="caption" numberOfLines={1} style={{ color: c.danger ? '#FFB3BE' : 'rgba(255,255,255,0.92)', fontSize: 12 }}>
                   {c.label}
                 </Text>
               </Pressable>

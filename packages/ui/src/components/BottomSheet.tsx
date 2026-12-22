@@ -7,13 +7,13 @@ import Animated, {
   FadeOut,
   ZoomOut,
   LinearTransition,
-  runOnJS,
   useAnimatedStyle,
   withSequence,
   useSharedValue,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassSurface } from './Glass';
 import { IconButton } from './IconButton';
@@ -163,7 +163,7 @@ export function BottomSheet({
     })
     .onEnd((e) => {
       if (reduceMotion) {
-        if (e.translationY > 80) runOnJS(closeSheet)();
+        if (e.translationY > 80) scheduleOnRN(closeSheet);
         else dragY.value = withTiming(0, { duration: motion.duration.fast });
         return;
       }
@@ -176,7 +176,7 @@ export function BottomSheet({
         translateY.value = withSpring(
           frame.height,
           { ...motion.spring.sheet, velocity: Math.max(0, e.velocityY) },
-          (finished) => { if (finished) runOnJS(closeSheet)(); },
+          (finished) => { if (finished) scheduleOnRN(closeSheet); },
         );
         return;
       }
@@ -231,6 +231,7 @@ export function BottomSheet({
       animationType="none"
       onRequestClose={dismissible ? closeSheet : undefined}
       statusBarTranslucent
+      accessibilityViewIsModal
       accessibilityLabel={accessibilityLabel}
     >
       <View
@@ -248,6 +249,9 @@ export function BottomSheet({
               backgroundColor: scrim as string,
             }}
             onPress={dismissible ? closeSheet : undefined}
+            disabled={!dismissible}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !dismissible }}
             accessibilityLabel="Close sheet backdrop"
           />
         </Animated.View>

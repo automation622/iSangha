@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -78,7 +79,7 @@ export default function Breathing() {
     <Screen title="Breathing" subtitle="Four rounds, no rush — stop anytime" header="large" background="immersive">
       <StaggeredFadeIn index={0}>
         <View style={{ height: 376, borderRadius: radius.xxl, overflow: 'hidden', backgroundColor: '#0A0F1E' }}>
-          <Image source={cinematic.breathwork} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Image source={cinematic.breathwork} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
           <LinearGradient colors={[...NAVY_SCRIM]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
             <Animated.View style={orbStyle}>

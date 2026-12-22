@@ -237,7 +237,7 @@ export function LocalSosCard({
               </Text>
             </View>
           ))}
-          {onSos ? <PrimaryButton title="SOS — ask nearby community" icon="heart" onPress={onSos} /> : null}
+          {onSos ? <PrimaryButton testID="home-sos" title="SOS — ask nearby community" icon="heart" onPress={onSos} /> : null}
           <Text variant="footnote" tone="tertiary">
             In immediate danger, call your local emergency number first.
           </Text>
@@ -300,7 +300,7 @@ export function FreeForeverCard({ onDonate, index = 0 }: { onDonate?: () => void
             No paywall, no clout, no following, no swiping. There is no required charge: optional
             gratitude — $1, $100, $500 or a custom amount — never buys access, features or status.
           </Text>
-          {onDonate ? <SecondaryButton title="Support iSangha (optional)" onPress={onDonate} /> : null}
+          {onDonate ? <SecondaryButton testID="home-donate" title="Support iSangha (optional)" onPress={onDonate} /> : null}
         </View>
       </GlassCard>
     </Animated.View>

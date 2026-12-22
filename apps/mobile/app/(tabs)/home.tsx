@@ -1,4 +1,5 @@
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { cinematic } from '../../lib/cinematic';
 import { useRouter } from 'expo-router';
@@ -134,7 +135,7 @@ export default function HomeTab() {
           <Animated.View key={item.route} entering={entering(2 + i)} style={{ flex: 1 }}>
             <PressableScale onPress={() => router.push(item.route as never)} scaleTo={0.97} haptic="light" accessibilityRole="button" accessibilityLabel={item.label}>
               <View style={{ height: 96, borderRadius: 24, backgroundColor: hero.surface, overflow: 'hidden', justifyContent: 'flex-end', borderWidth: 1, borderColor: hero.border }}>
-                <Image source={item.image} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+                <Image source={item.image} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
                 <LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} />
                 <Text variant="headline" align="center" style={{ paddingBottom: 16, color: hero.text }}>{item.label}</Text>
               </View>
@@ -231,7 +232,7 @@ export default function HomeTab() {
             accessibilityLabel={course.title}
           >
             <GlassCard padding={0} radius="xl">
-              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} resizeMode="cover" /><LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
+              <View style={{ height: 140 }}><Image source={cinematic.heroDawn} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" /><LinearGradient colors={[...hero.scrimSoft]} style={{ position: 'absolute', width: '100%', height: '100%' }} /></View>
               <View style={{ padding: 16, gap: 8 }}>
                 <Text variant="headline">{course.title}</Text>
                 <Text variant="footnote" tone="secondary">

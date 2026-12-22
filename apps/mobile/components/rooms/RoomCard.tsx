@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -49,7 +50,7 @@ export interface RoomCardProps {
   matchWhy?: string;
 }
 
-export function RoomCard({
+function RoomCardInner({
   room,
   index = 0,
   variant,
@@ -68,6 +69,7 @@ export function RoomCard({
   if (variant === 'row') {
     return (
       <ListRow
+        testID={`room-card-${room.id}`}
         title={room.title}
         subtitle={room.isLive ? liveMeta(room) : room.scheduledAt ?? 'Upcoming'}
         leading={
@@ -91,6 +93,7 @@ export function RoomCard({
     return (
       <GlassCard padding={16}>
         <PressableScale
+          testID={`room-card-${room.id}`}
           accessibilityRole="button"
           accessibilityLabel={room.title}
           onPress={onPress}
@@ -135,6 +138,7 @@ export function RoomCard({
           <View style={{ flex: 1 }} />
           {onToggleReminder ? (
             <IconButton
+              testID={`room-remind-${room.id}`}
               icon="alarm-outline"
               activeIcon="alarm"
               active={reminderOn}
@@ -161,6 +165,7 @@ export function RoomCard({
 
   return (
     <GlassCard
+      testID={`room-card-${room.id}`}
       padding={20}
       radius="xl"
       tint={cover}
@@ -246,3 +251,5 @@ export function RoomCard({
     </GlassCard>
   );
 }
+/** Memoized: rooms render in lists; props are item-derived. */
+export const RoomCard = memo(RoomCardInner);

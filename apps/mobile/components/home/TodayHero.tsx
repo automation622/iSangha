@@ -1,4 +1,5 @@
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
@@ -58,7 +59,7 @@ export function TodayHero({
     >
     <View style={{ borderRadius: 28, overflow: 'hidden', padding: 20, backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border, shadowColor: hero.shadow, shadowOpacity: hero.light ? 0.16 : 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
       <LinearGradient colors={[...hero.scrim]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-      <Image source={cinematic.sunrise} resizeMode="cover" accessible={false} style={{ position: 'absolute', right: 16, top: 16, width: 64, height: 64, borderRadius: 20, opacity: 0.95 }} />
+      <Image source={cinematic.sunrise} contentFit="cover" cachePolicy="memory-disk" accessible={false} style={{ position: 'absolute', right: 16, top: 16, width: 64, height: 64, borderRadius: 20, opacity: 0.95 }} />
       <View style={{ position: 'absolute', right: 8, top: 4 }}>
         {state === 'B' ? (
           <View

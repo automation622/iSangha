@@ -3,7 +3,7 @@ import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'r
 import { useTheme } from '../theme';
 import type { TextTone, TypeVariant } from '../theme/types';
 
-const HEADER_VARIANTS = new Set<TypeVariant>(['largeTitle', 'title1']);
+const HEADER_VARIANTS = new Set<TypeVariant>(['largeTitle', 'title1', 'title2', 'title3']);
 
 const toneColor = (colors: ReturnType<typeof useTheme>['colors'], tone: TextTone, immersive: ReturnType<typeof useTheme>['immersive']) => {
   switch (tone) {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '../../lib/theme';
 import { playHaptic } from '../../lib/haptics';
 
@@ -15,7 +16,7 @@ export function TiltCard({ children }: { children: ReactNode }) {
 
   const pan = Gesture.Pan()
     .activeOffsetX([-12, 12]).activeOffsetY([-12, 12])
-    .onBegin(() => { scale.value = withSpring(1.015, motion.spring.snappy); runOnJS(playHaptic)('select'); })
+    .onBegin(() => { scale.value = withSpring(1.015, motion.spring.snappy); scheduleOnRN(playHaptic, 'select'); })
     .onUpdate((e) => {
       ry.value = Math.max(-5, Math.min(5, e.translationX / 14));
       rx.value = Math.max(-5, Math.min(5, -e.translationY / 14));

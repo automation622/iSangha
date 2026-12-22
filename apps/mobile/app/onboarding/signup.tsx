@@ -50,7 +50,7 @@ function SignupCta({ valid, onPress }: { valid: boolean; onPress: () => void }) 
 
   return (
     <Animated.View style={[wrapStyle, fadeStyle]}>
-      <PrimaryButton title="Continue" size="lg" fullWidth disabled={!valid} onPress={onPress} />
+      <PrimaryButton testID="signup-continue" title="Continue" size="lg" fullWidth disabled={!valid} onPress={onPress} />
     </Animated.View>
   );
 }
@@ -85,7 +85,7 @@ export default function SignupScreen() {
         <View style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
             <Text variant="body">Already have an account?</Text>
-            <GhostButton title="Sign in" size="sm" onPress={() => router.push('/onboarding/login')} />
+            <GhostButton testID="signup-sign-in" title="Sign in" size="sm" onPress={() => router.push('/onboarding/login')} />
           </View>
           <LegalFooterText />
         </View>
@@ -95,6 +95,7 @@ export default function SignupScreen() {
       <View style={{ gap: 12, marginTop: 16 }}>
         <StaggeredFadeIn index={0}>
           <TextField
+            testID="signup-name-input"
             floatingLabel
             valid={nameValid}
             label="Your name"
@@ -108,6 +109,7 @@ export default function SignupScreen() {
         </StaggeredFadeIn>
         <StaggeredFadeIn index={1}>
           <TextField
+            testID="signup-contact-input"
             floatingLabel
             valid={contactValid}
             label="Email or phone"
@@ -123,6 +125,7 @@ export default function SignupScreen() {
         </StaggeredFadeIn>
         <StaggeredFadeIn index={2}>
           <Checkbox
+            testID="signup-kindness-checkbox"
             checked={agree}
             onChange={setAgree}
             label="I'll be kind, and I'll hold what's shared in rooms with care."

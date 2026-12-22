@@ -9,11 +9,11 @@ import Animated, {
   withSequence,
   cancelAnimation,
   interpolateColor,
-  runOnJS,
   withRepeat,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './Text';
 import { useFrame } from '../theme/FrameContext';
@@ -86,7 +86,7 @@ function OtpCell({
       digitY.value = withSpring(14, motion.spring.snappy);
       digitScale.value = withSpring(0.82, motion.spring.snappy);
       digitOpacity.value = withTiming(0, { duration: motion.duration.fast }, (finished) => {
-        if (finished) runOnJS(setLeavingDigit)('');
+        if (finished) scheduleOnRN(setLeavingDigit, '');
       });
       return;
     }
@@ -324,7 +324,6 @@ export function OTPInput({
 
   return (
     <View
-      testID={testID}
       accessibilityLabel={accessibilityLabel}
       onLayout={(e) => {
         const w = e.nativeEvent.layout.width;
@@ -405,6 +404,7 @@ export function OTPInput({
         maxLength={length}
         autoFocus={autoFocus}
         editable={!disabled && !verified && !verifying}
+        testID={testID}
         style={{ position: 'absolute', opacity: 0.01, width: '100%', height: 56 }}
         accessibilityLabel={accessibilityLabel}
       />

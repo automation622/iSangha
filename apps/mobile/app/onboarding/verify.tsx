@@ -47,6 +47,7 @@ function ResendCountdown({ onResend }: { onResend: () => void }) {
   if (countdown <= 0) {
     return (
       <GhostButton
+        testID="verify-resend"
         title="Resend code"
         size="sm"
         onPress={() => {
@@ -188,6 +189,7 @@ export default function VerifyScreen() {
       art={<LogoMark variant="onDark" size={48} />}
       footer={
         <PrimaryButton
+          testID="verify-continue"
           title="Verify & continue"
           size="lg"
           fullWidth
@@ -204,7 +206,7 @@ export default function VerifyScreen() {
           {realApi ? `Sent to ${masked}` : `Preview for ${masked} — nothing was sent`}
         </Text>
       ) : null}
-      <OTPInput value={code} onChange={onCodeChange} onComplete={(c) => void onVerify(c)} error={error} verified={verified} verifying={loading} autoFocus />
+      <OTPInput testID="verify-otp-input" value={code} onChange={onCodeChange} onComplete={(c) => void onVerify(c)} error={error} verified={verified} verifying={loading} autoFocus />
       {verified ? (
         <View style={{ alignItems: 'center', marginTop: 8 }} accessibilityLabel="Verified">
           <RiveLotus size={72} state="celebrating" playKey={1} />
@@ -226,7 +228,7 @@ export default function VerifyScreen() {
       </View>
       <View style={{ gap: 8, marginTop: 16 }}>
         <ResendCountdown onResend={() => { if (realApi) void coreApi.requestOtp(contactStr, displayName || undefined); toast.show({ title: realApi ? 'We sent a new code' : 'Demo preview — no code was sent' }); }} />
-        <GhostButton title="Change email or phone" size="sm" onPress={() => router.back()} />
+        <GhostButton testID="verify-change-contact" title="Change email or phone" size="sm" onPress={() => router.back()} />
       </View>
       <StaggeredFadeIn index={3} delayMs={160}>
         <View style={{ marginTop: 20, gap: 8 }}>

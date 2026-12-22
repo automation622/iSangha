@@ -39,7 +39,7 @@ export default function GuidelinesScreen() {
       title="Circle guidelines"
       subtitle="A few gentle agreements that help everyone feel safe here."
       footer={
-        <PrimaryButton title="I agree" size="lg" fullWidth haptic="medium" onPress={onAgree} />
+        <PrimaryButton testID="guidelines-agree" title="I agree" size="lg" fullWidth haptic="medium" onPress={onAgree} />
       }
     >
       <View style={{ gap: 16 }}>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -204,7 +205,7 @@ export default function CoachTab() {
         }
         footerDocked
         footer={
-          <AnimatedChatComposer value={draft} onChangeText={setDraft} onSend={send} />
+          <AnimatedChatComposer testIDPrefix="coach" value={draft} onChangeText={setDraft} onSend={send} />
         }
       >
         <RitualCoachCard index={0} compact={compact} onUsePrompt={(prompt) => setDraft(prompt)} />
@@ -274,7 +275,7 @@ export default function CoachTab() {
         {daily ? (
           <GlassCard padding={0} radius="xl">
             <View style={{ height: 104, backgroundColor: hero.surface }} accessible={false}>
-              <Image source={cinematicAt('breathing', 1)} resizeMode="cover" style={{ width:'100%', height:'100%' }} />
+              <Image source={cinematicAt('breathing', 1)} contentFit="cover" cachePolicy="memory-disk" style={{ width:'100%', height:'100%' }} />
               <LinearGradient colors={[...hero.scrim]} locations={[0,0.55,1]} style={{position:'absolute',top:0,left:0,right:0,bottom:0}} />
               <View style={{position:'absolute',left:16,bottom:12,right:16}}>
                 <Text variant="overline" style={{ color: hero.eyebrow }}>A practice for today, if you would like · AI coach</Text>
@@ -293,7 +294,7 @@ export default function CoachTab() {
           <GlassCard>
             <View style={{flexDirection:'row',gap:12,alignItems:'center'}}>
               <View style={{width:56,height:56,borderRadius:16,overflow:'hidden',backgroundColor:hero.surface}} accessible={false}>
-                <Image source={cinematic.journalTea} resizeMode="cover" style={{width:'100%',height:'100%'}} />
+                <Image source={cinematic.journalTea} contentFit="cover" cachePolicy="memory-disk" style={{width:'100%',height:'100%'}} />
               </View>
               <Text variant="overline" tone="accent">Reflection</Text>
             </View>

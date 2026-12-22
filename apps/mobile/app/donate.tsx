@@ -104,6 +104,7 @@ export default function DonateScreen() {
             {DONATION_CHOICES.map((item) => (
               <Chip
                 key={item.id}
+                testID={`donate-choice-${item.id}`}
                 label={item.label}
                 variant="choice"
                 role="radio"
@@ -143,6 +144,7 @@ export default function DonateScreen() {
           {choice === 'custom' ? (
             <Animated.View entering={entrance(0, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)}>
             <TextInput
+              testID="donate-custom-input"
               value={custom}
               onChangeText={setCustom}
               keyboardType="decimal-pad"
@@ -165,6 +167,7 @@ export default function DonateScreen() {
             <Animated.View entering={entrance(1, reduceMotion)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                 <Chip
+                  testID="donate-cadence-once"
                   label="One-time"
                   variant="choice"
                   role="radio"
@@ -172,6 +175,7 @@ export default function DonateScreen() {
                   onPress={() => setCadence('once')}
                 />
                 <Chip
+                  testID="donate-cadence-monthly"
                   label="Monthly"
                   variant="choice"
                   role="radio"
@@ -203,6 +207,7 @@ export default function DonateScreen() {
             </Animated.View>
           ) : null}
           <PrimaryButton
+            testID="donate-confirm"
             title={
               choice === 'free'
                 ? 'Join free — welcome in'
@@ -214,6 +219,7 @@ export default function DonateScreen() {
             onPress={() => void confirm()}
           />
           <SecondaryButton
+            testID="donate-trust-centre"
             title="See the Trust Centre — where support goes"
             onPress={() => router.push('/trust')}
           />

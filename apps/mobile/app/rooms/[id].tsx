@@ -79,6 +79,7 @@ export default function RoomDetail() {
     if (isHost) {
       return (
         <PrimaryButton
+          testID="room-start"
           title="Start room"
           icon="mic-outline"
           size="lg"
@@ -92,12 +93,12 @@ export default function RoomDetail() {
     }
     if (!gate.ok && gate.reason === 'soul_sync') {
       return (
-        <PrimaryButton title="Continue Soul Sync" size="lg" fullWidth onPress={() => router.push('/soul-sync')} />
+        <PrimaryButton testID="room-continue-soul-sync" title="Continue Soul Sync" size="lg" fullWidth onPress={() => router.push('/soul-sync')} />
       );
     }
     if (!gate.ok && gate.reason === 'karma') {
       return (
-        <PrimaryButton title="Take a moment to reflect" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
+        <PrimaryButton testID="room-reflect" title="Take a moment to reflect" size="lg" fullWidth onPress={() => router.push('/karma/feedback')} />
       );
     }
     if (!gate.ok && gate.reason === 'banned') {
@@ -109,15 +110,16 @@ export default function RoomDetail() {
         : 'This circle is full — next session';
       return (
         <View style={{ gap: 12, flex: 1 }}>
-          <PrimaryButton title={waitlisted ? 'On the waiting list — tap to leave' : 'Join the waiting list'} size="lg" fullWidth onPress={toggleWaitlist} />
+          <PrimaryButton testID="room-waitlist" title={waitlisted ? 'On the waiting list — tap to leave' : 'Join the waiting list'} size="lg" fullWidth onPress={toggleWaitlist} />
           <SecondaryButton title={fullLabel} size="lg" fullWidth disabled />
-          <GhostButton title="See other circles" size="lg" onPress={() => router.replace('/(tabs)/rooms')} />
+          <GhostButton testID="room-see-other-circles" title="See other circles" size="lg" onPress={() => router.replace('/(tabs)/rooms')} />
         </View>
       );
     }
     if (room.isLive && room.isLocked) {
       return (
         <PrimaryButton
+          testID="room-ask-to-join"
           title="Ask to join"
           size="lg"
           fullWidth
@@ -128,6 +130,7 @@ export default function RoomDetail() {
     if (room.isLive) {
       return (
         <PrimaryButton
+          testID="room-join"
           title="Join this circle"
           size="lg"
           fullWidth
@@ -144,9 +147,9 @@ export default function RoomDetail() {
       });
     };
     return reminderOn ? (
-      <SecondaryButton title="Reminder on" icon="alarm" size="lg" fullWidth onPress={onRemind} />
+      <SecondaryButton testID="room-remind-toggle" title="Reminder on" icon="alarm" size="lg" fullWidth onPress={onRemind} />
     ) : (
-      <PrimaryButton title="Remind me" icon="alarm-outline" size="lg" fullWidth onPress={onRemind} />
+      <PrimaryButton testID="room-remind-toggle" title="Remind me" icon="alarm-outline" size="lg" fullWidth onPress={onRemind} />
     );
   }, [room, gate, reminderOn, router, startCall, toggleRoomReminder, toast, waitlisted]);
 

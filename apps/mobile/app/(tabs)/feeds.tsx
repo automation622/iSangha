@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSy
 import { useRouter } from 'expo-router';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Chip, IconButton, SegmentedControl, SkeletonCard, Text } from '@isangha/ui';
+import { Chip, IconButton, PressableScale, SegmentedControl, SkeletonCard, Text } from '@isangha/ui';
 import { REFLECTION_TOPICS } from '../../lib/reflectionFeed';
 import { useTheme } from '../../lib/theme';
 import { Screen } from '../../components/Screen';
@@ -41,7 +41,7 @@ const FILTERS = [
  */
 export default function FeedsTab() {
   const router = useRouter();
-  const { layout } = useTheme();
+  const { colors, layout } = useTheme();
   const insets = useSafeAreaInsets();
   const gutter = useContentGutter();
   const tabClearance = useTabBarClearance();
@@ -130,14 +130,15 @@ export default function FeedsTab() {
     <ScreenScrollProvider value={listScrollY}>
       <View style={{ gap: layout.contentGap, paddingBottom: 12 }}>
         {fetchError ? (
-          <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: '#0F1E4B', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' }}>
-            <Text variant="footnote" tone="immersive" style={{ flex: 1 }}>{fetchError}</Text>
-            <Text variant="footnote" style={{ color: '#F2D492', minHeight: 44, lineHeight: 44 }} onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
+          <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.glassFillStrong as string, borderWidth: 1, borderColor: colors.glassBorder as string }}>
+            <Text variant="footnote" style={{ flex: 1 }}>{fetchError}</Text>
+            <PressableScale onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button" accessibilityLabel="Retry" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}><Text variant="footnote" style={{ color: colors.goldText as string, fontWeight: '700' }}>Retry</Text></PressableScale>
           </View>
         ) : null}
         {hero}
         <LotusRefreshIndicator refreshing={refreshing} scrollY={listScrollY} />
         <SegmentedControl
+          testID="feeds-filter"
           options={FILTERS}
           value={filter}
           onChange={setFilter}
@@ -146,7 +147,7 @@ export default function FeedsTab() {
         {/* One scrolling row: nine wrapping chips pushed the first
             reflection below the fold; filters serve content, not vice versa. */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 8, paddingRight: 8 }}>
-          <Chip label="All topics" variant="choice" selected={!topic} onPress={() => setTopic(undefined)} />
+          <Chip testID="feeds-topic-all" label="All topics" variant="choice" selected={!topic} onPress={() => setTopic(undefined)} />
           {REFLECTION_TOPICS.map((t) => (
             <Chip key={t} label={t} variant="choice" selected={topic === t} onPress={() => setTopic(topic === t ? undefined : t)} />
           ))}
@@ -184,7 +185,13 @@ export default function FeedsTab() {
     />
   );
 
-  const renderItem = ({ item: post, index }: { item: FeedPost; index: number }) => (
+  const keyOf = useCallback((post: FeedPost) => post.id, []);
+  const getItemType = useCallback((post: FeedPost) => post.type, []);
+  const extraData = useMemo(
+    () => ({ filter, topic, likedPosts, savedPosts, pollVotes }),
+    [filter, topic, likedPosts, savedPosts, pollVotes],
+  );
+  const renderItem = useCallback(({ item: post, index }: { item: FeedPost; index: number }) => (
     <SwipeableRow left={{ label: likedPosts.has(post.id) ? 'Appreciated' : 'Appreciate', onAction: () => toggleLike(post.id) }} right={{ label: savedPosts.has(post.id) ? 'Saved' : 'Save', onAction: () => toggleSave(post.id) }}>
       <SharedElementSource payload={{ image: cinematicForId(post.id, 'feed', index), title: post.author, subtitle: post.body.slice(0, 80) }} onNavigate={() => router.push(`/feeds/${post.id}`)}>
         {(open) => (
@@ -203,7 +210,7 @@ export default function FeedsTab() {
         )}
       </SharedElementSource>
     </SwipeableRow>
-  );
+  ), [likedPosts, savedPosts, pollVotes, router, toggleLike, toggleSave, votePoll]);
 
   return (
     <Screen
@@ -216,6 +223,7 @@ export default function FeedsTab() {
       showTabs
       headerRight={
         <IconButton
+          testID="feeds-create"
           icon="add"
           variant="ghost"
           accessibilityLabel="Write a post"
@@ -225,10 +233,10 @@ export default function FeedsTab() {
     >
       <VirtualList
         data={showLoading ? [] : visible}
-        keyOf={(post) => post.id}
+        keyOf={keyOf}
         renderItem={renderItem}
-        getItemType={(post) => post.type}
-        extraData={{ filter, topic, likedPosts, savedPosts, pollVotes }}
+        getItemType={getItemType}
+        extraData={extraData}
         gap={12}
         onScroll={onScroll}
         scrollEventThrottle={16}

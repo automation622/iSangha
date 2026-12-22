@@ -64,6 +64,8 @@ export function Checkbox({ checked, onChange, label, description, disabled, test
       disabled={disabled}
       onPress={() => onChange(!checked)}
       accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityHint={description}
       accessibilityState={{ checked, disabled: !!disabled }}
       style={{ minHeight: 44, flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 8, opacity: disabled ? 0.45 : 1 }}
     >

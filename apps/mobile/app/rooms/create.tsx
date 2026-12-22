@@ -105,10 +105,11 @@ export default function CreateRoom() {
     <Screen entrance
       title="New room"
       header="compact"
-      headerLeft={<GhostButton title="Cancel" onPress={onCancel} />}
+      headerLeft={<GhostButton testID="room-create-cancel" title="Cancel" onPress={onCancel} />}
       keyboardAware
       footer={
         <PrimaryButton
+          testID="room-create-submit"
           title={when === 'now' ? 'Start now' : 'Create room'}
           size="lg"
           fullWidth
@@ -128,6 +129,7 @@ export default function CreateRoom() {
       ) : null}
 
       <TextField
+        testID="room-create-name-input"
         label="Room name"
         value={title}
         onChangeText={setTitle}
@@ -136,6 +138,7 @@ export default function CreateRoom() {
         showCount
       />
       <TextField
+        testID="room-create-description-input"
         label="What's it about?"
         optional
         multiline
@@ -152,6 +155,7 @@ export default function CreateRoom() {
           {TOPICS.map((t) => (
             <Chip
               key={t}
+              testID={`room-create-topic-${t.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
               label={t}
               variant="choice"
               role="radio"
@@ -163,6 +167,7 @@ export default function CreateRoom() {
       </View>
 
       <SegmentedControl
+        testID="room-create-when"
         accessibilityLabel="When"
         options={[
           { value: 'now', label: 'Now' },
@@ -218,6 +223,7 @@ export default function CreateRoom() {
       </View>
 
       <SegmentedControl
+        testID="room-create-mode"
         accessibilityLabel="Room mode"
         options={[{ value: 'video', label: 'Video room' }, { value: 'audio', label: 'Audio only' }]}
         value={mode}
@@ -239,6 +245,7 @@ export default function CreateRoom() {
       />
 
       <Checkbox
+        testID="room-create-guidelines-checkbox"
         checked={guidelines}
         onChange={setGuidelines}
         label="I will host with kindness"

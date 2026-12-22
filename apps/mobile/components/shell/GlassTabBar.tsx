@@ -76,6 +76,7 @@ function TabItem({
 
   return (
     <PressableScale
+      testID={`tab-${item.name}`}
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
       accessibilityLabel={label}
@@ -103,7 +104,7 @@ function TabItem({
           }}
         />
       ) : null}
-      <AnimatedText variant="caption" style={[labelStyle, { fontSize: 10, lineHeight: 12, letterSpacing: 0.2 }]}>
+      <AnimatedText variant="caption" style={[labelStyle, { fontSize: 11, lineHeight: 13, letterSpacing: 0.2 }]}>
         {item.label}
       </AnimatedText>
     </PressableScale>

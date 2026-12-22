@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -44,7 +44,7 @@ export interface PostCardProps {
   onVote?: (index: number) => void;
 }
 
-export function PostCard({
+function PostCardInner({
   post,
   index = 0,
   variant = 'list',
@@ -300,3 +300,5 @@ export function PostCard({
   // No whole-card pressable: actions/media controls must not nest inside it.
   return <GlassCard>{inner}</GlassCard>;
 }
+/** Memoized for FlashList recycling (Vercel list-performance-item-memo). */
+export const PostCard = memo(PostCardInner);

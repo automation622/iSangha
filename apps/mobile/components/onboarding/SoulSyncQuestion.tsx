@@ -106,12 +106,13 @@ export function SoulSyncQuestion({
           </View>
         )}
         {onSkip ? (
-          <GhostButton title="Skip for now" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
+          <GhostButton testID="soul-sync-skip" title="Skip for now" size="sm" onPress={onSkip} accessibilityLabel="Skip this question" />
         ) : (
           <View />
         )}
       </View>
       <PrimaryButton
+        testID="soul-sync-next"
         title={primaryLabel}
         size="lg"
         fullWidth
@@ -185,6 +186,7 @@ export function SoulSyncQuestion({
                 }
               >
                 <Chip
+                  testID={optIndex === 0 ? 'soul-sync-option-first' : undefined}
                   label={opt.label}
                   variant="choice"
                   selected={selected.includes(opt.label)}
@@ -209,6 +211,7 @@ export function SoulSyncQuestion({
                 }
               >
                 <SoulSyncOptionCard
+                  testID={optIndex === 0 ? 'soul-sync-option-first' : undefined}
                   label={opt.label}
                   description={opt.description}
                   selected={selected.includes(opt.label)}

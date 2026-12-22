@@ -1,0 +1,37 @@
+appId: com.isangha.app
+name: 03-reflection-create
+tags:
+  - smoke
+  - feeds
+---
+# Journey: sign in -> Feeds tab -> compose reflection -> post -> the new
+# reflection is visible in the feed (local persistence, clearState next run).
+- launchApp:
+    clearState: true
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-feeds"
+- extendedWaitUntil:
+    visible:
+      id: "feeds-create"
+    timeout: 10000
+- tapOn:
+    id: "feeds-create"
+- extendedWaitUntil:
+    visible:
+      id: "reflection-body-input"
+    timeout: 10000
+- tapOn:
+    id: "reflection-body-input"
+- inputText: "E2E reflection: breathing slowly today."
+- hideKeyboard
+- tapOn:
+    id: "reflection-post"
+- extendedWaitUntil:
+    visible:
+      id: "feeds-create"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "E2E reflection: breathing slowly today."
+    direction: DOWN
+    timeout: 20000

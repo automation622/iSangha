@@ -199,7 +199,7 @@ function ThemePreviewCards({ mode, resolved, onChange }: { mode: ThemeMode; reso
               <View style={{ height: 22, borderRadius: 8, backgroundColor: p.card, marginTop: 6, padding: 5 }}>
                 <View style={{ width: '55%', height: 5, borderRadius: 3, backgroundColor: p.sub }} />
               </View>
-              <Text variant="caption" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 7, color: p.ink, fontSize: 11, letterSpacing: 0, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
+              <Text variant="caption" align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ marginTop: 7, color: p.ink, fontSize: 12, letterSpacing: 0, fontWeight: active ? '700' : '500' }}>{p.label}</Text>
             </View>
           </PressableScale>
         );

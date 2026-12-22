@@ -17,11 +17,11 @@ import {
 import Animated, {
   Extrapolation,
   interpolate,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
@@ -104,7 +104,7 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
             0,
             { duration: motion.duration.fast, easing: easeEmphasizedAccelerate },
             (f) => {
-              if (f) runOnJS(release)();
+              if (f) scheduleOnRN(release);
             },
           );
         };
@@ -118,7 +118,7 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
           () => {
             // Finished or interrupted: either way the user asked to go
             // there, so navigate once and release the lock.
-            runOnJS(finish)();
+            scheduleOnRN(finish);
           },
         );
       });
@@ -146,7 +146,7 @@ export function SharedElementProvider({ children }: { children: ReactNode }) {
             0,
             { duration: motion.duration.fast, easing: easeEmphasizedAccelerate },
             (f) => {
-              if (f) runOnJS(release)();
+              if (f) scheduleOnRN(release);
             },
           );
         },

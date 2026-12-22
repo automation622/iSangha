@@ -53,7 +53,7 @@ export function SosButton({ sessionId, compact, testID = 'sos-button' }: SosButt
         >
           <Ionicons name="heart-outline" size={14} color={fg} />
           {!compact ? (
-            <Text variant="footnote" style={{ color: fg, letterSpacing: 0.4, fontSize: 11, fontWeight: '700' }}>
+            <Text variant="footnote" style={{ color: fg, letterSpacing: 0.4, fontSize: 12, fontWeight: '700' }}>
               SOS
             </Text>
           ) : null}

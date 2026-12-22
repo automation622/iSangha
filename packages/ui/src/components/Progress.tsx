@@ -75,7 +75,7 @@ export function ProgressBar({ value, height = 6, tone = 'accent', label }: Progr
         ? (colors.karmaPoints as string)
         : (colors.accent as string);
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label}>
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: Math.round(Math.min(1, Math.max(0, value)) * 100) }}>
       <View style={{ height, borderRadius: radius.xs, backgroundColor: colors.controlTrack as string, overflow: 'hidden' }}>
         <View style={{ height, width: `${Math.min(100, Math.max(0, value * 100))}%`, backgroundColor: fill }} />
       </View>
@@ -134,7 +134,7 @@ function SegmentedSegment({
 
 export function SegmentedProgress({ total, completed, current, label }: SegmentedProgressProps) {
   return (
-    <View accessibilityLabel={label} style={{ flexDirection: 'row', gap: 4 }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: total, now: completed }} style={{ flexDirection: 'row', gap: 4 }}>
       {Array.from({ length: total }).map((_, i) => {
         const done = i < completed;
         const cur = current === i;

@@ -65,8 +65,9 @@ export default function WaitingRoom() {
 
   const footer = (
     <View style={{ flexDirection: 'row', gap: 12, flex: 1 }}>
-      <GhostButton title="Leave for now" size="lg" onPress={() => router.back()} />
+      <GhostButton testID="room-waiting-leave" title="Leave for now" size="lg" onPress={() => router.back()} />
       <PrimaryButton
+        testID="room-waiting-join"
         title={ready ? 'Join when ready' : 'Waiting together'}
         size="lg"
         fullWidth

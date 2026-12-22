@@ -1,0 +1,85 @@
+appId: com.isangha.app
+name: 05-donate-sos
+tags:
+  - smoke
+  - donate
+  - sos
+---
+# Journey: sign in -> Today -> donate (join free, no payment) -> Trust
+# Centre -> back -> SOS -> consent + need -> ask helpers (preview) ->
+# I'm safe. No real payment or live helper is involved.
+- launchApp:
+    clearState: true
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-home"
+- scrollUntilVisible:
+    element:
+      id: "home-donate"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "home-donate"
+- extendedWaitUntil:
+    visible:
+      id: "donate-confirm"
+    timeout: 10000
+- tapOn:
+    id: "donate-choice-free"
+- assertVisible:
+    id: "donate-trust-centre"
+- tapOn:
+    id: "donate-confirm"
+# Receipt bloom, then auto-navigation to the Trust Centre.
+- extendedWaitUntil:
+    visible: "Trust, in the open"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "donate-confirm"
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: "tab-home"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "home-sos"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "home-sos"
+- extendedWaitUntil:
+    visible:
+      id: "sos-ask-helpers"
+    timeout: 10000
+- tapOn:
+    id: "sos-need-talk_now"
+- scrollUntilVisible:
+    element:
+      id: "sos-share-area-checkbox"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "sos-share-area-checkbox"
+- scrollUntilVisible:
+    element:
+      id: "sos-ask-helpers"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: "sos-ask-helpers"
+- extendedWaitUntil:
+    visible:
+      id: "sos-safe"
+    timeout: 15000
+- assertVisible:
+    id: "sos-crisis-lines"
+- tapOn:
+    id: "sos-safe"
+- extendedWaitUntil:
+    visible:
+      id: "sos-ask-helpers"
+    timeout: 10000

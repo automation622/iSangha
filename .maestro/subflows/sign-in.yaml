@@ -1,0 +1,26 @@
+appId: com.isangha.app
+name: subflow-sign-in
+---
+# Assumes the caller already did launchApp with clearState: true, so the app
+# is on splash -> intro with no persisted session (deterministic state).
+# Uses the preview Google sign-in: no real account, OTP or network needed.
+# For the real OTP path see 01-onboarding-login.yaml.
+- extendedWaitUntil:
+    visible:
+      id: "intro-sign-in"
+    timeout: 20000
+- tapOn:
+    id: "intro-sign-in"
+- extendedWaitUntil:
+    visible:
+      id: "social-google"
+    timeout: 10000
+- tapOn:
+    id: "social-google"
+- extendedWaitUntil:
+    visible:
+      id: "guidelines-agree"
+    timeout: 10000
+- tapOn:
+    id: "guidelines-agree"
+- runFlow: soul-sync.yaml

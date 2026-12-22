@@ -54,6 +54,9 @@ export function PressableScale({
       onPressIn={(e) => {
         setPressed(true);
         if (!reduceMotion) scale.value = withSpring(scaleTo, spring);
+        // Haptic in the same frame as the press visual (expo-animation):
+        // firing on release lags the scale and reads as a glitch.
+        if (!disabled && hapticKind !== 'none') haptic(hapticKind);
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
@@ -65,13 +68,13 @@ export function PressableScale({
         const now = Date.now();
         if (pressGuardMs > 0 && now - lastPress.current < pressGuardMs) return;
         lastPress.current = now;
-        if (hapticKind !== 'none') haptic(hapticKind);
         onPress?.(e);
       }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       {...rest}
       hitSlop={rest.hitSlop ?? 6}
+      pressRetentionOffset={rest.pressRetentionOffset ?? { top: 12, left: 12, bottom: 12, right: 12 }}
     >
       {children}
     </AnimatedPressable>

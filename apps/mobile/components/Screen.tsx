@@ -11,7 +11,7 @@ import {
 import Animated, { useAnimatedKeyboard, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useFocusEffect, useRouter, useScrollToTop } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppBackground, Text, ThemeProvider as UIThemeProvider, type AuroraVariant } from '@isangha/ui';
+import { AppBackground, PressableScale, Text, ThemeProvider as UIThemeProvider, type AuroraVariant } from '@isangha/ui';
 import { useTheme } from '../lib/theme';
 import { useApp } from '../lib/AppContext';
 import { ScreenHeader } from './shell/ScreenHeader';
@@ -199,7 +199,7 @@ export function Screen({
       {fetchError ? (
         <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, backgroundColor: colors.glassFillStrong as string, borderWidth: 1, borderColor: colors.glassBorder as string }}>
           <Text variant="footnote" style={{ flex: 1 }}>{fetchError}</Text>
-          <Text variant="footnote" style={{ color: '#F2D492', minHeight: 44, lineHeight: 44 }} onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button">Retry</Text>
+          <PressableScale onPress={() => { clearFetchError(); void refresh(); }} accessibilityRole="button" accessibilityLabel="Retry" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}><Text variant="footnote" style={{ color: colors.goldText as string, fontWeight: '700' }}>Retry</Text></PressableScale>
         </View>
       ) : null}
       {hero ?? null}

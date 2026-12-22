@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { playHaptic } from '../../lib/haptics';
@@ -44,13 +45,13 @@ export function SwipeableRow({ left, right, children }: {
       const now = Math.abs(x.value) > REVEAL * 0.72 ? Math.sign(t) : 0;
       if (now !== armed.value) {
         armed.value = now;
-        if (now !== 0) runOnJS(playHaptic)('tap');
+        if (now !== 0) scheduleOnRN(playHaptic, 'tap');
       }
     })
     .onEnd((e) => {
       const projected = x.value + e.velocityX * 0.12;
-      if (left && projected > REVEAL * 0.72) runOnJS(fire)('left');
-      else if (right && projected < -REVEAL * 0.72) runOnJS(fire)('right');
+      if (left && projected > REVEAL * 0.72) scheduleOnRN(fire, 'left');
+      else if (right && projected < -REVEAL * 0.72) scheduleOnRN(fire, 'right');
       armed.value = 0;
       x.value = withSpring(0, motion.spring.snappy);
     })

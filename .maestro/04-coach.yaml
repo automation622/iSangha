@@ -1,0 +1,28 @@
+appId: com.isangha.app
+name: 04-coach
+tags:
+  - smoke
+  - coach
+---
+# Journey: sign in -> Coach tab -> send a message -> user bubble appears.
+# Coach reply copy is model/mock dependent, so we assert the sent message
+# and a usable composer, not exact reply wording.
+- launchApp:
+    clearState: true
+- runFlow: subflows/sign-in.yaml
+- tapOn:
+    id: "tab-coach"
+- extendedWaitUntil:
+    visible:
+      id: "coach-input"
+    timeout: 10000
+- tapOn:
+    id: "coach-input"
+- inputText: "E2E coach check-in"
+- tapOn:
+    id: "coach-send"
+- extendedWaitUntil:
+    visible: "E2E coach check-in"
+    timeout: 10000
+- assertVisible:
+    id: "coach-input"

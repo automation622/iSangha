@@ -1,10 +1,10 @@
 import { useCallback, useEffect } from 'react';
 import {
-  runOnJS,
   useAnimatedReaction,
   useFrameCallback,
   useSharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 /**
  * Seconds countdown driven by the UI-thread frame clock.
@@ -39,7 +39,7 @@ export function useCountdown(totalSeconds: number, onTick: (secondsLeft: number)
     () => seconds.value <= 0,
     (atZero, previous) => {
       'worklet';
-      if (atZero && !previous) runOnJS(stopFrame)();
+      if (atZero && !previous) scheduleOnRN(stopFrame);
     },
   );
 
@@ -47,7 +47,7 @@ export function useCountdown(totalSeconds: number, onTick: (secondsLeft: number)
     () => Math.ceil(seconds.value),
     (current, previous) => {
       'worklet';
-      if (current !== previous) runOnJS(onTick)(current);
+      if (current !== previous) scheduleOnRN(onTick, current);
     },
   );
 

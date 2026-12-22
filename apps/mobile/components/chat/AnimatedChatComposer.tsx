@@ -27,6 +27,8 @@ export interface AnimatedChatComposerProps {
   sendLabel?: string;
   maxLength?: number;
   onVoiceInput?: () => void;
+  /** E2E selector prefix: renders `${testIDPrefix}-input|send|voice`. */
+  testIDPrefix?: string;
 }
 
 /** Smooth multiline height transition without relayouting the message list. */
@@ -38,6 +40,7 @@ export function AnimatedChatComposer({
   sendLabel = 'Send',
   maxLength = 1000,
   onVoiceInput,
+  testIDPrefix = 'chat',
 }: AnimatedChatComposerProps) {
   const { colors, motion, reduceMotion } = useTheme();
   const [contentHeight, setContentHeight] = useState(MIN_COMPOSER_HEIGHT);
@@ -108,11 +111,12 @@ export function AnimatedChatComposer({
     >
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: LIQUID.composerOuterRadius, backgroundColor: colors.navy as string }, dimStyle]} />
       <LiquidRim radius={LIQUID.composerOuterRadius} strength={focused ? 0.8 : 0.5} pressed={focused} />
-      <Pressable onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input — preview, not available yet'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
+      <Pressable testID={`${testIDPrefix}-voice`} onPress={onVoiceInput} disabled={!onVoiceInput} accessibilityRole="button" accessibilityLabel={onVoiceInput ? 'Voice input' : 'Voice input — preview, not available yet'} accessibilityState={{ disabled: !onVoiceInput }} style={{ width:44, height:44, borderRadius:LIQUID.composerButtonRadius, alignItems:'center', justifyContent:'center', opacity: onVoiceInput ? 1 : 0.45, backgroundColor: colors.glassFillStrong as string, borderWidth:1, borderColor: colors.glassBorder as string }}>
         <Ionicons name="mic-outline" size={20} color={colors.goldText as string} />
       </Pressable>
       <Animated.View layout={transition} style={{ flex: 1, minHeight: contentHeight }}>
         <TextField
+          testID={`${testIDPrefix}-input`}
           label="Message"
           hideLabel
           hideHelper
@@ -131,6 +135,7 @@ export function AnimatedChatComposer({
       <View style={{ paddingBottom: 2 }}>
         <Animated.View style={sendStyle}>
           <Pressable
+            testID={`${testIDPrefix}-send`}
             onPress={() => { feedback('send'); onSend(); }}
             disabled={!enabled}
             accessibilityRole="button"

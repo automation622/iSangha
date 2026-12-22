@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { GlassCard, PrimaryButton, ProgressBar, SectionHeader, StatTile, Text } from '@isangha/ui';
+import { GlassCard, PrimaryButton, ProgressBar, SectionHeader, StatTile, Text, useTheme } from '@isangha/ui';
 import { Screen } from '../components/Screen';
 import { CinematicEmpty, CinematicHero } from '../components/product/Cinematic';
 import { StaggeredFadeIn } from '../components/motion/StaggeredFadeIn';
@@ -26,6 +26,7 @@ export default function Progress() {
   } = useApp();
   const [insight, setInsight] = useState<ReflectionInsight | null>(null);
   const { phase, meta } = useDayPhase();
+  const { colors } = useTheme();
 
   const totalDays = practices.reduce((s, p) => s + p.days.length, 0);
   const totalLessons = courses.reduce((s, c) => s + c.lessons.length, 0);
@@ -92,10 +93,10 @@ export default function Progress() {
           <SectionHeader title="Your week, gently" />
           <StaggeredFadeIn index={4}>
             <GlassCard>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 96 }}>
+              <View accessibilityRole="img" accessibilityLabel="Your week at a glance. Rest days belong here too." style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 96 }}>
                 {week.map((v, i) => (
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-                    <View style={{ width: '100%', height: Math.max(10, v * 72), borderRadius: 8, backgroundColor: i === 6 ? '#305DC7' : 'rgba(48,93,199,0.35)' }} />
+                    <View style={{ width: '100%', height: Math.max(10, v * 72), borderRadius: 8, backgroundColor: colors.accent as string, opacity: i === 6 ? 1 : 0.35 }} />
                     <Text variant="caption" tone="tertiary">{['M', 'T', 'W', 'T', 'F', 'S', 'S'][i]}</Text>
                   </View>
                 ))}

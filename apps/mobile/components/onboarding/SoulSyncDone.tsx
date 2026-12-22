@@ -34,6 +34,7 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
         </View>
         <View style={{ width: '100%', gap: 8, marginTop: 8 }}>
           <PrimaryButton
+            testID="soul-sync-done-rooms"
             title="Find my circle"
             size="lg"
             fullWidth
@@ -43,6 +44,7 @@ export function SoulSyncDone({ displayName }: SoulSyncDoneProps) {
             }}
           />
           <GhostButton
+            testID="soul-sync-done-home"
             title="Rest on Home for now"
             size="md"
             fullWidth

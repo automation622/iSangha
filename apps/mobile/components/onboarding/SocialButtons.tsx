@@ -24,6 +24,7 @@ export function SocialButtons({ onSuccess }: SocialButtonsProps) {
     <View style={{ gap: 8 }}>
     <View style={{ flexDirection: 'row', gap: 12 }}>
       <SecondaryButton
+        testID="social-apple"
         title="Apple"
         icon="logo-apple"
         accessibilityLabel="Continue with Apple (preview only)"
@@ -34,6 +35,7 @@ export function SocialButtons({ onSuccess }: SocialButtonsProps) {
         onPress={() => run('apple')}
       />
       <SecondaryButton
+        testID="social-google"
         title="Google"
         icon="logo-google"
         accessibilityLabel="Continue with Google (preview only)"

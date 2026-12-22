@@ -42,6 +42,12 @@ export const duration = tokens.motion.duration as Record<string, number>;
  * incoming and outgoing elements so they do not move as one flat crossfade.
  */
 export const easing = {
+  /** Strong ease-out (Emil/Expo): entering/exiting UI. Never ease-in. */
+  easeOut: bezierEasing('easeOut'),
+  /** On-screen movement/morphing. */
+  easeInOut: bezierEasing('easeInOut'),
+  /** iOS sheet curve. */
+  sheet: bezierEasing('sheet'),
   emphasized: bezierEasing('emphasized'),
   emphasizedDecelerate: bezierEasing('emphasizedDecelerate'),
   emphasizedAccelerate: bezierEasing('emphasizedAccelerate'),

@@ -5,13 +5,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   FadeInUp,
   interpolate,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Text, useTheme } from '@isangha/ui';
 import { easeEnter } from '../../lib/motion';
 import { LogoMark } from '../../components/brand/LogoMark';
@@ -48,7 +48,7 @@ export default function SplashScreen() {
     // hero from feeling like a hard cut while staying calm.
     exitScale.value = withSpring(0.985, motion.spring.gentle);
     exitOpacity.value = withTiming(0, { duration: 240, easing: easeEnter }, (finished) => {
-      if (finished) runOnJS(router.replace)('/onboarding/intro');
+      if (finished) scheduleOnRN(router.replace, '/onboarding/intro');
     });
   };
 

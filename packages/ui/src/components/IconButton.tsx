@@ -105,7 +105,7 @@ export function IconButton({
           }}
         >
           {typeof badge === 'number' ? (
-            <Text variant="caption" style={{ color: colors.textOnAccent as string, fontSize: 11 }}>
+            <Text variant="caption" style={{ color: colors.textOnAccent as string, fontSize: 12 }}>
               {String(badge)}
             </Text>
           ) : null}

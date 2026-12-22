@@ -19,7 +19,7 @@ export function SoulSyncIntro({ onBegin }: SoulSyncIntroProps) {
         </View>
       }
       footer={
-        <PrimaryButton title="Begin when you're ready" size="lg" fullWidth onPress={onBegin} accessibilityLabel="Begin Soul Sync when you are ready" />
+        <PrimaryButton testID="soul-sync-begin" title="Begin when you're ready" size="lg" fullWidth onPress={onBegin} accessibilityLabel="Begin Soul Sync when you are ready" />
       }
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>

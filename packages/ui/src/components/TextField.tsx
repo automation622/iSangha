@@ -266,7 +266,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
           }}
           multiline={multiline}
           maxLength={maxLength}
-          accessibilityLabel={hideLabel || floatingLabel ? label : undefined}
+          accessibilityLabel={label}
           accessibilityInvalid={!!error}
         />
         <Animated.View
@@ -280,7 +280,7 @@ export const TextField = forwardRef<TextInput | null, TextFieldProps>(function T
       {hideHelper ? null : (
       <View style={{ marginTop: 6, minHeight: 18, flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         {error ? (
-          <Text variant="footnote" tone="danger">
+          <Text variant="footnote" tone="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">
             {error}
           </Text>
         ) : helperText ? (

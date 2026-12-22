@@ -163,6 +163,7 @@ export function SegmentedControl<T extends string>({
         return (
           <PressableScale
             key={opt.value}
+            testID={testID ? `${testID}-${opt.value}` : undefined}
             accessibilityRole="tab"
             accessibilityLabel={opt.label}
             accessibilityState={{ selected }}

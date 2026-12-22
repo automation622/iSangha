@@ -81,11 +81,12 @@ export function GlassSurface({
     (level === 'chrome' ? 'chrome' : level === 'sheet' ? 'sheet' : false);
 
   return (
-    <View style={[{ borderRadius, boxShadow: shadow as unknown as string, shadowColor: colors.navy as string, shadowOpacity: scheme === 'dark' ? 0.45 : 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: level === 'subtle' || level === 'immersive' ? 0 : 6 }, style]} {...rest}>
+    <View style={[{ borderRadius, borderCurve: 'continuous', boxShadow: shadow as unknown as string, shadowColor: colors.navy as string, shadowOpacity: scheme === 'dark' ? 0.45 : 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: level === 'subtle' || level === 'immersive' ? 0 : 6 }, style]} {...rest}>
       <View
         style={[
           {
             borderRadius,
+            borderCurve: 'continuous',
             flexGrow: 1,
             overflow: 'hidden',
             backgroundColor: fill,
@@ -173,12 +174,15 @@ export function GlassCard({
   accessibilityLabel,
   padding,
   children,
+  testID,
   ...rest
 }: GlassCardProps) {
   const theme = useTheme();
   const pad = padding ?? (compact ? 16 : theme.layout.cardPadding);
+  // E2E/a11y: when the card is pressable the testID belongs on the
+  // PressableScale (the element Maestro/Detox taps), not the inner surface.
   const inner = (
-    <GlassSurface level={level} padding={pad as SpaceToken} {...rest}>
+    <GlassSurface level={level} padding={pad as SpaceToken} {...(onPress ? rest : { ...rest, testID })}>
       {children}
     </GlassSurface>
   );
@@ -187,6 +191,7 @@ export function GlassCard({
   return (
     <PressableScale
       onPress={onPress}
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       scaleTo={theme.motion.press.card}

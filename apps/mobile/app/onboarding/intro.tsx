@@ -6,7 +6,6 @@ import Animated, {
   Extrapolation,
   interpolate,
   interpolateColor,
-  runOnJS,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -15,6 +14,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { GhostButton, PrimaryButton, Text, useFrame } from '@isangha/ui';
 import { useTheme } from '../../lib/theme';
 import { easeStandard } from '../../lib/motion';
@@ -240,7 +240,7 @@ function IntroPrimaryButton({
         </Animated.View>
       ) : null}
       <Animated.View style={incomingStyle}>
-        <PrimaryButton title={shown} size="lg" fullWidth onPress={onPress} />
+        <PrimaryButton testID="intro-primary" title={shown} size="lg" fullWidth onPress={onPress} />
       </Animated.View>
     </View>
   );
@@ -282,7 +282,7 @@ export default function IntroScreen() {
       'worklet';
       if (next >= 0 && next < slides.length && next !== lastIndex.value) {
         lastIndex.value = next;
-        runOnJS(setIndex)(next);
+        scheduleOnRN(setIndex, next);
       }
     },
   );
@@ -301,7 +301,7 @@ export default function IntroScreen() {
     <Screen header="none" background="onboarding" scroll={false} showSos={false} contentInsets={false}>
       <OnboardingScreenInset>
         <OnboardingTopBar
-          left={<GhostButton title="Skip" size="sm" onPress={() => router.push('/onboarding/signup')} />}
+          left={<GhostButton testID="intro-skip" title="Skip" size="sm" onPress={() => router.push('/onboarding/signup')} />}
           right={<SosButton />}
         />
 
@@ -338,6 +338,7 @@ export default function IntroScreen() {
           </View>
           <IntroPrimaryButton label={slides[index]!.primary} onPress={onPrimary} />
           <GhostButton
+            testID="intro-sign-in"
             title="I already have an account"
             size="md"
             fullWidth

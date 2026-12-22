@@ -1,0 +1,93 @@
+appId: com.isangha.app
+name: 01-onboarding-login
+tags:
+  - smoke
+  - auth
+---
+# Journey: fresh install -> signup -> OTP verify -> guidelines -> Soul Sync
+# -> Rooms. Then a second fresh install -> login -> OTP verify -> Rooms.
+# Demo OTP mode (no EXPO_PUBLIC_API_URL): any 6 digits except 000000 pass.
+# Against a real API build, replace 123456 with a seeded test-account code.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "intro-skip"
+    timeout: 20000
+- tapOn:
+    id: "intro-skip"
+- extendedWaitUntil:
+    visible:
+      id: "signup-name-input"
+    timeout: 10000
+- tapOn:
+    id: "signup-name-input"
+- inputText: "E2E Tester"
+- tapOn:
+    id: "signup-contact-input"
+- inputText: "e2e@isangha.test"
+- hideKeyboard
+- tapOn:
+    id: "signup-kindness-checkbox"
+- tapOn:
+    id: "signup-continue"
+- extendedWaitUntil:
+    visible:
+      id: "verify-otp-input"
+    timeout: 10000
+- assertVisible:
+    id: "verify-continue"
+- tapOn:
+    id: "verify-otp-input"
+- inputText: "123456"
+# 6th digit auto-submits; wait on the next screen, never sleep.
+- extendedWaitUntil:
+    visible:
+      id: "guidelines-agree"
+    timeout: 15000
+- tapOn:
+    id: "guidelines-agree"
+- runFlow: subflows/soul-sync.yaml
+- assertVisible:
+    id: "tab-rooms"
+- scrollUntilVisible:
+    element:
+      id: "rooms-find-my-circle"
+    direction: DOWN
+    timeout: 15000
+
+# Second leg: login (not signup) from a clean state.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "intro-sign-in"
+    timeout: 20000
+- tapOn:
+    id: "intro-sign-in"
+- extendedWaitUntil:
+    visible:
+      id: "login-contact-input"
+    timeout: 10000
+- tapOn:
+    id: "login-contact-input"
+- inputText: "e2e@isangha.test"
+- hideKeyboard
+- tapOn:
+    id: "login-continue"
+- extendedWaitUntil:
+    visible:
+      id: "verify-otp-input"
+    timeout: 15000
+- tapOn:
+    id: "verify-otp-input"
+- inputText: "123456"
+- extendedWaitUntil:
+    visible:
+      id: "guidelines-agree"
+    timeout: 15000
+- tapOn:
+    id: "guidelines-agree"
+- runFlow: subflows/soul-sync.yaml
+- assertVisible:
+    id: "tab-rooms"

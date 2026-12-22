@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Chip, GlassCard, PrimaryButton, SecondaryButton, Text } from '@isangha/ui';
+import { Chip, GlassCard, PrimaryButton, SecondaryButton, Text, useTheme } from '@isangha/ui';
 import { Screen } from '../components/Screen';
 import { CinematicHero } from '../components/product/Cinematic';
 import { cinematic } from '../lib/cinematic';
@@ -10,16 +10,17 @@ import { ALLOCATION, TRUST_COPY, TRUST_DEMO, UPKEEP, type DonationRecord } from 
 import { useToast } from '../components/shell/Toast';
 
 function Bar({ pct }: { pct: number }) {
+  const { colors } = useTheme();
   return (
-    <View accessibilityLabel={`${pct} percent`} style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(128,140,180,0.25)', overflow: 'hidden' }}>
-      <View style={{ width: `${pct}%`, height: '100%', borderRadius: 4, backgroundColor: '#C9A227' }} />
+    <View accessibilityLabel={`${pct} percent`} style={{ height: 8, borderRadius: 4, backgroundColor: colors.controlTrack as string, overflow: 'hidden' }}>
+      <View style={{ width: `${pct}%`, height: '100%', borderRadius: 4, backgroundColor: colors.gold as string }} />
     </View>
   );
 }
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <GlassCard><View style={{ gap: 10 }}>
-      <Text variant="headline">{title}</Text>{children}
+      <Text variant="headline" accessibilityRole="header">{title}</Text>{children}
     </View></GlassCard>
   );
 }

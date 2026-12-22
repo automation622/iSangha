@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Image, Platform, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
@@ -214,7 +215,7 @@ export function LiveRoomPill() {
         ]}
       >
         <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, expandedContentStyle]} pointerEvents="none">
-          <Image source={cinematic.roomCircle} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }} />
+          <Image source={cinematic.roomCircle} contentFit="cover" cachePolicy="memory-disk" accessible={false} style={{ width: '100%', height: '100%' }} />
           <LinearGradient colors={['rgba(15,30,75,0.62)', 'rgba(10,15,30,0.88)']} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
         </Animated.View>
         {useBlur ? (

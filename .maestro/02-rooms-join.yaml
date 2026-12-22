@@ -1,0 +1,43 @@
+appId: com.isangha.app
+name: 02-rooms-join
+tags:
+  - smoke
+  - rooms
+---
+# Journey: sign in -> Rooms tab -> open live seed room r1 -> join ->
+# waiting room becomes ready -> leave. Stops before the call screen:
+# live audio/video is a dev-build/LiveKit seam, not E2E-assertable yet.
+- launchApp:
+    clearState: true
+- runFlow: subflows/sign-in.yaml
+- assertVisible:
+    id: "tab-rooms"
+- assertVisible:
+    id: "rooms-create"
+- scrollUntilVisible:
+    element:
+      id: "room-card-r1"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "room-card-r1"
+- extendedWaitUntil:
+    visible:
+      id: "room-join"
+    timeout: 15000
+- tapOn:
+    id: "room-join"
+- extendedWaitUntil:
+    visible:
+      id: "room-waiting-join"
+    timeout: 10000
+# Ready state flips the label after the seat search; wait on it.
+- extendedWaitUntil:
+    visible: "Join when ready"
+    timeout: 15000
+- tapOn:
+    id: "room-waiting-leave"
+- extendedWaitUntil:
+    visible:
+      id: "tab-rooms"
+    timeout: 10000

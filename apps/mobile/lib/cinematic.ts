@@ -65,10 +65,13 @@ function hashId(id: string): number {
  * Image for position `index` in a list. Consecutive indices always differ
  * (pool length > 1), which is the no-adjacent-repeat guarantee.
  */
-export function cinematicAt(category: CinematicCategory, index: number): ImageSourcePropType {
+export function cinematicAt(category: CinematicCategory, index: number): number {
   const pool = CINEMATIC_POOLS[category];
   const i = ((index % pool.length) + pool.length) % pool.length;
-  return pool[i];
+  // Every pool entry is a bundled require() asset id; the narrow return
+  // type is what expo-image accepts (ImageSourcePropType's readonly-array
+  // arm is not assignable to expo-image's source).
+  return pool[i] as number;
 }
 
 /**
@@ -80,10 +83,10 @@ export function cinematicForId(
   id: string,
   category: CinematicCategory = 'feed',
   index?: number,
-): ImageSourcePropType {
+): number {
   if (index != null) return cinematicAt(category, index);
   const pool = CINEMATIC_POOLS[category];
-  return pool[hashId(id) % pool.length];
+  return pool[hashId(id) % pool.length] as number;
 }
 
 /** Deep-navy scrim stops for text over cinematic imagery. */

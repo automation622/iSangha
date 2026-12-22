@@ -38,7 +38,7 @@ function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boole
       withRepeat(
         withSequence(
           withTiming(1, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
-          withTiming(0.35, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
+          withTiming(0.35, { duration: WAVE_MS / 2, easing: Easing.inOut(Easing.quad) }),
         ),
         -1,
         false,
@@ -49,7 +49,7 @@ function TypingDot({ index, reduceMotion }: { index: number; reduceMotion: boole
       withRepeat(
         withSequence(
           withTiming(-3, { duration: WAVE_MS / 2, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: WAVE_MS / 2, easing: Easing.in(Easing.quad) }),
+          withTiming(0, { duration: WAVE_MS / 2, easing: Easing.inOut(Easing.quad) }),
         ),
         -1,
         false,

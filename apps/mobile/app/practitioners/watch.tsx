@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Chip, SectionHeader, Text } from '@isangha/ui';
+import { Chip, PressableScale, SectionHeader, Text } from '@isangha/ui';
 import { Screen } from '../../components/Screen';
 import { CinematicEmpty, CinematicHero, CinematicRow } from '../../components/product/Cinematic';
 import { useToast } from '../../components/shell/Toast';
@@ -62,9 +62,9 @@ export default function PractitionerWatch() {
       <Text variant="footnote" tone="tertiary" align="center">
         {PRACTITIONER_DISCLAIMER}
       </Text>
-      <Text variant="footnote" tone="accent" align="center" onPress={() => router.push('/practitioners/onboard')}>
-        Practitioner? You would be welcome to share a teaching →
-      </Text>
+      <PressableScale onPress={() => router.push('/practitioners/onboard')} accessibilityRole="button" accessibilityLabel="Practitioner? You would be welcome to share a teaching" style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+        <Text variant="footnote" tone="accent" align="center">Practitioner? You would be welcome to share a teaching</Text>
+      </PressableScale>
     </Screen>
   );
 }

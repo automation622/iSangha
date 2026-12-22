@@ -8,7 +8,8 @@
  * horizontal overflow, viewport-clipped elements, overlapping interactive
  * elements, touch targets < 44pt, text truncation/clipping, pill/chip
  * row spacing inconsistency, content hidden under the tab bar/composer,
- * empty screens and broken images.
+ * empty screens, broken images and interactive elements with no
+ * accessible name (a11y-label).
  *
  * Usage:
  *   node scripts/ui-audit/run.mjs [--export-dir <dir>] [--out <dir>]
@@ -208,6 +209,29 @@ function auditPage() {
     issues.push({ type: 'touch-target', severity: 'warn',
       detail: `${small.length} target(s) < 44pt: ${small.slice(0, 8).join('; ')}`,
       count: small.length });
+  }
+  // Accessibility name: every interactive element needs an aria-label or
+  // visible text (icon-only buttons are the usual offenders). Screen-reader
+  // users and Maestro text selectors both depend on this.
+  const unnamed = [];
+  for (const el of interactive) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh) continue;
+    if (el.closest('[aria-hidden="true"]')) continue;
+    const name = (el.getAttribute('aria-label') ||
+      el.getAttribute('aria-labelledby') ||
+      el.getAttribute('placeholder') ||
+      el.getAttribute('title') ||
+      el.innerText || el.textContent || '').trim();
+    if (!name) {
+      const tid = el.getAttribute('data-testid');
+      unnamed.push(tid ? `${el.tagName.toLowerCase()}[data-testid="${tid}"]` : el.tagName.toLowerCase());
+    }
+  }
+  if (unnamed.length) {
+    issues.push({ type: 'a11y-label', severity: 'warn',
+      detail: `${unnamed.length} interactive element(s) with no accessible name: ${unnamed.slice(0, 8).join('; ')}`,
+      count: unnamed.length });
   }
   const overlaps = [];
   const chromeOverlaps = [];

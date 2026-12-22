@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -145,12 +146,14 @@ export default function RoomsHome() {
       headerRight={
         <View style={{ flexDirection: 'row', gap: 4 }}>
           <IconButton
+            testID="rooms-search"
             icon="search"
             accessibilityLabel="Search rooms"
             variant="ghost"
             onPress={() => router.push('/rooms/search')}
           />
           <IconButton
+            testID="rooms-create"
             icon="add"
             accessibilityLabel="Create a room"
             variant="ghost"
@@ -165,7 +168,7 @@ export default function RoomsHome() {
         {seedRoomHighlights.map((highlight, index) => (
           <Animated.View key={highlight.id} entering={entering(index)} exiting={exit(reduceMotion)} layout={layoutTransition(reduceMotion)} style={{ width: 248 }}>
             <View style={{ height: 148, borderRadius: 24, overflow: 'hidden', backgroundColor: hero.surface, borderWidth: 1, borderColor: hero.border, ...PIXEL.navyShadowSoft }}>
-              <Image source={cinematicAt('rooms', index + 2)} resizeMode="cover" accessible={false} style={{ width: '100%', height: '100%' }} />
+              <Image source={cinematicAt('rooms', index + 2)} contentFit="cover" cachePolicy="memory-disk" accessible={false} style={{ width: '100%', height: '100%' }} />
               <LinearGradient colors={[...hero.scrim]} locations={[0, 0.55, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
               <View style={{ position: 'absolute', left: 16, right: 16, bottom: 14, gap: 4 }}>
                 <Text variant="overline" style={{ color: hero.eyebrow }}>{highlight.topic}</Text>
@@ -193,6 +196,7 @@ export default function RoomsHome() {
       })()}
 
       <PrimaryButton
+        testID="rooms-find-my-circle"
         title="Find my circle"
         icon="sparkles-outline"
         size="lg"

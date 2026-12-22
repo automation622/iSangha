@@ -97,11 +97,12 @@ export default function CreateFeed() {
     <Screen
       title="New post"
       back={false}
-      headerLeft={<GhostButton title="Cancel" size="sm" onPress={cancel} />}
-      headerRight={<PrimaryButton title="Post" size="sm" disabled={!valid} onPress={submit} />}
+      headerLeft={<GhostButton testID="reflection-cancel" title="Cancel" size="sm" onPress={cancel} />}
+      headerRight={<PrimaryButton testID="reflection-post" title="Post" size="sm" disabled={!valid} onPress={submit} />}
       keyboardAware
     >
       <SegmentedControl
+        testID="reflection-type"
         options={[
           { value: 'reflection' as const, label: 'Reflection' },
           { value: 'poll' as const, label: 'Poll' },
@@ -125,6 +126,7 @@ export default function CreateFeed() {
       {mode === 'reflection' ? (
         <>
           <TextField
+            testID="reflection-body-input"
             hideLabel
             label="Your post"
             multiline
@@ -164,7 +166,7 @@ export default function CreateFeed() {
         </>
       ) : (
         <View style={{ gap: 12 }}>
-          <TextField label="Question" maxLength={120} value={question} onChangeText={setQuestion} />
+          <TextField testID="reflection-question-input" label="Question" maxLength={120} value={question} onChangeText={setQuestion} />
           {options.map((opt, i) => (
             <View key={`opt-${i}`} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               <View style={{ flex: 1 }}>

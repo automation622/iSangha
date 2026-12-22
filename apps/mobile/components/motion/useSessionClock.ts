@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
 import {
-  runOnJS,
   useAnimatedReaction,
   useFrameCallback,
   useSharedValue,
   type SharedValue,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import type { BreathPattern, BreathPhase } from '@isangha/ui';
 
 /**
@@ -137,7 +137,7 @@ export function useSessionClock({
     (current, previous) => {
       'worklet';
       if (previous !== null && current !== previous && active.value) {
-        runOnJS(notifySecond)(current);
+        scheduleOnRN(notifySecond, current);
       }
     },
   );
@@ -147,7 +147,7 @@ export function useSessionClock({
     (current, previous) => {
       'worklet';
       if (previous !== null && current !== previous) {
-        runOnJS(notifyPhase)(current);
+        scheduleOnRN(notifyPhase, current);
       }
     },
   );
@@ -163,7 +163,7 @@ export function useSessionClock({
     () => completed.value,
     (done, previous) => {
       'worklet';
-      if (done && !previous) runOnJS(notifyComplete)();
+      if (done && !previous) scheduleOnRN(notifyComplete);
     },
   );
 

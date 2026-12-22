@@ -1,0 +1,96 @@
+appId: com.isangha.app
+name: subflow-soul-sync
+---
+# Deterministic Soul Sync completion: first option on required questions,
+# skip on optional ones. Selectors are testIDs, never copy or coordinates.
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-begin"
+    timeout: 15000
+- tapOn:
+    id: "soul-sync-begin"
+# q1 support (required, chips)
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+# q2 participation (required, cards)
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+# q3 availability (required, chips)
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+# q4 same-gender matching (optional, scale) — skip
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-skip"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-skip"
+# q5 topics (optional) — skip
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-skip"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-skip"
+# journey (optional) — skip
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-skip"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-skip"
+# geo (required, cards)
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+# language (required, chips; first option is English)
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+# age group (required, chips) — last question
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-option-first"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-option-first"
+- tapOn:
+    id: "soul-sync-next"
+- extendedWaitUntil:
+    visible:
+      id: "soul-sync-done-rooms"
+    timeout: 10000
+- tapOn:
+    id: "soul-sync-done-rooms"
+- extendedWaitUntil:
+    visible:
+      id: "tab-rooms"
+    timeout: 15000

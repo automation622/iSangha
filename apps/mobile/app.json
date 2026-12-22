@@ -14,7 +14,10 @@
     },
     "ios": {
       "bundleIdentifier": "com.isangha.app",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
     },
     "android": {
       "package": "com.isangha.app",
